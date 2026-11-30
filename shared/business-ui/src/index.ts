@@ -11,4 +11,7 @@ export { StateBlock, type StateBlockProps } from './state-block';
 export { RequestCard, urgencyTone, type RequestCardProps } from './request-card';
 export { PreVisitReport, type PreVisitData, type PreVisitReportProps, type PreVisitWords } from './pre-visit-report';
 export { JobStatusBar, type JobAction, type JobStatusBarProps, type JobStep } from './job-status';
+export { ReviewCard, Stars, starsOf, type ReviewCardProps } from './review-card';
+export { ReplyEditor, type ReplyEditorAction, type ReplyEditorAi, type ReplyEditorProps, type ReplyEditorWords } from './reply-editor';
+export { ApprovalCard, initialsOf, type ApprovalAnswer, type ApprovalCardProps } from './approval-card';
 export { PartLines, emptyPartLine, type PartLine, type PartLinesProps, type PartLinesWords } from './part-lines';

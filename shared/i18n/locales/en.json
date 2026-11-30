@@ -4013,8 +4013,8 @@
     },
     "soon": {
       "title": "Coming soon to CarPal Workshop",
-      "replies": "You will reply to reviews and customers here soon. Until then, use the Web UI.",
-      "photos": "You will post before/after photos here soon. Until then, use the Web UI."
+      "photos": "You will post before/after photos here soon. Until then, use the Web UI.",
+      "comments": "Replies to comments on your photos and posts arrive here soon. Until then, use the Web UI."
     },
     "today": {
       "title": "Today",
@@ -4576,6 +4576,149 @@
           "warranty": "Keep the warranty note to one line of up to 500 characters.",
           "total": "The total is too large."
         }
+      }
+    },
+    "replies": {
+      "title": "Replies",
+      "tabsLabel": "Sections of Replies",
+      "tabs": {
+        "reviews": "Reviews",
+        "approvals": "Approvals"
+      },
+      "refresh": "Refresh",
+      "filters": {
+        "label": "Show",
+        "needs_reply": "Needs a reply",
+        "all": "All reviews"
+      },
+      "loadError": "Could not load your reviews",
+      "approvalsError": "Could not load the approval requests",
+      "empty": {
+        "needs_reply": "Every review has a reply. Well done.",
+        "all": "No reviews about your business yet."
+      },
+      "more": "Only the latest 50 are shown here.",
+      "card": {
+        "stars": "{{value}} of 5 stars",
+        "none": "No reply yet",
+        "noneDays_one": "No reply yet · {{count, number}} day",
+        "noneDays_other": "No reply yet · {{count, number}} days",
+        "draft": "Reply draft ready",
+        "replied": "Replied",
+        "removed": "Removed by CarPal",
+        "disputed": "Disputed by the business"
+      },
+      "label": {
+        "verified_visit": "Verified visit",
+        "approved_by_business_and_carpal": "Approved by the business and CarPal"
+      },
+      "approvals": {
+        "empty": "No customer waits for your answer.",
+        "staff": "Only the owner or a manager answers approval requests. Ask the owner.",
+        "card": "Do you recognise this customer?"
+      },
+      "review": {
+        "back": "Back to Replies",
+        "title": "Reply to {{name}}",
+        "reviewLabel": "The review",
+        "written": "Written {{date}}",
+        "visit": "Visit on {{date}}",
+        "wouldReturn": "Would come back",
+        "wouldNotReturn": "Would not come back",
+        "removed": "CarPal removed this review. It can no longer be answered.",
+        "published": "Your published reply",
+        "publishedOn": "Published {{time}}",
+        "edit": "Change the reply",
+        "editorTitle": "Your reply",
+        "changeTitle": "Change your reply",
+        "changeNote": "When you publish, the new reply replaces the one customers see now.",
+        "staff": "Only the owner or a manager can reply to reviews. Ask the owner.",
+        "staffDraft": "A reply draft is waiting. Only the owner or a manager can publish it. Ask the owner.",
+        "draftSaved": "Draft saved by {{name}} {{time}}.",
+        "saved": "Draft saved. It is not public until you publish it.",
+        "publishedDone": "Your reply is published under the review on your profile.",
+        "deleted": "Draft deleted.",
+        "flag": "Flag or request mediation",
+        "editor": {
+          "label": "Your reply",
+          "aiLabel": "AI draft — edit before publishing",
+          "tones": "Tone of the AI draft",
+          "save": "Save draft",
+          "publish": "Publish reply",
+          "counter": "{{count}} / {{max}}",
+          "hint": "Customers see this under the review on your public profile.",
+          "discard": "Delete draft"
+        },
+        "tones": {
+          "friendly": "Friendly",
+          "formal": "Formal",
+          "brief": "Brief"
+        },
+        "ai": {
+          "intro": "Pick a tone and the AI writes a draft for you to edit. Or write your own.",
+          "running": "Writing a draft…",
+          "off": "AI drafts are not available for your business now. Write your own reply.",
+          "failed": "The AI could not write a draft. Try again or write your own.",
+          "ready": "New AI draft",
+          "kept": "Your text was kept. Use this draft instead?",
+          "use": "Use this draft",
+          "keep": "Keep my text"
+        },
+        "risk": {
+          "none": "No liability or legal sensitivity detected",
+          "flags": "Take care — {{flags}} sensitivity. Do not admit liability or share private details.",
+          "legal": "legal",
+          "safety": "safety",
+          "privacy": "privacy"
+        },
+        "errors": {
+          "required": "Write your reply first.",
+          "forbidden": "Only the owner or a manager can do this. Ask the owner.",
+          "draftExists": "Someone else saved a draft of this reply meanwhile. Their draft is loaded.",
+          "changed": "This review changed meanwhile. It is loaded again.",
+          "text": "This reply cannot be saved. Check the text and try again.",
+          "tooMany": "Too many changes in a short time. Try again in a minute.",
+          "offline": "No connection. Try again when you are online.",
+          "failed": "This did not work. Try again."
+        }
+      }
+    },
+    "approval": {
+      "back": "Back to approvals",
+      "title": "Approval needed",
+      "daysLeft_one": "{{count, number}} day left",
+      "daysLeft_other": "{{count, number}} days left",
+      "lastDay": "Last day to answer",
+      "question": "Do you recognise this customer?",
+      "written": "Review written {{date}}",
+      "visit": "Visit on {{date}}",
+      "work": "Kind of work: {{work}}",
+      "noAppointment": "No CarPal appointment",
+      "rules": {
+        "hidden": "You cannot see or answer the review at this step.",
+        "rating": "A low rating is never a reason to say no.",
+        "silence": "No answer in 7 days counts as no objection."
+      },
+      "note": "Note for CarPal (optional)",
+      "noteHint": "Only CarPal staff see this.",
+      "noHint": "A no does not remove the review: CarPal checks it, and the author can add evidence.",
+      "answersLabel": "Your answer",
+      "yes": "Yes, this was our customer",
+      "no": "I don't recognise this customer",
+      "done": {
+        "confirmed": "Thank you. A CarPal reviewer checks the review next.",
+        "rejected": "Thank you. CarPal looks into it and the author can add evidence. The review is not removed."
+      },
+      "gone": {
+        "title": "Already answered or no longer waiting",
+        "text": "This approval request was answered, its 7 days have passed, or CarPal has decided it.",
+        "action": "See approval requests"
+      },
+      "loadError": "Could not load this approval request",
+      "errors": {
+        "forbidden": "Only the owner or a manager can answer. Ask the owner.",
+        "offline": "No connection. Try again when you are online.",
+        "failed": "This did not work. Try again."
       }
     }
   }

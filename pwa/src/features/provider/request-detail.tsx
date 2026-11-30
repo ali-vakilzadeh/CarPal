@@ -8,7 +8,7 @@
 // Opening a new request moves it to provider_reviewing once (StrictMode-safe); a refused move only reloads. Every
 // change puts the server's appointment into the cache and refreshes the lists Today and Requests share.
 // Not in the contract, so not shown: 'first visit' and the brand coverage mismatch (PW3 deviations).
-import type { AiInsight, Appointment, AppointmentNote, Job, MediaAttachmentView, PreVisitReport as Report } from '@carpal/api-contracts';
+import type { AiInsight, Appointment, AppointmentNote, MediaAttachmentView, PreVisitReport as Report } from '@carpal/api-contracts';
 import { PreVisitReport, StatusChip, appointmentTone, urgencyTone, type PreVisitData } from '@carpal/business-ui';
 import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -20,12 +20,12 @@ import { MediaImage } from '@/components/media/media-image';
 import { SkeletonCard } from '@/components/shell/skeleton';
 import { StateView, stateFromProblem } from '@/components/shell/states';
 import type { ApiClient } from '@/lib/api/client';
-import { ApiProblem } from '@/lib/api/problem';
 import { apiQueryKey, useApiClient, useApiQuery } from '@/lib/api/query';
 import { createFormatter, type Formatter } from '@/lib/format';
 import { useFormat } from '@/lib/format/client';
 import { useLocale, useT } from '@/lib/i18n/client';
 import type { MessageKey, Translate } from '@/lib/i18n/keys';
+import { aiOff, runInsightJob } from './ai-job';
 import { AnswerSheet, type SheetMode } from './answer-sheets';
 import { useActiveBusiness } from './context';
 import { hasJobPage } from './job-model';
@@ -42,7 +42,6 @@ import {
 } from './requests-model';
 
 const POLL_MS = 30_000;
-const JOB_TIMEOUT_MS = 60_000;
 
 export function WorkshopRequestDetail({ appointmentId }: { appointmentId: string }) {
   const t = useT();
@@ -372,22 +371,8 @@ function Messages({ notes, failed }: { notes: readonly AppointmentNote[]; failed
 
 type AiState = { s: 'idle' } | { s: 'running' } | { s: 'done'; insight: AiInsight } | { s: 'off' } | { s: 'failed' };
 
-async function runSuggestion(api: ApiClient, orgId: string, appointmentId: string): Promise<AiInsight | null> {
-  let job: Job = await api.api('ai.appointment_suggestions', { path: { org_id: orgId, appointment_id: appointmentId } });
-  const started = Date.now();
-  while ((job.status === 'queued' || job.status === 'running') && Date.now() - started < JOB_TIMEOUT_MS) {
-    const res = await api.call('jobs.get', { path: { job_id: job.id } });
-    job = res.data;
-    if (job.status === 'queued' || job.status === 'running') await new Promise((r) => setTimeout(r, res.pollAfterMs ?? 1_000));
-  }
-  if (job.status !== 'succeeded' || job.result?.type !== 'ai_insight') return null;
-  return api.api('ai.insight_get', { path: { insight_id: job.result.id } });
-}
-
-/** An AI problem that means "no AI for this business now": off, not in the plan, flag off, rate limit. */
-const aiOff = (err: unknown) =>
-  err instanceof ApiProblem &&
-  (err.code === 'AI_UNAVAILABLE' || err.code === 'FEATURE_DISABLED' || err.status === 403 || err.status === 429 || err.status === 503);
+const runSuggestion = (api: ApiClient, orgId: string, appointmentId: string) =>
+  runInsightJob(api, () => api.api('ai.appointment_suggestions', { path: { org_id: orgId, appointment_id: appointmentId } }));
 
 function AiSuggestion({
   orgId,

@@ -5,8 +5,8 @@
 //                              shops; signed in, straight to Today. It is the address the Web UI sign-in button and
 //                              the Workshop manifest open (PP1.T6, PW8.T1).
 //   /<locale>/provider/start   the compact onboarding (PW2, onboarding.tsx); Sign up here returns to it.
-//   replies, photos            the tabs whose screens arrive in PW5 and PW7: a "coming soon" state with Open in
-//                              Web UI, so a notification link never lands on a 404.
+//   replies/comments, photos   screens that arrive in PW6 and PW7: a "coming soon" state with Open in Web UI,
+//                              so a notification link never lands on a 404.
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -57,12 +57,12 @@ export function WorkshopEntry() {
   );
 }
 
-const SOON: Record<'replies' | 'photos', { title: MessageKey; text: MessageKey; path: string }> = {
-  replies: { title: 'provider.tabs.replies', text: 'provider.soon.replies', path: 'reviews' },
+const SOON: Record<'comments' | 'photos', { title: MessageKey; text: MessageKey; path: string }> = {
+  comments: { title: 'provider.tabs.replies', text: 'provider.soon.comments', path: 'reviews' },
   photos: { title: 'provider.tabs.photos', text: 'provider.soon.photos', path: 'portfolio' },
 };
 
-/** A tab whose screens arrive in a later stage (PW5, PW7). */
+/** A screen that arrives in a later stage: replies to comments (PW6), photos (PW7). */
 export function WorkshopSoon({ tab }: { tab: keyof typeof SOON }) {
   const t = useT();
   const s = SOON[tab];

@@ -2,9 +2,9 @@
   "meta": {
     "title": "CarPal for repair mechanics: provider Web UI and the compact Workshop PWA — development plan",
     "created": "2026-11-15",
-    "last_updated": "2026-11-26",
+    "last_updated": "2026-11-30",
     "status": "in_development",
-    "status_note": "The proposal of 2026-11-15 was reviewed against Docs/11 and converted into this development plan on 2026-11-16 with the owner's decisions (decisions_2026_11_16). Stages PW1, PW2 and PW3 were built on 2026-11-26 (committed in 4954ec3) and PW4 on 2026-11-26 (uncommitted; see progress_log, open_questions PRV-OQ-12..16, all answered, and recommendations_2026_11_26); all other stages are not started. frontend/provider-portal/ holds only the mockup, which still shows the old /workshop paths; mockup_coverage maps every mockup screen to a stage.",
+    "status_note": "The proposal of 2026-11-15 was reviewed against Docs/11 and converted into this development plan on 2026-11-16 with the owner's decisions (decisions_2026_11_16). Stages PW1, PW2 and PW3 were built on 2026-11-26 (committed in 4954ec3), PW4 on 2026-11-26 (committed in e19ea09) and PW5 on 2026-11-30 (uncommitted; see progress_log, open_questions PRV-OQ-12..16, all answered, PRV-OQ-17, and recommendations_2026_11_26); all other stages are not started. frontend/provider-portal/ holds only the mockup, which still shows the old /workshop paths; mockup_coverage maps every mockup screen to a stage.",
     "owner": "project owner",
     "deliverables": [
       {
@@ -268,7 +268,7 @@
       { "mockup": "Web push on the lock screen ('New appointment request', opens /workshop/requests/<id>)", "plan": "PW8.T2 with PRV-BR-06 and PRV-BR-09; deep link /provider/requests/<id>", "status": "planned; the route exists as a PW1 placeholder" },
       { "mockup": "PW-HOME-01 · Today", "plan": "PW1.T5", "status": "built (PW1); the comments count waits for PRV-BR-02 (PW6)" },
       { "mockup": "PW-REQ-01 · Requests, PW-REQ-02 · Request detail, PW-REQ-03 · Accept / Propose time / Decline or ask", "plan": "PW3", "status": "planned" },
-      { "mockup": "PW-RPL-01 · Replies, PW-RPL-02 · Reply to a review, PW-RPL-04 · Approval request", "plan": "PW5", "status": "planned" },
+      { "mockup": "PW-RPL-01 · Replies, PW-RPL-02 · Reply to a review, PW-RPL-04 · Approval request", "plan": "PW5", "status": "built (PW5); the Comments tab comes with PW6; the mockup's 'Not sure — ask CarPal' is not in the contract (RF-14, R-21)" },
       { "mockup": "PW-RPL-03 · Reply to a comment", "plan": "PW6 (PRV-BR-01..03)", "status": "planned" },
       { "mockup": "PW-PHO-01 · Photos, PW-PHO-02 · New before/after, PW-PHO-03 · Check and caption, PW-PHO-04 · Send for customer approval", "plan": "PW7", "status": "planned" },
       { "mockup": "PW-JOB-01 · Update job / Close job ('Proposed addition')", "plan": "PW4 (decided PRV-OQ-02)", "status": "built (PW4)" }
@@ -399,7 +399,8 @@
         "id": "PRV-BR-15", "group": "E — found in PW1", "priority": "P2", "status": "handed_over 2026-11-26", "needed_by": "PW5, PP9",
         "request": "review_approvals.get: GET {org}/review-approvals/{review_id}, ORG(P+, V+), returns the ReviewApprovalView with its state (waiting, answered with the answer, expired) and days left.",
         "why": "review.approval_needed and its reminders open /provider/replies/approvals/<id>; review_approvals.list lists only waiting approvals, so an answered or expired approval cannot be told from a wrong link ('Already answered' of PW5.T4), and reviews.org_get would show the review text that the approval page must not show.",
-        "fallback": "PW5 pages through review_approvals.list; not found → 'Already answered or no longer waiting' with a link to the Approvals tab."
+        "fallback": "PW5 pages through review_approvals.list; not found → 'Already answered or no longer waiting' with a link to the Approvals tab.",
+        "pw5_result_2026_11_30": "Still open. PW5 pages through review_approvals.list (at most 10 pages of 50) and treats not listed, 404 and INVALID_TRANSITION of the answer alike: 'Already answered or no longer waiting'. An answered, expired and decided approval cannot be told apart."
       },
       {
         "id": "PRV-BR-16",
@@ -691,7 +692,41 @@
       "id": "PW5",
       "deliverable": "D2",
       "title": "Replies: review inbox, AI-drafted review replies, review approval answers",
-      "status": "not_started",
+      "status": "built",
+      "result_2026_11_30": {
+        "summary": "T1-T5 built in one session, uncommitted. Stage checks green: pwa `pnpm check` (lint incl. business-ui and logical CSS, typecheck, 88 test files / 837 tests, contract, i18n 3757 keys, design system, service worker, legal) and `pnpm build` (passes on the rerun after the known Next.js advisory stop, F-1). Smoke against the strict dev backend at 360 px, EN and FA (Playwright, temporary spec, removed after the run; 2 passed, 41 s): a seeded shop with a completed visit and Sara's verified review (POST /v1/reviews with context_appointment_id, published by the automatic checks) and two Path 2 reviews without an appointment. EN: Replies lists the review with 'No reply yet' and Approvals 2; Friendly asked the dev AI, which wrote a draft into the box with the AI label and the risk note; the edited draft was published by one tap and review_responses.create answered ai_assisted true, edited_after_ai true; the reply is on the public reviews and on /en/shop/<slug> (W-PUB-02); the approval page showed the name and days left, never the review text, and 'Yes' answered; a reload said 'Already answered or no longer waiting'. FA: 'Change the reply' published a Persian reply that replaced the first on the public reviews; the second approval was answered 'No' with a note and left the waiting list. No horizontal scroll at 360 px. A second temporary spec ran the save paths (EN, 1 passed): an untouched AI draft published without an update (create answered ai_assisted true, edited_after_ai false, no PATCH); a changed reply saved twice with PATCH If-Match v1 then v2 (200 both, the box kept the text); a new AI draft over the saved text waited, and 'Use this draft' recreated the draft (DELETE 200, POST with the new insight). The backend parses If-Match as the quoted v<n> (libs/concurrency parseIfMatch), the same form PW4's cost-estimate update sends.",
+        "built": [
+          "T1 shared/business-ui: ReviewCard (stars spoken as 'n of 5 stars', date, excerpt clamped to three lines, confirmation label, who and what, reply state, marks such as 'Disputed by the business'), Stars, ReplyEditor (tone chips that ask for an AI draft, the AI label over AI text, an editable box with counter, the risk note, Save draft · Publish reply; controlled, never sends on its own; no tone chips when the AI is off) and ApprovalCard (question, initials, name, date line, kind of work, car, context, rules, a slot for the note, the caller's answers). Words as props, imports only react, logical CSS.",
+          "T2 replies.tsx (PW-RPL-01) at /<locale>/provider/replies: tabs Reviews · Approvals with counts (?t=), filters 'Needs a reply' (the same reviews.org_list query as Today's counter, one cache entry and one number) and 'All reviews' (?f=all, needing a reply first), review cards with the reply state ('No reply yet · n days', 'Reply draft ready', 'Replied', 'Removed by CarPal'), approval rows by deadline with 'n days left'. One page of 50; more → Open in Web UI.",
+          "T3 review-reply.tsx (PW-RPL-02) at /replies/reviews/<id>: the review and context, the published reply, the editor for P+. A tone runs ai.review_response_draft (202 job → jobs.get → ai.insight_get, ai-job.ts shared with PW3's slot suggestion) with the review's language; the draft fills an empty box or replaces an untouched earlier AI draft, else it waits in a card with 'Use this draft' / 'Keep my text'. Saving follows replies-model saveStep: create (with ai_draft_insight_id when the box started from an AI draft; the server compares the text and sets edited_after_ai), update with If-Match only when the text changed (the server marks every update of an AI-assisted reply as edited), recreate (delete + create) when the box holds another insight than the saved draft, nothing before publishing an untouched draft. The reply's content_locale comes from its letters. Publish is one tap: save, then review_responses.publish. A published reply is changed by a new draft that replaces it on publish; Delete draft; 'Flag or request mediation' opens the Web UI. Errors: 403 Ask the owner; 409 DUPLICATE and version mismatch reload and load the other member's draft; INVALID_TRANSITION and 404 reload; 422, 429, offline in words.",
+          "T4 approval.tsx (PW-RPL-04) at /replies/approvals/<review id>: found by paging review_approvals.list (≤ 10 pages; PRV-BR-15 fallback); 'Do you recognise this customer?' with the display name, the date, the kind of work, the car and 'No CarPal appointment', the days left, the rules (cannot see or answer the review; a low rating is never a reason to say no; no answer in 7 days counts as no objection), an optional note for CarPal (≤ 500, sent only when not blank) and the contract's two answers. Not listed, 404 or INVALID_TRANSITION → 'Already answered or no longer waiting' with a link to the Approvals tab. reviews.org_get is never called on this page.",
+          "T5 staff (P*): the inbox and the review are readable; the editor is replaced by 'Ask the owner' (with 'A reply draft is waiting' when there is one); the Approvals tab and the approval page say to ask the owner and read nothing (review_approvals.* is P+).",
+          "Route replies/[[...rest]]: /replies, /replies/reviews/<id>, /replies/approvals/<id>, /replies/comments/<id> keeps a 'coming soon' state until PW6 (WorkshopSoon 'comments'); /replies/reviews and /replies/approvals alone redirect to the tab.",
+          "features/provider/ai-job.ts: runInsightJob and aiOff, moved out of request-detail.tsx and used by both.",
+          "i18n: provider.replies.*, provider.approval.*, provider.soon.comments (EN and FA); provider.soon.replies removed."
+        ],
+        "tests_added": [
+          "pwa/src/features/provider/replies-model.test.ts (21: tabs and filters, Today's query, reply state, needing a reply first, days and excerpts, save steps create/none/update/recreate, text sent as typed, language from letters, AI draft payload, risk flags only with an AI draft or saved flags, days left, answer body without a blank note, work and car only, approval paging and its ten-page cap)",
+          "pwa/src/features/provider/replies.dom.test.tsx (14: inbox with counts and cards; staff inbox without approval reads; AI draft edited and published with the insight id and no update; untouched saved draft published without an update, edited one updated with If-Match; a new AI draft never over the person's text, risk note of the draft in the box, recreate on another insight; DUPLICATE loads the other draft; AI off and a Persian reply saved as fa; changing a published reply; staff read-only; removed review read-only; approval with name, work and days left, no org_get, only the note as a text box, answer confirmed after paging; No with a trimmed note and 'Already answered' on INVALID_TRANSITION; not listed → gone; staff read nothing)",
+          "shared/business-ui/src/business-ui.test.tsx (+3: review card, reply editor, approval card)"
+        ],
+        "deviations": [
+          "PW-RPL-04: no 'Not sure — ask CarPal' (mockup, Docs/90 P-REV-04): review_approvals.answer takes only confirmed and rejected (RF-14). A 'No' opens CarPal's review_approval_objection dispute; the backend uses the note as the dispute reason when it has at least 10 characters, else its own default sentence (R-21).",
+          "PW-RPL-02 AI risk note: from the AI draft's safety_flags (legal, safety, privacy) and the saved reply's sensitivity_flags. 'No liability or legal sensitivity detected' appears only after an AI draft was made, never with the AI off. P-REV-02's AI sentiment and issue category are not shown: OrgReview carries no AI flags ('without internal AI flags', Docs/40 reviews.org_list).",
+          "Docs/11 Ch.8 says the AI 'has already prepared a reply' when the review arrives. The backend drafts only on ai.review_response_draft (NotificationEventType review_response_draft_ready has no producer), so the Workshop asks for the draft when a tone is tapped (R-20). A response_draft already on the review is loaded into the box.",
+          "A published reply is changed through a new draft that replaces it when published (the backend keeps the old one as removed): OrgReview.response carries no id, so the Workshop cannot update or delete a published reply in place. Removing a published reply without replacing it stays in the Web UI.",
+          "Inbox filters: 'Needs a reply' and 'All reviews' only. P-REV-01's other filters (negative, positive, labels, flagged, category) are the Web UI's (PP9). The Comments tab arrives with PW6.",
+          "Smoke: the Path 2 reviews were written through the API (POST /v1/reviews without context_appointment_id, with the strict proof of work); the staff path is covered by DOM tests only (no staff-membership seed helper, R-12)."
+        ],
+        "backend_requests": {
+          "PRV-BR-15": "still open; fallback built: review_approvals.list paged (≤ 10 pages); not found → 'Already answered or no longer waiting'"
+        },
+        "notes_for_next_stage": [
+          "PW7 is next in build_order. It reuses ai-job.ts (runInsightJob, aiOff) for ai.showcase_compose and the PW5 pattern for AI text: a labelled draft in an editable box that never overwrites what the person wrote.",
+          "PW6 replaces the WorkshopSoon('comments') of /replies/comments/<id> and adds a Comments tab to REPLY_TABS (replies-model.ts) with its count.",
+          "Smoke recipe for reviews: a completed visit (shopCompletes) and POST /v1/reviews with context_appointment_id and powHeaders(request, 'review') publish within seconds; a review without an appointment is listed under /v1/orgs/<org>/review-approvals at once. The dev AI answers ai.review_response_draft."
+        ]
+      },
       "load": "medium",
       "depends_on": ["PW1"],
       "needs_backend": ["PRV-BR-15 (fallback: page through review_approvals.list; not found → 'Already answered or no longer waiting')"],
@@ -1095,7 +1130,7 @@
   ],
 
   "recommendations_2026_11_26": {
-    "note": "R-01..R-09 from stage PW1 (R-04 done in PW2), R-10..R-12 from PW2, R-13..R-15 from PW3, R-16..R-19 from PW4. Backend items are also in backend/BR-update-plan.json (intake_candidates_provider_plan group E and the PRV-BR-08 amendment).",
+    "note": "R-01..R-09 from stage PW1 (R-04 done in PW2), R-10..R-12 from PW2, R-13..R-15 from PW3, R-16..R-19 from PW4, R-20..R-22 from PW5. Backend items are also in backend/BR-update-plan.json (intake_candidates_provider_plan group E and the PRV-BR-08 amendment).",
     "items": [
       { "id": "R-01", "for": "backend", "recommendation": "Close PRV-BR-08 with wording only: Docs/40 SEC-WEB-5 (the consumer BFF also forwards the named Workshop operations; list from pwa allowlist.ts WORKSHOP_OPERATIONS) and notifications.list ('business notifications appear only in portal contexts or the Workshop PWA'), plus an integration test (cp-web-consumer token, provider_staff, provider.profile_get 200; another organization 404)." },
       { "id": "R-02", "for": "backend", "recommendation": "Stage group E: PRV-BR-13 (mark_read by organization context) and PRV-BR-11 ('My jobs' filter) as P1, PRV-BR-15 (review_approvals.get), PRV-BR-14 (provider.portfolio_get) and PRV-BR-12 (summary counts) as P2." },
@@ -1115,7 +1150,10 @@
       { "id": "R-16", "for": "owner, backend", "raised": "2026-11-26 (PW4)", "recommendation": "Owner: confirm the consumer BFF forwarding provider.job_log_create (a security-boundary change: any member of a provider business can now create job logs from the Workshop, also ones without appointment_id, which the Workshop never sends; job-log reads stay closed). Backend: stage PRV-BR-16 (invoice evidence and the ProviderJobLog on completion) before PP5, so the Web UI does not copy the job-log fallback; then drop provider.job_log_create from the consumer BFF allowlist." },
       { "id": "R-17", "for": "this plan, PW7", "raised": "2026-11-26 (PW4)", "recommendation": "Honour ?appointment=<id> on /provider/photos/new: PW4's closed job links there with 'Add before/after photos'." },
       { "id": "R-18", "for": "owner", "raised": "2026-11-26 (PW4)", "recommendation": "Answer PRV-OQ-17 (amounts in USD or Toman in the Workshop) before the pilot: a shop that types Toman into a USD field records costs about 100 000 times too high." },
-      { "id": "R-19", "for": "repository (e2e)", "raised": "2026-11-26 (PW4)", "recommendation": "pwa/tests/e2e/flows.ts retire() posts provider.unpublish without a body and gets 400 MALFORMED_REQUEST (the operation takes JSON), so key-flow, review and smoke shops stay published in the shared dev database and skew the Help Me ranking the helper exists to protect. Send the body the contract asks for and fail loudly on a 4xx." }
+      { "id": "R-19", "for": "repository (e2e)", "raised": "2026-11-26 (PW4)", "recommendation": "pwa/tests/e2e/flows.ts retire() posts provider.unpublish without a body and gets 400 MALFORMED_REQUEST (the operation takes JSON), so key-flow, review and smoke shops stay published in the shared dev database and skew the Help Me ranking the helper exists to protect. Send the body the contract asks for and fail loudly on a 4xx." },
+      { "id": "R-20", "for": "backend", "raised": "2026-11-30 (PW5)", "recommendation": "Docs/11 Ch.8: 'The AI has already prepared a reply' when a review arrives. The backend drafts only on request (ai.review_response_draft) and the NotificationEventType review_response_draft_ready has no producer. Either draft on review.published for organizations with the AI on (an insight, never a response, so publishing stays human; the Workshop and P-REV-02 then offer it without a tap) or change Docs/11 and the event list to 'on request'." },
+      { "id": "R-21", "for": "owner, docs", "raised": "2026-11-30 (PW5)", "recommendation": "Docs/90 P-REV-04 and the mockup offer 'Not sure — ask CarPal', but review_approvals.answer takes only confirmed and rejected (RF-14). Decide: drop 'Not sure' from Docs/90 and the mockup (FT1b.T4; no answer already counts as no objection), or ask the backend for a third value. Also: the backend uses the 'No' note as the dispute reason only from 10 characters on (else a default sentence); say so in Docs/40 review_approvals.answer." },
+      { "id": "R-22", "for": "backend", "raised": "2026-11-30 (PW5)", "recommendation": "OrgReview.response (PublicReviewResponse) has no id, version or AI marks, so a business can change or remove a published reply only by publishing a new draft over it. Add id and version to the business view of the published response (reviews.org_get/org_list) so P-REV-02 (PP9) can edit and remove it in place." }
     ]
   },
 
@@ -1151,6 +1189,11 @@
       "date": "2026-11-26",
       "stage": "PW4",
       "summary": "Stage PW4 built (T1-T4, one session), uncommitted: job page /<locale>/provider/jobs/<id> with the business-ui JobStatusBar and the buttons the server allows (Car arrived, Start work, Awaiting parts sheet with note, estimated completion and cost range, Ready for pickup, No-show, Cancel visit), Close job page /jobs/<id>/close (category and task prefilled, labour and parts cost, PartLines, warranty, invoice photo, internal note), the closed state with the review-invitation notice and the before/after shortcut; Today lists the jobs still in the workshop. Stage checks and the strict-backend smoke in EN and FA at 360 px passed; the completion made the customer's service record with the part number and the review invitation. Fallbacks for PRV-BR-16 (invoice on a job log; the BFF forwards provider.job_log_create) and PRV-BR-17 (cost range in the note); open question PRV-OQ-17 (USD or Toman), recommendations R-16..R-19. Next: PW5."
+    },
+    {
+      "date": "2026-11-30",
+      "stage": "PW5",
+      "summary": "PW4 was committed in e19ea09. Stage PW5 built (T1-T5, one session), uncommitted: Replies tab /<locale>/provider/replies with Reviews · Approvals and counts (the 'Needs a reply' read is Today's), reply page /replies/reviews/<id> with the AI draft by tone (labelled, editable, never over the person's text), the AI risk note, Save draft and Publish by one tap, saved so that ai_assisted and edited_after_ai stay true; approval page /replies/approvals/<id> with name, date, kind of work and days left only, the contract's two answers and a note for CarPal; staff read-only with 'Ask the owner'. New business-ui ReviewCard, ReplyEditor, ApprovalCard; ai-job.ts shared with PW3. Stage checks green (837 tests), build green on the rerun (F-1), strict-backend smoke in EN and FA at 360 px passed (the dev AI drafted; the reply showed on W-PUB-02; Yes and No answered; a second answer said 'Already answered'). PRV-BR-15 still open (fallback built). New: R-20..R-22. Next: PW7."
     }
   ]
 }

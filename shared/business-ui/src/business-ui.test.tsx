@@ -1,15 +1,20 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  ApprovalCard,
   CounterTile,
   JobStatusBar,
   PartLines,
   PreVisitReport,
+  ReplyEditor,
   RequestCard,
+  ReviewCard,
   StateBlock,
   StatusChip,
   appointmentTone,
+  initialsOf,
   showcaseTone,
+  starsOf,
   urgencyTone,
   type PartLine,
 } from './index';
@@ -184,5 +189,127 @@ describe('@carpal/business-ui PW4 components', () => {
       <PartLines rows={[{ name: '', partNumber: 'X', quantity: '1' }]} onChange={onChange} words={words} error="Each part needs a name" />,
     );
     expect(screen.getByRole('alert').textContent).toBe('Each part needs a name');
+  });
+});
+
+describe('@carpal/business-ui PW5 components', () => {
+  it('renders a review card with spoken stars, the label and the reply state', () => {
+    render(
+      <ReviewCard
+        href="/en/provider/replies/reviews/r1"
+        rating={4.6}
+        ratingText="4.6"
+        ratingLabel="5 of 5 stars"
+        date="Sat"
+        excerpt="Found the knock in ten minutes."
+        lang="en"
+        label={{ text: 'Verified visit', tone: 'success' }}
+        meta="Sara M. · Suspension"
+        reply={{ text: 'No reply yet · 2 days', tone: 'signal', attention: true }}
+        marks={['Disputed by the business']}
+      />,
+    );
+    const link = screen.getByRole('link');
+    expect(link.getAttribute('href')).toBe('/en/provider/replies/reviews/r1');
+    expect(link.className).toContain('is-attention');
+    expect(screen.getByRole('img', { name: '5 of 5 stars' }).textContent).toContain('★★★★★');
+    expect(screen.getByText('Verified visit')).toBeTruthy();
+    expect(screen.getByText('Disputed by the business').className).toContain('cp-badge-danger');
+    expect(starsOf(2)).toBe('★★☆☆☆');
+    expect(starsOf(9)).toBe('★★★★★');
+  });
+
+  it('edits a reply: tones ask for a draft, the AI label, the risk note, save and publish by a tap only', () => {
+    const onTone = vi.fn();
+    const onChange = vi.fn();
+    const save = vi.fn();
+    const publish = vi.fn();
+    const words = {
+      label: 'Your reply',
+      aiLabel: 'AI draft — edit before publishing',
+      tones: 'Tone',
+      save: 'Save draft',
+      publish: 'Publish reply',
+    };
+    const { rerender } = render(
+      <ReplyEditor
+        value="Thank you, Sara."
+        onChange={onChange}
+        maxLength={3000}
+        counter="16 / 3,000"
+        words={words}
+        ai={{
+          tones: [
+            { key: 'friendly', label: 'Friendly' },
+            { key: 'formal', label: 'Formal' },
+          ],
+          tone: 'friendly',
+          onTone,
+          busy: false,
+          used: true,
+        }}
+        risk={{ text: 'No liability or legal sensitivity detected', alert: false }}
+        save={{ onClick: save }}
+        publish={{ onClick: publish }}
+      />,
+    );
+    expect(publish).not.toHaveBeenCalled();
+    expect(screen.getByText('AI draft — edit before publishing')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Friendly' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Formal' }));
+    expect(onTone).toHaveBeenCalledWith('formal');
+    const box = screen.getByRole('textbox');
+    expect(box.getAttribute('aria-describedby')).toContain('-r');
+    fireEvent.change(box, { target: { value: 'Thank you, Sara!' } });
+    expect(onChange).toHaveBeenCalledWith('Thank you, Sara!');
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Publish reply' }));
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(publish).toHaveBeenCalledTimes(1);
+    rerender(
+      <ReplyEditor
+        value=""
+        onChange={onChange}
+        maxLength={3000}
+        counter="0 / 3,000"
+        words={words}
+        ai={null}
+        error="Write your reply first"
+        save={{ onClick: save, busy: true }}
+        publish={{ onClick: publish }}
+      />,
+    );
+    expect(screen.queryByText('AI draft — edit before publishing')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Tone' })).toBeNull();
+    expect(screen.getByRole('alert').textContent).toBe('Write your reply first');
+    expect((screen.getByRole('button', { name: 'Publish reply' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('asks the approval question with the name, date and kind of work only, and the given answers', () => {
+    const yes = vi.fn();
+    render(
+      <ApprovalCard
+        question="Do you recognise this customer?"
+        name="Hossein A."
+        dateLine="Review written 18 Nov"
+        work="Kind of work: Suspension"
+        context="No CarPal appointment"
+        rules={['A low rating is never a reason to say no.']}
+        answersLabel="Your answer"
+        answers={[
+          { key: 'confirmed', label: 'Yes, this was our customer', variant: 'primary', onClick: yes },
+          { key: 'rejected', label: "I don't recognise this customer", onClick: vi.fn(), disabled: true },
+        ]}
+      />,
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Do you recognise this customer?' })).toBeTruthy();
+    expect(screen.getByText('HA')).toBeTruthy();
+    const group = screen.getByRole('group', { name: 'Your answer' });
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, this was our customer' }));
+    expect(yes).toHaveBeenCalledTimes(1);
+    expect(group.querySelectorAll('button')).toHaveLength(2);
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(initialsOf('سارا مرادی')).toBe('سم');
+    expect(initialsOf('reza')).toBe('R');
   });
 });
