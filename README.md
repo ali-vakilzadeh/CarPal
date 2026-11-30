@@ -1,6 +1,4 @@
-Here is a compelling, visually structured `README.md` for the CarPal repository, synthesized from the project’s landing page and MVP plan.
 
----
 
 # 🚗 CarPal
 
