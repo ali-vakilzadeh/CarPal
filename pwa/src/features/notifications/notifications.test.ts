@@ -134,6 +134,13 @@ describe('deep links (Docs/21 §6 with web routes)', () => {
     expect(href({ template_key: 'system.welcome' })).toBe('/fa/garage');
     expect(href({ template_key: 'ai.suggestion_ready', reference: { type: 'ai_insight', id } })).toBe('/fa/garage');
     expect(href({ template_key: 'media.upload_refused', reference: { type: 'media_asset', id } })).toBeNull();
+    // PB-04: support notices open the request's thread in Settings › Help.
+    expect(href({ template_key: 'support.reply_received', reference: { type: 'support_ticket', id } })).toBe(
+      `/fa/settings/help?ticket=${id}`,
+    );
+    expect(href({ template_key: 'support.ticket_solved', reference: { type: 'support_ticket', id } })).toBe(
+      `/fa/settings/help?ticket=${id}`,
+    );
   });
 
   it('resolves a maintenance reminder through the garage', () => {

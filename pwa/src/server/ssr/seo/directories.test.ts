@@ -52,13 +52,8 @@ describe('directories sitemap', () => {
 });
 
 describe('map origins in the CSP', () => {
-  it('admits the env style and the pilot region file’s style and tile hosts', () => {
-    expect(mapTileOrigins({ CARPAL_PWA_MAP_STYLE_URL: undefined })).toEqual(['https://cdn.carpals.ir', 'https://vts.neshan.org', 'https://static.neshan.org']);
-    expect(mapTileOrigins({ CARPAL_PWA_MAP_STYLE_URL: 'https://tiles.carpal.test/style.json' })).toEqual([
-      'https://tiles.carpal.test',
-      'https://cdn.carpals.ir',
-      'https://vts.neshan.org',
-      'https://static.neshan.org',
-    ]);
+  it('admits only an explicit env style: no basemap of the region in Test Edition 1 (TE-DQ-04 (c), PB-10)', () => {
+    expect(mapTileOrigins({ CARPAL_PWA_MAP_STYLE_URL: undefined })).toEqual([]);
+    expect(mapTileOrigins({ CARPAL_PWA_MAP_STYLE_URL: 'https://tiles.carpal.test/style.json' })).toEqual(['https://tiles.carpal.test']);
   });
 });

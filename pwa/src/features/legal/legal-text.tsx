@@ -112,9 +112,20 @@ function BlockView({ block: b, fill, headingOffset }: { block: Block; fill: Lega
  * The body of a legal text. `headingOffset` shifts heading levels (0 on the page, where ## is an h2 under the page's
  * h1; 1 in a dialog, whose title is the h2).
  */
-export function LegalBody({ doc, fill, headingOffset = 0 }: { doc: LegalDocument; fill: LegalFill; headingOffset?: number }) {
+export function LegalBody({
+  doc,
+  fill,
+  headingOffset = 0,
+  lang = 'en',
+}: {
+  doc: LegalDocument;
+  fill: LegalFill;
+  headingOffset?: number;
+  /** The text's language (the bundled texts are English; a policy text in force names its own). */
+  lang?: 'en' | 'fa';
+}) {
   return (
-    <div className="pwa-legal-body" lang="en" dir="ltr">
+    <div className="pwa-legal-body" lang={lang} dir={lang === 'fa' ? 'rtl' : 'ltr'}>
       {doc.blocks.map((b, i) => (
         <BlockView key={i} block={b} fill={fill} headingOffset={headingOffset} />
       ))}

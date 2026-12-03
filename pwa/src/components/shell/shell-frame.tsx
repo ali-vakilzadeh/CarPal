@@ -6,6 +6,7 @@
 // first, P2 notes).
 import type { ReactNode } from 'react';
 import { cx } from '@/components/ds/cx';
+import { ReconsentPrompt } from '@/features/legal';
 import { useSession } from '@/lib/api/session';
 import { usePwaConfig } from '@/lib/config/client';
 import { useLocale, useT } from '@/lib/i18n/client';
@@ -67,6 +68,7 @@ export function ShellFrame({ children, rail }: { children: ReactNode; rail?: Rea
         <>
           <BottomTabs />
           <VehicleSelectModal />
+          <ReconsentPrompt />
         </>
       ) : null}
       <CookieConsent />

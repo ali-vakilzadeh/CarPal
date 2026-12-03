@@ -179,6 +179,13 @@ const EnvSchema = z
      * CARPAL_POW_DIFFICULTY_BITS. Nothing is lowered unless configured.
      */
     CARPAL_POW_CLIENT_DIFFICULTY_BITS: jsonRecord(z.number().int().min(8).max(32)).default({}),
+    /**
+     * Closed test editions (BE-Integration-plan T1.09, TE-DQ-02 default a): a file of invited email addresses, one per
+     * line (# comments). When set, auth.signup creates accounts only for those addresses; any other address gets the
+     * usual answer and nothing happens (as for an existing address, SEC-AU-11). Read again when the file changes.
+     * Unset: sign-up is open.
+     */
+    CARPAL_SIGNUP_INVITE_FILE: z.string().min(1).optional(),
 
     // --- Web edge (S26c.T2, NI-19)
     /**
@@ -385,6 +392,8 @@ export interface CarpalConfig {
     powDifficultyBits: number;
     /** Per-client PoW difficulty (S26c.T2); clients not named use powDifficultyBits. */
     powClientDifficultyBits: Record<string, number>;
+    /** T1.09: the invited addresses' file, or null (open sign-up). */
+    signupInviteFile: string | null;
     /** Origins allowed as Origin on the auth host's state-changing /v1/auth/* routes (SEC-WEB-3), issuer included. */
     webOrigins: string[];
   };
@@ -531,6 +540,7 @@ export function loadConfig(overrides: Record<string, string | undefined> = {}): 
       minLatencyMs: e.CARPAL_AUTH_MIN_LATENCY_MS,
       powDifficultyBits: e.CARPAL_POW_DIFFICULTY_BITS,
       powClientDifficultyBits: e.CARPAL_POW_CLIENT_DIFFICULTY_BITS,
+      signupInviteFile: e.CARPAL_SIGNUP_INVITE_FILE ?? null,
       webOrigins: authWebOrigins(e),
     },
     edge: { trustedProxies: (e.CARPAL_TRUSTED_PROXIES ?? []).map((a) => a.toLowerCase()) },

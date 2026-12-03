@@ -15,6 +15,7 @@ import { Icon } from '@/components/ds/icon';
 import { Dialog } from '@/components/shell/dialog';
 import { useLoginHref } from '@/components/shell/use-login-href';
 import { roundPoint } from '@/features/map';
+import { policyVersion } from '@/lib/api/policies';
 import { apiQueryKey, useApiClient, useApiQuery } from '@/lib/api/query';
 import { useSession } from '@/lib/api/session';
 import { useT } from '@/lib/i18n/client';
@@ -23,7 +24,7 @@ export const GEO_TIMEOUT_MS = 15_000;
 const CONSENT_QUERY = { query: { consent_type: 'location_usage', active: true, limit: 1 } } as const;
 
 /** The location_usage consent of a signed-in user, and how to grant it. */
-export function useLocationConsent(policyVersion: string) {
+export function useLocationConsent() {
   const session = useSession();
   const signedIn = session.data?.signed_in === true;
   const api = useApiClient();
@@ -33,7 +34,7 @@ export function useLocationConsent(policyVersion: string) {
   const grant = async () => {
     await api.api('consents.grant', {
       // No grantee: search.run checks the consent without one, which matches only grantee-less records (DI-59).
-      body: { consent_type: 'location_usage', policy_version: policyVersion },
+      body: { consent_type: 'location_usage', policy_version: await policyVersion(api, 'location_usage') },
     });
     await queryClient.invalidateQueries({ queryKey: apiQueryKey('consents.list', CONSENT_QUERY) });
   };
@@ -69,14 +70,12 @@ export function locationLabel(loc: LocationInput, region: Pick<RegionConfig, 'ci
 export function LocationChip({
   value,
   region,
-  policyVersion,
   onChange,
   consentAsked,
   onConsentClosed,
 }: {
   value: LocationInput;
   region: Pick<RegionConfig, 'cities'>;
-  policyVersion: string;
   onChange: (loc: LocationInput) => void;
   /** The API answered 403 LOCATION_CONSENT_REQUIRED: open on the consent step. */
   consentAsked?: boolean;
@@ -84,7 +83,7 @@ export function LocationChip({
 }) {
   const t = useT();
   const loginHref = useLoginHref();
-  const consent = useLocationConsent(policyVersion);
+  const consent = useLocationConsent();
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<'choose' | 'consent'>('choose');
   const [busy, setBusy] = useState(false);

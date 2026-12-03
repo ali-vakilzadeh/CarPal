@@ -42,12 +42,13 @@ export function createQueryClient(): QueryClient {
 /** Dispatched on window when the BFF answered 401 SESSION_ENDED (the shell shows a toast, P4). */
 export const SESSION_ENDED_EVENT = 'carpal:session-ended';
 
-export function ApiProvider({ children, client }: { children: ReactNode; client?: ApiClient }) {
+export function ApiProvider({ children, client, powUpFront }: { children: ReactNode; client?: ApiClient; powUpFront?: boolean }) {
   const [queryClient] = useState(createQueryClient);
   const [api] = useState(
     () =>
       client ??
       createBrowserApiClient({
+        powUpFront: powUpFront === true,
         onSessionEnded: () => {
           void queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
           window.dispatchEvent(new Event(SESSION_ENDED_EVENT));

@@ -20,7 +20,7 @@ import { maskDestination, normalizePhone } from '@/features/auth';
 import { removeUpload, UploadZone, useUploads } from '@/features/media';
 import { apiQueryKey, useApiClient, useApiQuery } from '@/lib/api/query';
 import { SESSION_QUERY_KEY } from '@/lib/api/session';
-import { useRegion } from '@/lib/config/client';
+import { usePhoneSignin, useRegion } from '@/lib/config/client';
 import { toLatinDigits } from '@/lib/format';
 import { useLocale, useT } from '@/lib/i18n/client';
 import { countryOptions, publicName } from './model';
@@ -207,6 +207,8 @@ function ContactCard({ me }: { me: Me }) {
   const stepUp = useStepUp();
   const refresh = useMeRefresh();
   const codes = region.sms_country_codes;
+  // PB-11: a new number is confirmed by an SMS code, so it cannot be added or changed while SMS is a mock.
+  const phoneAvailable = usePhoneSignin();
   const [editing, setEditing] = useState<'email' | 'phone' | null>(null);
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -325,11 +327,14 @@ function ContactCard({ me }: { me: Me }) {
           <Button size="sm" icon="edit" onClick={() => (setEditing('email'), setError(null))}>
             {t('settings.profile.changeEmail')}
           </Button>
-          <Button size="sm" icon="phone" onClick={() => (setEditing('phone'), setSentTo(null), setError(null))}>
-            {me.phone ? t('settings.profile.changePhone') : t('settings.profile.addPhone')}
-          </Button>
+          {phoneAvailable ? (
+            <Button size="sm" icon="phone" onClick={() => (setEditing('phone'), setSentTo(null), setError(null))}>
+              {me.phone ? t('settings.profile.changePhone') : t('settings.profile.addPhone')}
+            </Button>
+          ) : null}
         </div>
       ) : null}
+      {phoneAvailable ? null : <p className="pwa-text-caption m-0">{t('settings.profile.phoneUnavailable')}</p>}
       {editing === 'email' ? (
         <form
           className="pwa-stack-sm"

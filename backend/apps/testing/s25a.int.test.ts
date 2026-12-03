@@ -402,6 +402,8 @@ describe('T5: removal outcomes wait for a different administrator (DQ-22)', () =
   it('an upheld badge challenge waits too; the badge stays active until approval', async () => {
     // A provider of its own: the shared one carries the fake-review penalty above, which revokes all its badges (54 §3.3).
     const own = await h.provider();
+    // Let W3 score the new provider first: a later recompute revokes the hand-made badge ("rule no longer met").
+    await h.settle();
     const badge = h.newId();
     await h.sys((db) =>
       db

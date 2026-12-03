@@ -43,7 +43,7 @@ export default async function OnboardingPage({ params, searchParams }: Props) {
           </a>
         }
       >
-        <Onboarding next={next} portalUrl={env.CARPAL_PWA_PORTAL_SIGNUP_URL} policyVersion={env.CARPAL_PWA_PRIVACY_VERSION} />
+        <Onboarding next={next} portalUrl={env.CARPAL_PWA_PORTAL_SIGNUP_URL} />
       </FlowFrame>
     </I18nNamespaces>
   );

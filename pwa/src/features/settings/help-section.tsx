@@ -1,18 +1,17 @@
 'use client';
 // W-SET-01 Help (mirrors C-PROF-09; P9): how CarPal ranks shops, reporting content (the Report button on every public
-// page) and the app version. P13 (OQ-18): Contact support and Report a problem are emails to the deployment's support
-// address (the problem report names the app version and the page language; the user writes the rest), and the
-// Privacy Policy and User Agreement are linked. Help articles have no source yet and stay out.
+// page) and the app version. Contact support and Report a problem are in-app support requests (PB-04, DQ-07: support
+// in the apps only; support-requests.tsx), which replaced the P13 emails (OQ-18); the Privacy Policy and User
+// Agreement are linked. Help articles have no source yet and stay out.
 import Link from 'next/link';
 import { Icon } from '@/components/ds/icon';
-import { SupportLink, useSupportEmail } from '@/components/shell/support';
 import { useLocale, useT } from '@/lib/i18n/client';
 import { Card } from './parts';
+import { SupportRequests } from './support-requests';
 
 export function HelpSection({ appVersion }: { appVersion: string }) {
   const t = useT();
   const locale = useLocale();
-  const email = useSupportEmail();
   return (
     <div className="pwa-stack">
       <Card title={t('settings.help.topicsTitle')}>
@@ -32,29 +31,7 @@ export function HelpSection({ appVersion }: { appVersion: string }) {
         </ul>
         <p className="pwa-text-caption m-0">{t('settings.help.reportNote')}</p>
       </Card>
-      <Card title={t('settings.help.contactTitle')}>
-        <ul className="pwa-settings-list">
-          <li>
-            <SupportLink className="pwa-row-link" subject={t('settings.help.supportSubject')}>
-              <Icon name="send" size={20} />
-              <span>{t('shell.support.contact')}</span>
-            </SupportLink>
-          </li>
-          <li>
-            <SupportLink
-              className="pwa-row-link"
-              subject={t('settings.help.problemSubject')}
-              body={t('settings.help.problemBody', { version: appVersion, locale })}
-            >
-              <Icon name="flag" size={20} />
-              <span>{t('settings.help.problem')}</span>
-            </SupportLink>
-          </li>
-        </ul>
-        <p className="pwa-text-caption m-0">
-          {t('settings.help.contactNote')} <bdi dir="ltr">{email}</bdi>
-        </p>
-      </Card>
+      <SupportRequests appVersion={appVersion} />
       <Card title={t('settings.help.legalTitle')}>
         <ul className="pwa-settings-list">
           <li>

@@ -197,6 +197,20 @@
     },
     "support": {
       "contact": "Contact support"
+    },
+    "reconsent": {
+      "title": "We updated our policies",
+      "blockingText": "Please read and accept the updated texts to keep using CarPal.",
+      "accept": "Accept",
+      "noticeText": "The {{policy}} changed on {{date}}.",
+      "dismiss": "Got it",
+      "consentText": "The text of a consent you gave changed: {{policy}}. Confirm to keep it, or withdraw it.",
+      "pausedNote": "Paused until you confirm it.",
+      "confirm": "Confirm",
+      "withdraw": "Withdraw",
+      "later": "Later",
+      "failed": "That did not work. Please try again.",
+      "outdated": "The text changed again a moment ago. Please read it again."
     }
   },
   "states": {
@@ -345,7 +359,9 @@
       "newHere": "New to CarPal?",
       "signUp": "Sign up",
       "legal": "By continuing you agree to the Terms and the Privacy Policy.",
-      "invalid": "Email or password is not correct."
+      "invalid": "Email or password is not correct.",
+      "identifierEmail": "Email",
+      "identifierHintEmail": "We’ll send you a code by email, or use your password."
     },
     "signup": {
       "title": "Create account",
@@ -448,7 +464,9 @@
       "email": "Enter a valid email address.",
       "phone": "Enter a valid mobile number.",
       "fullName": "Enter your full name (2 to 100 characters).",
-      "check": "Check the highlighted fields."
+      "check": "Check the highlighted fields.",
+      "phoneUnavailable": "Sign-in with a mobile number is not available yet. Use your email address.",
+      "policyOutdated": "The terms or the privacy policy changed while you were signing up. Please read them again and tick both boxes."
     },
     "link": {
       "missing": "This link is incomplete. Open it again from the email.",
@@ -621,7 +639,8 @@
       "offline": "Can't connect right now.",
       "weakPassword": "Choose a less common password.",
       "phoneRegion": "We can't send texts to this country yet.",
-      "invalid": "Check the highlighted details."
+      "invalid": "Check the highlighted details.",
+      "policyOutdated": "This text changed a moment ago. Please try again."
     },
     "stepUp": {
       "email": "Confirm it's you to change your email",
@@ -675,7 +694,8 @@
       "photoSaved": "Profile photo updated",
       "countryTitle": "Country",
       "country": "Country you live in",
-      "countryNone": "Not set"
+      "countryNone": "Not set",
+      "phoneUnavailable": "Text-message codes are not available yet, so the number cannot be added or changed for now."
     },
     "security": {
       "passwordTitle": "Password",
@@ -798,7 +818,11 @@
       "reviewChannelHint": "How shops you visited can ask for your review.",
       "reviewChannelNeedsConsent": "Email needs the review invitations consent above.",
       "reviewChannelInApp": "In the app",
-      "reviewChannelEmail": "Email"
+      "reviewChannelEmail": "Email",
+      "confirmedToast": "Consent confirmed",
+      "reconsentRequired": "The text of this consent changed. Confirm to keep it, or switch it off.",
+      "reconsentPaused": "Paused: the text of this consent changed. It counts as off until you confirm it.",
+      "confirm": "Confirm"
     },
     "ai": {
       "personaliseTitle": "Personalisation",
@@ -866,7 +890,8 @@
       "quietHours": "Use quiet hours",
       "quietFrom": "From",
       "quietTo": "To",
-      "quietInvalid": "Choose two different times."
+      "quietInvalid": "Choose two different times.",
+      "smsUnavailable": "Text messages are not available yet."
     },
     "language": {
       "languageTitle": "Language",
@@ -988,6 +1013,44 @@
       "problemBody": "What happened:\n\n\nWhere (page or step):\n\n\n— CarPal web {{version}} ({{locale}})",
       "contactNote": "Our support team answers by email:",
       "legalTitle": "Legal"
+    },
+    "support": {
+      "title": "Support requests",
+      "text": "Ask us anything or report a problem. Our team answers here and sends you a notice.",
+      "new": "New request",
+      "none": "You have no support requests yet.",
+      "listLabel": "Your support requests",
+      "topicLabel": "Topic",
+      "topic": {
+        "bug": "Something is not working",
+        "account_access": "Signing in or my account",
+        "appointment_problem": "An appointment",
+        "data": "My data and privacy",
+        "plan_billing": "Plan or billing",
+        "other": "Something else"
+      },
+      "status": {
+        "new": "Sent",
+        "waiting_on_team": "With our team",
+        "waiting_on_user": "Waiting for you",
+        "solved": "Solved"
+      },
+      "subject": "Subject",
+      "subjectRequired": "Give your request a short subject.",
+      "body": "What happened?",
+      "bodyHint": "What you did, what you expected and what you saw. Screenshots cannot be attached yet.",
+      "bodyShort": "Write at least 10 characters.",
+      "diagnostics": "Include app details",
+      "diagnosticsHint": "CarPal web {{version}} and the page you are on. Nothing else.",
+      "send": "Send",
+      "cancel": "Cancel",
+      "back": "All requests",
+      "messages": "Messages",
+      "you": "You",
+      "sentOn": "sent {{date}}",
+      "reply": "Your reply",
+      "solvedCanReply": "This request is solved. If something is still wrong, reply within 14 days and we reopen it.",
+      "solvedClosed": "This request is solved and closed. Send a new request if you need us."
     }
   },
   "profiles": {
@@ -1406,7 +1469,8 @@
       "sentText": "We'll notify you when they answer.",
       "duplicate": "You already have an open inquiry about this part.",
       "verifiedContact": "Verify your email address or phone number first, so the seller can answer you.",
-      "rateLimited": "You have sent many inquiries. Please try again later."
+      "rateLimited": "You have sent many inquiries. Please try again later.",
+      "policyOutdated": "The text on sharing your car's details changed. Please send again."
     },
     "showcase": {
       "label": "Showcase",
@@ -3178,7 +3242,8 @@
         "capacity": "That time was just taken. Choose another.",
         "stale": "Your draft changed meanwhile. Check the details and send again.",
         "network": "Couldn’t send your request. Your draft is kept; check your connection and try again.",
-        "error": "Something went wrong. Please try again."
+        "error": "Something went wrong. Please try again.",
+        "policy": "The text on sharing your history changed. Please check the box again and send."
       }
     },
     "done": {

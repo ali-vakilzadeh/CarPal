@@ -12,6 +12,7 @@ import { consumeIntent, csrfToken, saveIntent, sessionView } from './endpoints';
 import { failure, forward, pickLocale } from './forwarder';
 import { json, problem } from './http';
 import { callback, login, logout, methodNotAllowed, restartLogin } from './oauth/flow';
+import type { ForwardedClientSigner } from './forwarded-client';
 import { TokenClient, type ClientAuthentication } from './oauth/token-client';
 import { SessionManager } from './session/manager';
 import type { SessionStore } from './session/store';
@@ -27,6 +28,13 @@ export { privateKeyJwt, noClientAuthentication, TokenEndpointError, type ClientA
 export type { Credential } from './tokens';
 export { dpopProof } from './oauth/dpop';
 export { sessionView, type SessionView } from './endpoints';
+export {
+  FORWARDED_CLIENT_HEADER,
+  forwardedClientHeader,
+  forwardedClientSigner,
+  visitorIpOf,
+  type ForwardedClientSigner,
+} from './forwarded-client';
 
 export interface BffOptions {
   config: BffConfig;
@@ -35,6 +43,8 @@ export interface BffOptions {
   now?: () => number;
   /** Client authentication at /oauth/token (none in lite; private_key_jwt in strict mode, P2.T10). */
   clientAuth?: (clientId: string) => ClientAuthentication;
+  /** Signs CarPal-Forwarded-Client (the visitor's address, PB-12) with the cp-web-consumer key; left out in lite dev. */
+  forwardedClient?: ForwardedClientSigner;
 }
 
 export interface Bff {
@@ -62,14 +72,20 @@ export function createBff(o: BffOptions): Bff {
   const tokens = new SessionTokens(sessions, tokenClient, config, now);
   const ssr = new SsrTokens(tokenClient, config, now);
   const allowlist = new ConsumerAllowlist();
-  const flow = { config, sessions, client: tokenClient, fetch: doFetch, now };
+  const flow = { config, sessions, client: tokenClient, fetch: doFetch, now, forwardedClient: o.forwardedClient };
 
   async function route(request: Request): Promise<Response> {
     const { pathname } = new URL(request.url);
     const method = request.method.toUpperCase();
-    if (pathname.startsWith('/api/')) return forward(request, { config, sessions, tokens, allowlist, fetch: doFetch });
+    if (pathname.startsWith('/api/'))
+      return forward(request, { config, sessions, tokens, allowlist, fetch: doFetch, forwardedClient: o.forwardedClient });
     if (pathname.startsWith('/id/'))
-      return proxyAuth(request, { config, fetch: doFetch, issuer: async () => (await tokenClient.discovery()).issuer });
+      return proxyAuth(request, {
+        config,
+        fetch: doFetch,
+        issuer: async () => (await tokenClient.discovery()).issuer,
+        forwardedClient: o.forwardedClient,
+      });
 
     const locale = pickLocale(request.headers.get('accept-language'), config);
     switch (pathname) {

@@ -17,6 +17,7 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ds/button';
 import { apiQueryKey, useApiClient, useApiQuery } from '@/lib/api/query';
 import { ApiProblem } from '@/lib/api/problem';
+import { usePhoneSignin } from '@/lib/config/client';
 import { useLocale, useT } from '@/lib/i18n/client';
 import type { MessageKey } from '@/lib/i18n/keys';
 import { PushOutcome, usePush } from '@/features/pwa';
@@ -59,7 +60,9 @@ export function NotificationsSection() {
   const prefs = useApiQuery('notification_prefs.get', undefined, { staleTime: 60_000 });
   const account = useApiQuery('me.preferences_get', undefined, { staleTime: 60_000 });
   const me = useApiQuery('me.get', undefined, { staleTime: 60_000 });
-  const smsReady = !!me.data?.phone_verified_at;
+  // PB-11: while SMS is a mock (auth.phone_signin_available false) the SMS column stays but is switched off.
+  const smsAvailable = usePhoneSignin();
+  const smsReady = smsAvailable && !!me.data?.phone_verified_at;
   const setPreference = useSetPreference();
   const push = usePush();
   const webPush = push.status === 'on';
@@ -208,7 +211,13 @@ export function NotificationsSection() {
           <ErrorLine error={error} />
         )}
         <p className="pwa-text-caption m-0">
-          {t(smsReady ? 'settings.notifications.channelsNote' : 'settings.notifications.smsNeedsPhone')}
+          {t(
+            !smsAvailable
+              ? 'settings.notifications.smsUnavailable'
+              : smsReady
+                ? 'settings.notifications.channelsNote'
+                : 'settings.notifications.smsNeedsPhone',
+          )}
         </p>
       </Card>
       <Card title={t('pwa.push.settingsTitle')} text={t('pwa.push.settingsText')}>

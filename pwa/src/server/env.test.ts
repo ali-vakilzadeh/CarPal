@@ -14,9 +14,6 @@ describe('server env', () => {
       CARPAL_PWA_SESSION_STORE: 'lite',
       CARPAL_PWA_DEMO: false,
       CARPAL_PWA_DEFAULT_TIME_ZONE: 'Asia/Tehran',
-      // P13.T7: the "Version" lines of the published texts (Docs/User Agreement.md, Docs/Privacy Policy.md).
-      CARPAL_PWA_TERMS_VERSION: '1.0',
-      CARPAL_PWA_PRIVACY_VERSION: '1.0',
       CARPAL_PWA_SUPPORT_EMAIL: 'support@carpals.ir',
       CARPAL_PWA_PORTAL_SIGNUP_URL: 'https://web.carpals.ir/signup',
       CARPAL_PWA_PORTAL_URL: 'https://web.carpals.ir',
@@ -35,10 +32,9 @@ describe('server env', () => {
     expect(() => parseServerEnv({ CARPAL_PWA_VAPID_PUBLIC_KEY: 'not a key' })).toThrow(/CARPAL_PWA_VAPID_PUBLIC_KEY/);
   });
 
-  it('validates the P4 values: default time zone (OQ-13), policy versions, dev-only redirect URI', () => {
+  it('validates the P4 values: default time zone (OQ-13), dev-only redirect URI', () => {
     expect(parseServerEnv({ CARPAL_PWA_DEFAULT_TIME_ZONE: 'Europe/Berlin' }).CARPAL_PWA_DEFAULT_TIME_ZONE).toBe('Europe/Berlin');
     expect(() => parseServerEnv({ CARPAL_PWA_DEFAULT_TIME_ZONE: 'Mars/Olympus' })).toThrow(/CARPAL_PWA_DEFAULT_TIME_ZONE/);
-    expect(() => parseServerEnv({ CARPAL_PWA_TERMS_VERSION: 'x'.repeat(21) })).toThrow(/CARPAL_PWA_TERMS_VERSION/);
     const uri = 'https://localhost:3100/bff/oauth/callback';
     expect(parseServerEnv({ CARPAL_PWA_OAUTH_REDIRECT_URI: uri }).CARPAL_PWA_OAUTH_REDIRECT_URI).toBe(uri);
     expect(() =>

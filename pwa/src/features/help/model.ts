@@ -345,10 +345,16 @@ export function formErrors(f: RequestForm, submit: boolean): FormError[] {
   return out;
 }
 
+/** The texts in force of the two consents share_history creates (PB-02, Docs/40 §6.7). */
+export interface ShareVersions {
+  history: string;
+  vehicleData: string;
+}
+
 export function createBody(
   c: HelpCase,
   f: RequestForm,
-  o: { locale: 'en' | 'fa'; policyVersion: string; triage: TriageSession | null; submit: boolean },
+  o: { locale: 'en' | 'fa'; share: ShareVersions | null; triage: TriageSession | null; submit: boolean },
 ): AppointmentCreate {
   const system = f.categoryId ?? serviceSystemOf(c, o.triage);
   const triageDone = o.triage?.status === 'completed' ? o.triage : null;
@@ -376,7 +382,7 @@ export function createBody(
   }
   if (system) body.service_system_node_id = system;
   if (f.note.trim()) body.customer_expectations = [...f.note.trim()].slice(0, 1000).join('');
-  if (f.share) body.share_history = { policy_version: o.policyVersion };
+  if (f.share && o.share) body.share_history = { policy_version: o.share.history, vehicle_data_policy_version: o.share.vehicleData };
   if (f.includeMedia && f.mediaIds.length) body.media_ids = [...new Set(f.mediaIds)].slice(0, 10);
   return body;
 }
@@ -390,7 +396,7 @@ export function draftMatches(
 }
 
 export type RequestFailure =
-  'caps' | 'contact' | 'times' | 'description' | 'mode' | 'provider' | 'vehicle' | 'capacity' | 'stale' | 'network' | 'error';
+  'caps' | 'contact' | 'times' | 'description' | 'mode' | 'provider' | 'vehicle' | 'capacity' | 'stale' | 'policy' | 'network' | 'error';
 
 /** What a failed send means for the user (Docs/55 §4.7 states; BA-19 caps in one message, never retried). */
 export function requestFailure(err: unknown): RequestFailure {
@@ -398,6 +404,7 @@ export function requestFailure(err: unknown): RequestFailure {
   if (err.status === 429 || err.code === 'RATE_LIMITED') return 'caps';
   if (err.code === 'VERIFIED_CONTACT_REQUIRED') return 'contact';
   if (err.code === 'CAPACITY_UNAVAILABLE') return 'capacity';
+  if (err.code === 'POLICY_VERSION_OUTDATED') return 'policy';
   if (err.code === 'NETWORK' || err.code === 'PAUSED' || err.status >= 502) return 'network';
   if (err.status === 412 || err.code === 'VERSION_MISMATCH' || err.code === 'INVALID_TRANSITION') return 'stale';
   const at = (p: string) => err.fields.some((f) => f.pointer === p || f.pointer.startsWith(`${p}/`));

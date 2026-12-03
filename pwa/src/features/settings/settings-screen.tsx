@@ -30,12 +30,10 @@ const NAV: Record<Section, { label: MessageKey; icon: IconName }> = {
 
 export interface SettingsScreenProps {
   section: Section;
-  /** Privacy policy version recorded with new consents (CARPAL_PWA_PRIVACY_VERSION, DI-30). */
-  policyVersion: string;
   appVersion: string;
 }
 
-export function SettingsScreen({ section, policyVersion, appVersion }: SettingsScreenProps) {
+export function SettingsScreen({ section, appVersion }: SettingsScreenProps) {
   const t = useT();
   const locale = useLocale();
   return (
@@ -64,8 +62,8 @@ export function SettingsScreen({ section, policyVersion, appVersion }: SettingsS
           </h2>
           {section === 'profile' ? <ProfileSection /> : null}
           {section === 'security' ? <SecuritySection /> : null}
-          {section === 'privacy' ? <PrivacySection policyVersion={policyVersion} /> : null}
-          {section === 'ai' ? <AiSection policyVersion={policyVersion} /> : null}
+          {section === 'privacy' ? <PrivacySection /> : null}
+          {section === 'ai' ? <AiSection /> : null}
           {section === 'notifications' ? <NotificationsSection /> : null}
           {section === 'language' ? <LanguageSection /> : null}
           {section === 'data' ? <DataSection /> : null}

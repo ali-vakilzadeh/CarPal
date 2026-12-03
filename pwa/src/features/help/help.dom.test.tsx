@@ -169,7 +169,7 @@ describe('the request step', () => {
       provider: { orgId: ORG, slug: 'reza-auto', name: null, locationId: LOC, slot: slotStart, resultId: null, via: 'search' },
     });
   const wizard = (handlers: Handlers) =>
-    renderApp(<HelpWizard caseId={CASE} step="request" defaultCity="tehran" styleUrl={null} policyVersion="2026-10" />, {
+    renderApp(<HelpWizard caseId={CASE} step="request" defaultCity="tehran" styleUrl={null} />, {
       locale: 'en',
       session: signedIn(),
       handlers: {
@@ -308,7 +308,7 @@ describe('recommendations', () => {
     let completed = false;
     const {
       api: { calls },
-    } = renderApp(<HelpWizard caseId={CASE} step="recommendations" defaultCity="tehran" styleUrl={null} policyVersion="2026-10" />, {
+    } = renderApp(<HelpWizard caseId={CASE} step="recommendations" defaultCity="tehran" styleUrl={null} />, {
       locale: 'en',
       session: signedIn(),
       handlers: {

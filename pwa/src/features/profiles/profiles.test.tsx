@@ -241,21 +241,18 @@ describe('part page pieces (W-PUB-08)', () => {
 
   it('sends a stock inquiry for a signed-in user and explains a duplicate', async () => {
     let calls = 0;
-    const { api } = renderApp(
-      <AskAboutStock itemId="i1" itemName="Front control arm" vendorName="Mina Parts" outOfStock={false} policyVersion="2026-10" />,
-      {
-        locale: 'en',
-        session: signedIn(),
-        handlers: {
-          'vehicles.list': () => ({ items: [], next_cursor: null }),
-          'inquiries.create': () => {
-            calls++;
-            if (calls > 1) throw new ApiProblem(409, { code: 'DUPLICATE' });
-            return {};
-          },
+    const { api } = renderApp(<AskAboutStock itemId="i1" itemName="Front control arm" vendorName="Mina Parts" outOfStock={false} />, {
+      locale: 'en',
+      session: signedIn(),
+      handlers: {
+        'vehicles.list': () => ({ items: [], next_cursor: null }),
+        'inquiries.create': () => {
+          calls++;
+          if (calls > 1) throw new ApiProblem(409, { code: 'DUPLICATE' });
+          return {};
         },
       },
-    );
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Ask about stock' }));
     const dialog = screen.getByRole('dialog', { name: 'Ask about stock' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'More' }));
@@ -270,7 +267,7 @@ describe('part page pieces (W-PUB-08)', () => {
   });
 
   it('asks a guest to sign in first', () => {
-    renderApp(<AskAboutStock itemId="i1" itemName="Arm" vendorName="Mina Parts" outOfStock policyVersion="v" />, { locale: 'en' });
+    renderApp(<AskAboutStock itemId="i1" itemName="Arm" vendorName="Mina Parts" outOfStock />, { locale: 'en' });
     fireEvent.click(screen.getByRole('button', { name: "Ask when it's back" }));
     expect(screen.getByRole('dialog', { name: 'Sign in to ask Mina Parts about this part' })).toBeInTheDocument();
   });

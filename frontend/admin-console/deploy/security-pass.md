@@ -66,3 +66,10 @@ keep their AC11 checks (`pilot.spec.ts`). Method as above, plus `tests/e2e/secur
 | F-7 | moderate | `minimatch` (a regular-expression denial of service) through `@eslint/js` → `eslint`: a development tool only, not in the built app or on the server (`admin-update.sh` runs lint on the code of the upload, not on input) | Accepted; goes away with the next eslint update. Not a go-live item. |
 
 Not covered beyond the list above: the same as AC11 (other browsers, real keys, a real server, load).
+
+## Backend plan P0 T0.3: F-1 closed (2026-12-01)
+
+`next` and `@next/eslint-plugin-next` are on 16.4.5 in the console and the PWA (backend `BE-Integration-plan.json`
+TE-DQ-14, default applied). `pnpm audit --prod` finds no known vulnerability; `pnpm check` and `pnpm build` pass (the
+build no longer stops once with the advisory warning); the full strict E2E run passed (85 passed, 5 skipped).
+**F-1: Fixed.** F-7 stays accepted.

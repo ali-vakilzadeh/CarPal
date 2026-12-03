@@ -148,10 +148,7 @@ afterEach(() => {
 
 describe('a sign-up that came straight into the Workshop', () => {
   it('records the choices made at sign-up and the time zone of the phone', async () => {
-    sessionStorage.setItem(
-      'cp:signup-choices',
-      JSON.stringify({ marketing: true, aiPersonalization: false, policyVersion: 'p-3', at: Date.now() }),
-    );
+    sessionStorage.setItem('cp:signup-choices', JSON.stringify({ marketing: true, aiPersonalization: false, at: Date.now() }));
     const { api } = renderStart({
       'me.memberships_list': () => page([]),
       'onboarding.list': () => page([]),
@@ -160,7 +157,7 @@ describe('a sign-up that came straight into the Workshop', () => {
       'me.preferences_update': () => ({}),
     });
     await waitFor(() => expect(api.calls.some((c) => c.opId === 'me.preferences_update')).toBe(true));
-    expect(api.calls.find((c) => c.opId === 'consents.grant')!.args.body).toEqual({ consent_type: 'marketing', policy_version: 'p-3' });
+    expect(api.calls.find((c) => c.opId === 'consents.grant')!.args.body).toEqual({ consent_type: 'marketing', policy_version: '2026-10' });
     expect(sessionStorage.getItem('cp:signup-choices')).toBeNull();
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (zone !== 'Europe/Paris')

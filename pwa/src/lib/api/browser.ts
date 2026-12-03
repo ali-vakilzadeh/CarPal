@@ -90,8 +90,13 @@ export function browserTransport(o: { csrf: CsrfSource; locale?: () => string; f
   };
 }
 
-/** auth.pow_challenge through the /id proxy, solved off the main thread. */
-export async function browserPow(purpose: PowPurpose, doFetch: typeof fetch = (i, init) => fetch(i, init)): Promise<string> {
+interface SolvedPow {
+  value: string;
+  /** ms since the epoch; the backend keeps a challenge 5 minutes. */
+  expiresAt: number;
+}
+
+async function solveFresh(purpose: PowPurpose, doFetch: typeof fetch): Promise<SolvedPow> {
   const res = await doFetch('/id/oauth/challenge', {
     method: 'POST',
     credentials: 'same-origin',
@@ -99,8 +104,40 @@ export async function browserPow(purpose: PowPurpose, doFetch: typeof fetch = (i
     body: JSON.stringify({ purpose }),
   });
   if (!res.ok) throw new Error(`pow challenge: ${res.status}`);
-  const c = (await res.json()) as { challenge_id: string; prefix: string; difficulty_bits: number };
-  return `${c.challenge_id}.${await solvePowChallenge(c.prefix, c.difficulty_bits)}`;
+  const c = (await res.json()) as { challenge_id: string; prefix: string; difficulty_bits: number; expires_at?: string };
+  const expiresAt = c.expires_at ? Date.parse(c.expires_at) : Date.now() + 4 * 60_000;
+  return { value: `${c.challenge_id}.${await solvePowChallenge(c.prefix, c.difficulty_bits)}`, expiresAt };
+}
+
+/** A proof is used only while at least this much of its challenge's life is left. */
+const POW_MARGIN_MS = 30_000;
+const prefetched = new Map<PowPurpose, Promise<SolvedPow>>();
+
+/**
+ * Starts solving a proof for a coming call (PB-12 / NI-P13-13: the sign-in and sign-up forms call this when they open
+ * in strict mode, so the solve runs while the person types). One proof per purpose is kept; each is used once.
+ */
+export function prefetchPow(purpose: PowPurpose, doFetch: typeof fetch = (i, init) => fetch(i, init)): Promise<void> {
+  if (!prefetched.has(purpose)) {
+    const p = solveFresh(purpose, doFetch);
+    prefetched.set(purpose, p);
+    p.catch(() => prefetched.get(purpose) === p && prefetched.delete(purpose));
+  }
+  return prefetched
+    .get(purpose)!
+    .then(() => undefined)
+    .catch(() => undefined);
+}
+
+/** auth.pow_challenge through the /id proxy, solved off the main thread; a prefetched, unexpired proof first. */
+export async function browserPow(purpose: PowPurpose, doFetch: typeof fetch = (i, init) => fetch(i, init)): Promise<string> {
+  const ready = prefetched.get(purpose);
+  if (ready) {
+    prefetched.delete(purpose);
+    const solved = await ready.catch(() => null);
+    if (solved && solved.expiresAt - Date.now() > POW_MARGIN_MS) return solved.value;
+  }
+  return (await solveFresh(purpose, doFetch)).value;
 }
 
 export function createBrowserApiClient(o: Partial<ApiClientOptions> & { csrf?: CsrfSource } = {}): ApiClient {

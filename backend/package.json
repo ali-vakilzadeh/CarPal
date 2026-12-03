@@ -55,6 +55,7 @@
     "staff:bootstrap": "tsx --conditions=source tools/db/staff-cli.ts bootstrap",
     "staff:break-glass": "tsx --conditions=source tools/db/staff-cli.ts break-glass",
     "seed:consent-texts": "tsx --conditions=source tools/db/consent-texts-cli.ts",
+    "load:seed-users": "tsx --conditions=source tools/load/seed-users.ts",
     "mail:test": "tsx --conditions=source tools/mail-test.ts",
     "preflight": "tsx --conditions=source tools/preflight.ts",
     "contract:generate": "tsx --conditions=source tools/contract/generate.ts",
@@ -83,7 +84,7 @@
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "sharp": "^0.35.5",
-    "zod": "^4"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -112,6 +113,9 @@
     ],
     "ignoredBuiltDependencies": [
       "sharp"
-    ]
+    ],
+    "overrides": {
+      "fast-uri@<3.1.9": "^3.1.9"
+    }
   }
 }

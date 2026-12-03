@@ -7,7 +7,6 @@ import packageJson from '../../../../../../../package.json';
 import { isSection, SettingsScreen, type Section } from '@/features/settings';
 import { I18nNamespaces } from '@/lib/i18n/client';
 import { isLocale, type Locale } from '@/lib/i18n/locales';
-import { serverEnv } from '@/server/env';
 import { serverI18n } from '@/server/i18n';
 
 type Props = { params: Promise<{ locale: string; section?: string[] }> };
@@ -36,7 +35,7 @@ export default async function Page({ params }: Props) {
     // auth: the password strength words of the hosted sign-in.
     <I18nNamespaces resources={i18n.resources(['settings', 'auth'])}>
       <Suspense>
-        <SettingsScreen section={section} policyVersion={serverEnv().CARPAL_PWA_PRIVACY_VERSION} appVersion={packageJson.version} />
+        <SettingsScreen section={section} appVersion={packageJson.version} />
       </Suspense>
     </I18nNamespaces>
   );

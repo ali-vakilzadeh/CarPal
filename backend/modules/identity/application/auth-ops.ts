@@ -42,6 +42,7 @@ import {
 import { OTP_MAX_ATTEMPTS, OTP_RESEND_MS, OTP_TTL_MS } from '../infrastructure/auth-state.js';
 import { IdentityMessages } from '../infrastructure/messages.js';
 import { AuthServer, completePasskeySignin, isDeviceBoundPasskey, type AuthNext } from './auth-server.js';
+import { signupInvited } from './signup-invites.js';
 import { StaffRecoveryCodes } from './staff-security.js';
 import { CHALLENGE_TTL_MS, WebAuthnService } from './webauthn.js';
 import { withMinLatency } from './common.js';
@@ -424,6 +425,7 @@ export class SignupHandler implements OperationHandler {
     private readonly links: LinkTokens,
     private readonly messages: IdentityMessages,
     private readonly region: RegionConfigService,
+    @InjectLogger() private readonly log: Logger,
   ) {}
 
   async handle(ctx: OperationContext<SignupBody>): Promise<OperationResult> {
@@ -433,10 +435,17 @@ export class SignupHandler implements OperationHandler {
     if (b.password !== undefined && isBreachedPassword(b.password)) throw ApiError.validation([{ pointer: '/password', code: 'pattern' }]);
     await ctx.rateLimit('auth.signin', 'account', email);
     await withMinLatency(this.auth.config.auth.minLatencyMs, async () => {
+      // T1.09 (TE-DQ-02): during a closed test only invited addresses get an account; any other address gets the same
+      // answer and no account or mail, as an existing address would (SEC-AU-11). The address is acted on only after the
+      // password hash and the version check, so neither the timing nor a 409 depends on whether it is invited.
+      const invited = await signupInvited(this.auth.config.auth.signupInviteFile, email, (err) =>
+        this.log.error({ err: String(err) }, 'signup invite file unreadable: sign-up closed for everyone'),
+      );
       const hash = b.password !== undefined ? await this.crypto.passwords.hash(b.password) : null;
       const outcome = await ctx.tx(async (scope) => {
         // 40 §6.7: the versions shown must be the ones in force (checked before the email, so it reveals nothing).
         const accepted = await signupVersions(scope, this.region.regionKey, { terms: b.terms_version, privacy: b.privacy_policy_version });
+        if (!invited) return { exists: false as const, token: null };
         if (await findAccount(scope, { email })) return { exists: true as const };
         // A phone already used by another account is not stored (it would reveal that account).
         const phone = b.phone && !(await findAccount(scope, { phone: b.phone })) ? b.phone : null;
@@ -475,7 +484,8 @@ export class SignupHandler implements OperationHandler {
       });
       // SEC-AU-11: an existing address gets a notice instead of a second account; the response is the same.
       if (outcome.exists) await this.messages.email(email, 'identity.account_exists', b.locale);
-      else await this.messages.email(email, 'identity.email_verification', b.locale, { link: this.links.link('ev', outcome.token) });
+      else if (outcome.token !== null)
+        await this.messages.email(email, 'identity.email_verification', b.locale, { link: this.links.link('ev', outcome.token) });
     });
     return { body: { next: 'verify_email' } satisfies AuthNext };
   }

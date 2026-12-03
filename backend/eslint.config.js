@@ -21,6 +21,11 @@ export default tseslint.config(
     },
   },
   {
+    // k6 load scripts (tools/load, T1.11) run in k6's own runtime, not Node.
+    files: ['tools/load/lib/**/*.js', 'tools/load/scenarios/**/*.js'],
+    languageOptions: { globals: { __ENV: 'readonly', __VU: 'readonly', __ITER: 'readonly', open: 'readonly' } },
+  },
+  {
     // NestJS injects by class: constructor parameter types must stay value imports.
     files: ['apps/**/*.ts', 'modules/**/*.ts', 'workers/**/*.ts', 'libs/platform/**/*.ts'],
     rules: { '@typescript-eslint/consistent-type-imports': 'off' },

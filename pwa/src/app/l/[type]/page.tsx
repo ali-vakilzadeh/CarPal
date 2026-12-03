@@ -10,14 +10,13 @@ import { EmailVerifyPage, PasswordResetPage } from '@/features/auth';
 import { InvitationLinkPage } from '@/features/fleet-driver';
 import { ConsentLinkPage, InviteLinkPage } from '@/features/reviews';
 import { I18nNamespaces } from '@/lib/i18n/client';
-import { serverEnv } from '@/server/env';
 import { serverI18n } from '@/server/i18n';
 import { requestLocale } from '@/server/request-locale';
 
 type Props = { params: Promise<{ type: string }> };
 
 function ConsentPage() {
-  return <ConsentLinkPage policyVersion={serverEnv().CARPAL_PWA_PRIVACY_VERSION} />;
+  return <ConsentLinkPage />;
 }
 
 const PAGES = {

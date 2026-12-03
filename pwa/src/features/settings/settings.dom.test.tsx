@@ -168,7 +168,7 @@ describe('step-up (AAL2)', () => {
   };
 
   it('saves the action as an intent and re-authenticates at aal2, back to this page', async () => {
-    renderApp(<SettingsScreen section="security" policyVersion="2026-10" appVersion="0.1.0" />, {
+    renderApp(<SettingsScreen section="security" appVersion="0.1.0" />, {
       locale: 'en',
       session: signedIn(),
       handlers: {
@@ -201,7 +201,7 @@ describe('step-up (AAL2)', () => {
       return json({}, 404);
     };
     const revoke = vi.fn(() => ({ ok: true }));
-    renderApp(<SettingsScreen section="security" policyVersion="2026-10" appVersion="0.1.0" />, {
+    renderApp(<SettingsScreen section="security" appVersion="0.1.0" />, {
       locale: 'en',
       session: signedIn('Sara M.', [{ id: 'i1', type: 'settings.sessions_revoke_all', target: null, return_to: '/en/settings/security' }]),
       handlers: { ...security, 'me.sessions_revoke_all': revoke },
@@ -240,7 +240,7 @@ describe('privacy & consent', () => {
       expires_at: null,
       source: 'ui',
     };
-    const { api } = renderApp(<SettingsScreen section="privacy" policyVersion="2026-10" appVersion="0.1.0" />, {
+    const { api } = renderApp(<SettingsScreen section="privacy" appVersion="0.1.0" />, {
       locale: 'en',
       session: signedIn(),
       handlers: {
@@ -261,7 +261,7 @@ describe('privacy & consent', () => {
 
   it('granting records the consent with the policy version and switches the preference on', async () => {
     navigation.reset('/en/settings/privacy');
-    const { api } = renderApp(<SettingsScreen section="privacy" policyVersion="2026-10" appVersion="0.1.0" />, {
+    const { api } = renderApp(<SettingsScreen section="privacy" appVersion="0.1.0" />, {
       locale: 'en',
       session: signedIn(),
       handlers: {
@@ -312,7 +312,7 @@ describe('notification preferences', () => {
         throw new ApiProblem(403, { code: 'CONSENT_REQUIRED', consent_type: 'marketing' });
       return { items };
     });
-    renderApp(<SettingsScreen section="notifications" policyVersion="2026-10" appVersion="0.1.0" />, {
+    renderApp(<SettingsScreen section="notifications" appVersion="0.1.0" />, {
       locale: 'en',
       session: signedIn(),
       handlers: {
@@ -351,7 +351,7 @@ describe('contract 1.2.0 settings (DI-55)', () => {
 
   it('offers SMS for appointments and reminders only, and only with a verified phone', async () => {
     navigation.reset('/en/settings/notifications');
-    renderApp(<SettingsScreen section="notifications" policyVersion="2026-10" appVersion="0.1.0" />, {
+    renderApp(<SettingsScreen section="notifications" appVersion="0.1.0" />, {
       locale: 'en',
       session: signedIn(),
       handlers: {
@@ -367,10 +367,26 @@ describe('contract 1.2.0 settings (DI-55)', () => {
     expect(await screen.findByText('Add and verify a phone number in Profile to use SMS.')).toBeInTheDocument();
   });
 
+  it('while SMS is a mock (PB-11) the SMS column is off, even with a verified phone, and says so', async () => {
+    navigation.reset('/en/settings/notifications');
+    renderApp(<SettingsScreen section="notifications" appVersion="0.1.0" />, {
+      locale: 'en',
+      session: signedIn(),
+      phoneSignin: false,
+      handlers: {
+        'notification_prefs.get': () => ({ items: [] }),
+        'me.preferences_get': () => account,
+        'me.get': () => ({ phone_verified_at: '2026-10-01T00:00:00Z' }),
+      },
+    });
+    expect(await screen.findByRole('checkbox', { name: 'Appointments: SMS' })).toBeDisabled();
+    expect(await screen.findByText('Text messages are not available yet.')).toBeInTheDocument();
+  });
+
   it('saves quiet hours and refuses an empty window', async () => {
     navigation.reset('/en/settings/notifications');
     const update = vi.fn((a: Record<string, unknown>) => ({ ...account, ...(a.body as object) }));
-    renderApp(<SettingsScreen section="notifications" policyVersion="2026-10" appVersion="0.1.0" />, {
+    renderApp(<SettingsScreen section="notifications" appVersion="0.1.0" />, {
       locale: 'en',
       session: signedIn(),
       handlers: {
@@ -393,7 +409,7 @@ describe('contract 1.2.0 settings (DI-55)', () => {
   it('keeps the personalised AI switches off until the consent is on; the others save directly', async () => {
     navigation.reset('/en/settings/ai');
     const update = vi.fn((a: Record<string, unknown>) => ({ ...account, ...(a.body as object) }));
-    renderApp(<SettingsScreen section="ai" policyVersion="2026-10" appVersion="0.1.0" />, {
+    renderApp(<SettingsScreen section="ai" appVersion="0.1.0" />, {
       locale: 'en',
       session: signedIn(),
       handlers: {
@@ -444,7 +460,7 @@ describe('contract 1.2.0 settings (DI-55)', () => {
       expires_at: null,
       source: 'ui',
     };
-    renderApp(<SettingsScreen section="privacy" policyVersion="2026-10" appVersion="0.1.0" />, {
+    renderApp(<SettingsScreen section="privacy" appVersion="0.1.0" />, {
       locale: 'en',
       session: signedIn(),
       handlers: { 'consents.list': () => ({ items: [share], next_cursor: null }), 'me.preferences_get': () => account },
@@ -458,7 +474,7 @@ describe('contract 1.2.0 settings (DI-55)', () => {
     navigation.reset('/en/settings/data');
     window.history.replaceState(null, '', '/en/settings/data');
     const deactivate = vi.fn(() => ({ ok: true }));
-    renderApp(<SettingsScreen section="data" policyVersion="2026-10" appVersion="0.1.0" />, {
+    renderApp(<SettingsScreen section="data" appVersion="0.1.0" />, {
       locale: 'en',
       session: signedIn(),
       handlers: {
@@ -496,7 +512,7 @@ describe('data & account and profile', () => {
       completed_at: null,
       export_available: false,
     };
-    const { api } = renderApp(<SettingsScreen section="data" policyVersion="2026-10" appVersion="0.1.0" />, {
+    const { api } = renderApp(<SettingsScreen section="data" appVersion="0.1.0" />, {
       locale: 'en',
       session: signedIn(),
       handlers: {
@@ -520,7 +536,7 @@ describe('data & account and profile', () => {
 
   it('previews the public name while typing', async () => {
     navigation.reset('/en/settings/profile');
-    renderApp(<SettingsScreen section="profile" policyVersion="2026-10" appVersion="0.1.0" />, {
+    renderApp(<SettingsScreen section="profile" appVersion="0.1.0" />, {
       locale: 'en',
       session: signedIn(),
       handlers: {
@@ -539,6 +555,120 @@ describe('data & account and profile', () => {
     expect(await screen.findByText('Your reviews show: Sara M.')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Display name (public)'), { target: { value: 'Sara the driver' } });
     expect(screen.getByText('Your reviews show: Sara the driver')).toBeInTheDocument();
+  });
+});
+
+describe('contact card while SMS is a mock (PB-11)', () => {
+  it('keeps the number but offers no add or change, and says why', async () => {
+    navigation.reset('/en/settings/profile');
+    renderApp(<SettingsScreen section="profile" appVersion="0.1.0" />, {
+      locale: 'en',
+      session: signedIn(),
+      phoneSignin: false,
+      handlers: {
+        'me.get': () => ({
+          id: ID(99),
+          full_name: 'Sara Mohammadi',
+          display_name: null,
+          email: 'sara@example.com',
+          phone: '+989123454567',
+          email_verified_at: '2026-10-01T00:00:00Z',
+          phone_verified_at: '2026-10-01T00:00:00Z',
+          locale: 'en',
+        }),
+      },
+    });
+    expect(await screen.findByText('+989123454567')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Change number' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Change email' })).toBeInTheDocument();
+    expect(screen.getByText(/Text-message codes are not available yet/)).toBeInTheDocument();
+  });
+});
+
+describe('support requests in Help (PB-04)', () => {
+  const ticket = (over: Record<string, unknown> = {}) => ({
+    id: ID(70),
+    topic: 'bug',
+    subject: 'Map does not open',
+    app_area: 'pwa',
+    organization_id: null,
+    status: 'new',
+    outcome: null,
+    can_reply: true,
+    created_at: '2026-12-01T10:00:00Z',
+    last_message_at: '2026-12-01T10:00:00Z',
+    solved_at: null,
+    ...over,
+  });
+
+  it('files a request with the app details, then opens its thread', async () => {
+    navigation.reset('/en/settings/help');
+    const { api } = renderApp(<SettingsScreen section="help" appVersion="0.1.0" />, {
+      locale: 'en',
+      session: signedIn(),
+      handlers: {
+        'support.tickets_list': () => ({ items: [], next_cursor: null }),
+        'support.ticket_create': () => ({ ...ticket(), items: [] }),
+        'support.ticket_get': () => ({
+          ...ticket(),
+          items: [
+            { id: ID(71), author: 'requester', author_display: 'Sara', body: 'The map stays grey.', created_at: '2026-12-01T10:00:00Z' },
+          ],
+        }),
+      },
+    });
+    expect(await screen.findByText('You have no support requests yet.')).toBeInTheDocument();
+    expect(screen.queryByText(/answers by email/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'New request' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText('Write at least 10 characters.')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Subject'), { target: { value: 'Map does not open' } });
+    fireEvent.change(screen.getByLabelText('What happened?'), { target: { value: 'The map stays grey.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByTestId('support-thread')).toBeInTheDocument();
+    expect(screen.getByText('The map stays grey.')).toBeInTheDocument();
+    const sent = api.calls.find((c) => c.opId === 'support.ticket_create')!.args as { body: Record<string, unknown> };
+    expect(sent.body).toMatchObject({
+      topic: 'bug',
+      subject: 'Map does not open',
+      body: 'The map stays grey.',
+      diagnostics: { platform: 'web_pwa', app_version: '0.1.0' },
+    });
+    expect(navigation.search).toBe(`ticket=${ID(70)}`);
+  });
+
+  it('opens a solved request from ?ticket=, shows staff replies as CarPal and lets the person reply within 14 days', async () => {
+    navigation.reset(`/en/settings/help?ticket=${ID(70)}`);
+    const { api } = renderApp(<SettingsScreen section="help" appVersion="0.1.0" />, {
+      locale: 'en',
+      session: signedIn(),
+      handlers: {
+        'support.ticket_get': () => ({
+          ...ticket({ status: 'solved', outcome: 'answered', solved_at: '2026-12-02T09:00:00Z' }),
+          items: [
+            { id: ID(71), author: 'requester', author_display: 'Sara', body: 'The map stays grey.', created_at: '2026-12-01T10:00:00Z' },
+            { id: ID(72), author: 'staff', author_display: 'CarPal', body: 'Fixed, please try again.', created_at: '2026-12-02T09:00:00Z' },
+          ],
+        }),
+        'support.ticket_reply': () => ({
+          id: ID(73),
+          author: 'requester',
+          author_display: 'Sara',
+          body: 'Still grey.',
+          created_at: '2026-12-02T10:00:00Z',
+        }),
+      },
+    });
+    expect(await screen.findByText('Fixed, please try again.')).toBeInTheDocument();
+    expect(screen.getByText('CarPal')).toBeInTheDocument();
+    expect(screen.getByText(/reply within 14 days and we reopen it/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Your reply'), { target: { value: 'Still grey.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(api.calls.some((c) => c.opId === 'support.ticket_reply')).toBe(true));
+    expect(api.calls.find((c) => c.opId === 'support.ticket_reply')!.args).toEqual({
+      path: { ticket_id: ID(70) },
+      body: { body: 'Still grey.' },
+    });
   });
 });
 

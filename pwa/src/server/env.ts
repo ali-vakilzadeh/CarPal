@@ -1,7 +1,6 @@
 // Server-only environment (P1.T7). Validated once at startup (src/instrumentation.ts) and on first use.
 import 'server-only';
 import { z } from 'zod';
-import { LEGAL_VERSIONS } from '@/features/legal/documents';
 
 const url = z.url();
 const optionalUrl = z.preprocess((v) => (v === '' ? undefined : v), url.optional());
@@ -27,8 +26,6 @@ const clientKeys = z.preprocess(
 );
 /** Clients this PWA signs in as in strict mode. */
 const STRICT_CLIENTS = ['cp-web-consumer', 'cp-ssr'] as const;
-/** A policy version as the contract takes it (Str<1,20>). */
-const policyVersion = z.string().min(1).max(20);
 
 const schema = z
   .object({
@@ -70,14 +67,6 @@ const schema = z
      * so each deployment states its default here.
      */
     CARPAL_PWA_DEFAULT_TIME_ZONE: timeZone.default('Asia/Tehran'),
-    /**
-     * Versions of the Terms and the Privacy Policy accepted at sign-up and named in consent records (auth.signup,
-     * consents.grant). Default: the "Version" line of the published texts (Docs/User Agreement.md and Docs/Privacy
-     * Policy.md, P13.T7), so the recorded version names the text the visitor could read; set them only together with
-     * a text change.
-     */
-    CARPAL_PWA_TERMS_VERSION: policyVersion.default(LEGAL_VERSIONS.terms),
-    CARPAL_PWA_PRIVACY_VERSION: policyVersion.default(LEGAL_VERSIONS.privacy),
     /**
      * "Contact support" (OQ-18, P13.T8): an email address for the MVP. Each deployment states the address it can
      * receive mail at.

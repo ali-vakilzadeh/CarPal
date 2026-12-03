@@ -15,6 +15,7 @@ import { useGatedAction, useIntentHandler } from '@/components/shell/auth-intent
 import { Dialog } from '@/components/shell/dialog';
 import { useToast } from '@/components/shell/toast';
 import { ApiProblem } from '@/lib/api';
+import { policyOutdated, policyVersion } from '@/lib/api/policies';
 import { useApiClient } from '@/lib/api/query';
 import { useFormat } from '@/lib/format/client';
 import { useLocale, useT } from '@/lib/i18n/client';
@@ -150,13 +151,11 @@ export function AskAboutStock({
   itemName,
   vendorName,
   outOfStock,
-  policyVersion,
 }: {
   itemId: string;
   itemName: string;
   vendorName: string;
   outOfStock: boolean;
-  policyVersion: string;
 }) {
   const t = useT();
   const f = useFormat();
@@ -197,21 +196,26 @@ export function AskAboutStock({
           quantity: draft.quantity,
           message: draft.message.trim() || t('profiles.inquiry.defaultMessage'),
           content_locale: locale,
-          ...(draft.share && car ? { share_vehicle_context: { vehicle_id: car.id, policy_version: policyVersion } } : {}),
+          ...(draft.share && car
+            ? { share_vehicle_context: { vehicle_id: car.id, policy_version: await policyVersion(api, 'vendor_fitment_context') } }
+            : {}),
         },
       });
       setOpen(false);
       toast(t('profiles.inquiry.sent', { name: vendorName }));
     } catch (err) {
+      policyOutdated(api, err);
       const code = err instanceof ApiProblem ? err.code : null;
       setError(
         code === 'DUPLICATE'
           ? t('profiles.inquiry.duplicate')
-          : code === 'VERIFIED_CONTACT_REQUIRED'
-            ? t('profiles.inquiry.verifiedContact')
-            : code === 'RATE_LIMITED'
-              ? t('profiles.inquiry.rateLimited')
-              : t('profiles.toast.failed'),
+          : code === 'POLICY_VERSION_OUTDATED'
+            ? t('profiles.inquiry.policyOutdated')
+            : code === 'VERIFIED_CONTACT_REQUIRED'
+              ? t('profiles.inquiry.verifiedContact')
+              : code === 'RATE_LIMITED'
+                ? t('profiles.inquiry.rateLimited')
+                : t('profiles.toast.failed'),
       );
     } finally {
       setBusy(false);

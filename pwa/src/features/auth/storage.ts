@@ -73,8 +73,6 @@ export function clearSignupDraft(): void {
 export interface SignupChoices {
   marketing: boolean;
   aiPersonalization: boolean;
-  /** The privacy policy version the boxes were shown with (policy_version of the consent records). */
-  policyVersion: string;
   at: number;
 }
 
@@ -94,8 +92,9 @@ export function takeSignupChoices(now = Date.now()): SignupChoices | null {
     sessionStorage.removeItem(CHOICES_KEY);
     if (!raw) return null;
     const c = JSON.parse(raw) as SignupChoices;
-    if (typeof c.at !== 'number' || c.at + CHOICES_TTL_MS < now || typeof c.policyVersion !== 'string') return null;
-    return { marketing: c.marketing === true, aiPersonalization: c.aiPersonalization === true, policyVersion: c.policyVersion, at: c.at };
+    // The consents name the versions in force of their own texts when they are granted (onboarding/account.ts, PB-02).
+    if (typeof c.at !== 'number' || c.at + CHOICES_TTL_MS < now) return null;
+    return { marketing: c.marketing === true, aiPersonalization: c.aiPersonalization === true, at: c.at };
   } catch {
     return null;
   }

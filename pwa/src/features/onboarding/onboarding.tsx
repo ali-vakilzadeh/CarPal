@@ -39,11 +39,9 @@ export interface OnboardingProps {
   /** Where to go afterwards (validated by the page). */
   next: string;
   portalUrl: string;
-  /** Policy version of the consent records made here (location). */
-  policyVersion: string;
 }
 
-export function Onboarding({ next, portalUrl, policyVersion }: OnboardingProps) {
+export function Onboarding({ next, portalUrl }: OnboardingProps) {
   const t = useT();
   const router = useRouter();
   const search = useSearchParams();
@@ -90,7 +88,6 @@ export function Onboarding({ next, portalUrl, policyVersion }: OnboardingProps) 
       requested={search.get('step')}
       next={next}
       portalUrl={portalUrl}
-      policyVersion={policyVersion}
       onReload={() => void list.refetch()}
     />
   );
@@ -101,14 +98,12 @@ function Wizard({
   requested,
   next,
   portalUrl,
-  policyVersion,
   onReload,
 }: {
   flow: OnboardingProgress | undefined;
   requested: string | null;
   next: string;
   portalUrl: string;
-  policyVersion: string;
   onReload: () => void;
 }) {
   const t = useT();
@@ -194,7 +189,7 @@ function Wizard({
       {step === 'role' ? <RoleStep {...common} portalUrl={portalUrl} onWorkshop={() => void toWorkshop()} /> : null}
       {step === 'vehicle' ? <VehicleStep {...common} saved={vehicle} onSaved={setVehicle} /> : null}
       {step === 'problem' ? <ProblemStep {...common} vehicle={vehicle} /> : null}
-      {step === 'permissions' ? <PermissionsStep {...common} policyVersion={policyVersion} /> : null}
+      {step === 'permissions' ? <PermissionsStep {...common} /> : null}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import packageJson from '../../package.json';
 import {
   createBff,
   DEFAULT_LIFETIMES,
+  forwardedClientSigner,
   LiteSessionStore,
   noClientAuthentication,
   privateKeyJwt,
@@ -13,6 +14,7 @@ import {
   type Bff,
   type BffConfig,
   type ClientAuthentication,
+  type ForwardedClientSigner,
 } from './bff';
 import { LOCALES, DEFAULT_LOCALE } from '@/lib/i18n/locales';
 import { serverEnv, type ServerEnv } from './env';
@@ -44,7 +46,23 @@ function clientAuthentication(env: ServerEnv): ((clientId: string) => ClientAuth
   };
 }
 
-const holder = globalThis as typeof globalThis & { __carpalBff?: Bff };
+/**
+ * CarPal-Forwarded-Client (PB-12) signer of one client (cp-web-consumer for /api and /id, cp-ssr for server
+ * rendering), with the same private_key_jwt key; none without a key (lite dev).
+ */
+export function forwardedClient(env: ServerEnv, clientId: string): ForwardedClientSigner | undefined {
+  const key = env.CARPAL_PWA_CLIENT_PRIVATE_JWKS?.[clientId];
+  if (!key) return undefined;
+  return forwardedClientSigner(key, key.crv === 'Ed25519' ? 'EdDSA' : 'ES256', clientId);
+}
+
+const holder = globalThis as typeof globalThis & { __carpalBff?: Bff; __carpalSsrForwarded?: ForwardedClientSigner | null };
+
+/** The cp-ssr signer for server rendering (created once). */
+export function ssrForwardedClient(): ForwardedClientSigner | undefined {
+  if (holder.__carpalSsrForwarded === undefined) holder.__carpalSsrForwarded = forwardedClient(serverEnv(), 'cp-ssr') ?? null;
+  return holder.__carpalSsrForwarded ?? undefined;
+}
 
 export function bff(): Bff {
   if (!holder.__carpalBff) {
@@ -52,7 +70,13 @@ export function bff(): Bff {
     const store =
       env.CARPAL_PWA_SESSION_STORE === 'redis' ? new RedisSessionStore(new RespClient(env.CARPAL_PWA_REDIS_URL!)) : new LiteSessionStore();
     const clientAuth = clientAuthentication(env);
-    holder.__carpalBff = createBff({ config: bffConfig(), store, ...(clientAuth ? { clientAuth } : {}) });
+    const signer = forwardedClient(env, 'cp-web-consumer');
+    holder.__carpalBff = createBff({
+      config: bffConfig(),
+      store,
+      ...(clientAuth ? { clientAuth } : {}),
+      ...(signer ? { forwardedClient: signer } : {}),
+    });
   }
   return holder.__carpalBff;
 }

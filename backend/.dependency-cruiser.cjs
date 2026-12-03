@@ -58,7 +58,8 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: '(^|/)(dist|\\.data|\\.tools|generated)/' },
+    // tools/load/{lib,scenarios}: k6 scripts (T1.11), whose k6/* imports resolve only in k6's runtime.
+    exclude: { path: '(^|/)(dist|\\.data|\\.tools|generated)/|^tools/load/(lib|scenarios)/' },
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.json' },
     enhancedResolveOptions: {

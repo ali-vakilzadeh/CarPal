@@ -15,7 +15,6 @@ import { AskAboutStock, DirectionsMenu, FitmentTable, OrgCard, PartGallery, Pric
 import { I18nNamespaces } from '@/lib/i18n/client';
 import { LOCALES, isLocale, type Locale } from '@/lib/i18n/locales';
 import { parseIdSlug, partPath, sellerPath, slugify } from '@/lib/seo/urls';
-import { serverEnv } from '@/server/env';
 import { pageContext } from '@/server/ssr/page-context';
 import { publicRead, type Read } from '@/server/ssr/public-reads';
 import { JsonLd } from '@/server/ssr/seo/json-ld';
@@ -124,13 +123,7 @@ export default async function PartPage({ params }: Props) {
               </Badge>
             </div>
             {out ? <p className="pwa-text-body">{t('profiles.part.outOfStockText')}</p> : null}
-            <AskAboutStock
-              itemId={it.id}
-              itemName={it.name.text}
-              vendorName={it.vendor.name}
-              outOfStock={out}
-              policyVersion={serverEnv().CARPAL_PWA_PRIVACY_VERSION}
-            />
+            <AskAboutStock itemId={it.id} itemName={it.name.text} vendorName={it.vendor.name} outOfStock={out} />
             <dl className="pwa-dl pwa-facts" aria-label={t('profiles.part.details')}>
               <Fact term={t('profiles.part.condition')}>{t(`profiles.parts.condition.${it.condition}`)}</Fact>
               <Fact term={t('profiles.part.origin')}>{t(`profiles.parts.origin.${it.part_origin}`)}</Fact>

@@ -78,7 +78,7 @@ beforeEach(() => {
 
 describe('after sign-in (P4.T7)', () => {
   it('a finished account goes straight on to the page', async () => {
-    renderApp(<Onboarding next={NEXT} portalUrl="https://portal.test/signup" policyVersion="2026-10" />, {
+    renderApp(<Onboarding next={NEXT} portalUrl="https://portal.test/signup" />, {
       locale: 'en',
       session: signedIn(),
       handlers: { 'onboarding.list': () => ({ items: [progress({ status: 'completed' })], next_cursor: null }) },
@@ -88,13 +88,13 @@ describe('after sign-in (P4.T7)', () => {
 
   it('a failed sign-in passes its outcome on; a guest who came here directly signs in first', async () => {
     navigation.reset(`/en/onboarding?next=${encodeURIComponent(NEXT)}&signin=cancelled`);
-    const first = renderApp(<Onboarding next={NEXT} portalUrl="x" policyVersion="v" />, { locale: 'en', session: guest });
+    const first = renderApp(<Onboarding next={NEXT} portalUrl="x" />, { locale: 'en', session: guest });
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith(`${NEXT}?signin=cancelled`));
     first.unmount();
 
     navigation.reset(`/en/onboarding?next=${encodeURIComponent(NEXT)}`);
     window.history.replaceState(null, '', `/en/onboarding?next=${encodeURIComponent(NEXT)}`);
-    renderApp(<Onboarding next={NEXT} portalUrl="x" policyVersion="v" />, { locale: 'en', session: guest });
+    renderApp(<Onboarding next={NEXT} portalUrl="x" />, { locale: 'en', session: guest });
     await waitFor(() => expect(goTo).toHaveBeenCalledWith(expect.stringMatching(/^\/bff\/login\?return_to=%2Fen%2Fonboarding%3Fnext%3D/)));
   });
 });
@@ -102,7 +102,7 @@ describe('after sign-in (P4.T7)', () => {
 describe('Service provider (provider plan PW2.T1)', () => {
   it('sets the individual flow aside and opens the compact onboarding of CarPal Workshop', async () => {
     const updates: Record<string, unknown>[] = [];
-    renderApp(<Onboarding next={NEXT} portalUrl="https://portal.test/signup" policyVersion="2026-10" />, {
+    renderApp(<Onboarding next={NEXT} portalUrl="https://portal.test/signup" />, {
       locale: 'en',
       session: signedIn(),
       handlers: {
@@ -149,7 +149,7 @@ describe('the stepper (P4.T6)', () => {
       'me.get': () => ({ timezone: 'Pacific/Chatham' }),
       'me.update': () => ({}),
     };
-    const { api } = renderApp(<Onboarding next={NEXT} portalUrl="https://portal.test/signup" policyVersion="2026-10" />, {
+    const { api } = renderApp(<Onboarding next={NEXT} portalUrl="https://portal.test/signup" />, {
       locale: 'en',
       session: signedIn(),
       handlers,
@@ -227,7 +227,7 @@ describe('the stepper (P4.T6)', () => {
 
   it('resumes at the saved step with its version, and keeps a Help Me draft', async () => {
     const updates: Record<string, unknown>[] = [];
-    renderApp(<Onboarding next={NEXT} portalUrl="x" policyVersion="2026-10" />, {
+    renderApp(<Onboarding next={NEXT} portalUrl="x" />, {
       locale: 'en',
       session: signedIn(),
       handlers: {
@@ -261,7 +261,7 @@ describe('the stepper (P4.T6)', () => {
       },
       'vehicles.transfer_request': () => ({ id: 't1', status: 'pending' }),
     };
-    const { api } = renderApp(<Onboarding next={NEXT} portalUrl="x" policyVersion="2026-10" />, {
+    const { api } = renderApp(<Onboarding next={NEXT} portalUrl="x" />, {
       locale: 'en',
       session: signedIn(),
       handlers,
@@ -286,7 +286,7 @@ describe('the stepper (P4.T6)', () => {
   });
 
   it('checks the car before saving: brand and model, year, VIN letters', async () => {
-    const { api } = renderApp(<Onboarding next={NEXT} portalUrl="x" policyVersion="2026-10" />, {
+    const { api } = renderApp(<Onboarding next={NEXT} portalUrl="x" />, {
       locale: 'en',
       session: signedIn(),
       handlers: {

@@ -25,6 +25,10 @@ export function say(locale: Locale, key: string, vars: Record<string, string | n
 /** The text before the first {{placeholder}} (for strings that name a business or a date). */
 export const lead = (locale: Locale, key: string) => say(locale, key).split('{{')[0]!.trim();
 
+/** The sign-in identifier field: "Mobile number or email", or "Email" while phone sign-in is off (PB-11). */
+export const signinIdentifier = (locale: Locale): RegExp =>
+  new RegExp(`^(${say(locale, 'auth.signin.identifier')}|${say(locale, 'auth.signin.identifierEmail')})`);
+
 const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
 export const digits = (locale: Locale, s: string | number) =>
   locale === 'fa' ? String(s).replace(/[0-9]/g, (d) => FA_DIGITS[Number(d)]!) : String(s);
@@ -85,7 +89,7 @@ export async function hostedSignIn(
 ) {
   await page.waitForURL(/\/id\/signin\?interaction_id=/);
   await page.locator('html[data-hydrated="true"]').waitFor({ state: 'attached' });
-  await page.getByLabel(say(locale, 'auth.signin.identifier')).fill(user.email);
+  await page.getByLabel(signinIdentifier(locale)).fill(user.email);
   await page.getByRole('button', { name: say(locale, 'auth.signin.methodPassword') }).click();
   await page.getByLabel(say(locale, 'auth.signin.password'), { exact: true }).fill(user.password);
   await page.getByRole('button', { name: say(locale, 'auth.signin.continue') }).click();

@@ -73,6 +73,11 @@ export interface ApiClientOptions {
   transport: Transport;
   /** Returns the CarPal-PoW header value for a purpose (browser: challenge + Web Worker). */
   solvePow?: (purpose: PowPurpose) => Promise<string>;
+  /**
+   * Strict mode (CARPAL_STRICT_AUTH, PB-12 / NI-P13-13): ATT operations always need PoW there, so solve before the
+   * first attempt instead of waiting for 403 ATTESTATION_REQUIRED. A refused proof is still retried once.
+   */
+  powUpFront?: boolean;
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
   random?: () => number;
   now?: () => number;
@@ -174,6 +179,8 @@ export function createApiClient(o: ApiClientOptions): ApiClient {
     if (wait > 0) await sleep(Math.min(wait, RETRY.maxSleepMs), args.signal);
 
     let powTried = false;
+    if (o.powUpFront && o.solvePow && POW_PURPOSE[opId] && !headers.has('carpal-pow'))
+      headers.set('carpal-pow', await o.solvePow(POW_PURPOSE[opId]!));
     for (let attempt = 0; ; attempt++) {
       let res: Response;
       try {

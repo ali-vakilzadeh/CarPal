@@ -73,6 +73,9 @@ htmlcov/
 # Backend local runtime (project-local Node, embedded PostgreSQL data, lite-mode stores)
 backend/.tools/
 backend/.data/
+# Load runs (T1.11): seeded account passwords and result files stay on the load machine
+backend/tools/load/data/
+backend/tools/load/results/
 !backend/.env.example
 !pwa/.env.example
 !**/deploy/templates/*.env.template

@@ -1,5 +1,5 @@
-// P4 integration: the hosted sign-in's calls against the live backend in lite mode (`pnpm dev` in backend/ with the
-// env of pwa/README.md), played the way src/features/auth plays them: verification by code instead of the link,
+// P4 integration: the hosted sign-in's calls against the live backend (`pnpm int:env backend` in backend/, then
+// `pnpm int:env clients pwa`, strict; or `--lite` for both; tests/support/strict-bff.ts, PB-08), played the way src/features/auth plays them: verification by code instead of the link,
 // completion through the authorize URL kept in the /id proxy's resume cookie (without prompt=login), a step-up for an
 // account without a second factor (BA-11), and the password reset link.
 import { readFileSync } from 'node:fs';
@@ -10,7 +10,7 @@ import { DEFAULT_LIFETIMES } from './config';
 import { uuidv7 } from './crypto';
 import { createBff, type Bff } from './index';
 import { LiteSessionStore } from './session/store';
-import { Browser } from './test-support';
+import { policyVersion, StrictBrowser as Browser, STRICT, strictOptions } from '../../../tests/support/strict-bff';
 
 const API = process.env.CARPAL_API_URL ?? 'http://127.0.0.1:8080';
 const AUTH = process.env.CARPAL_AUTH_URL ?? 'http://127.0.0.1:8082';
@@ -31,11 +31,12 @@ beforeAll(async () => {
       clientId: 'cp-web-consumer',
       ssrClientId: 'cp-ssr',
       clientVersion: '0.1.0',
-      strict: false,
+      strict: STRICT,
       locales: ['fa', 'en'],
       ...DEFAULT_LIFETIMES,
     },
     store: new LiteSessionStore({ sweepMs: 0 }),
+    ...strictOptions(),
   });
 });
 
@@ -78,7 +79,8 @@ async function complete(browser: Browser, resume: string): Promise<Response> {
   return browser.fetch(`${cb.pathname}${cb.search}`);
 }
 
-describe('hosted sign-in against the live backend (P4)', () => {
+// Strict mode solves a proof of work (18 bits) before each ATT call: up to three per test.
+describe('hosted sign-in against the live backend (P4)', { timeout: 60_000 }, () => {
   it('sign-up without a password, verified by code, completes through the resume cookie', async () => {
     const browser = new Browser(bff, ORIGIN);
     const email = `p4-${uuidv7()}@test.carpal.app`;
@@ -90,8 +92,8 @@ describe('hosted sign-in against the live backend (P4)', () => {
       full_name: 'Sara Example',
       email,
       locale: 'en',
-      terms_version: '2026-10',
-      privacy_policy_version: '2026-10',
+      terms_version: await policyVersion(browser, 'terms'),
+      privacy_policy_version: await policyVersion(browser, 'privacy'),
     });
     expect(await signup.json()).toEqual({ next: 'verify_email' });
     const start = await post(browser, '/id/v1/auth/otp/start', {
@@ -115,6 +117,9 @@ describe('hosted sign-in against the live backend (P4)', () => {
     expect(done.headers.get('location')).toBe('/en/onboarding?next=%2Fen%2Fgarage');
     const view = (await (await browser.fetch('/bff/session')).json()) as { signed_in: boolean; user: { acr: string } };
     expect(view.signed_in).toBe(true);
+    // PB-02: a new account accepted the texts in force at sign-up, so the re-consent prompt has nothing to ask.
+    const me = (await (await browser.fetch('/api/v1/me')).json()) as { policy_reconsent: unknown[] };
+    expect(me.policy_reconsent).toEqual([]);
 
     // A new account has no onboarding flow yet; the first save creates it with If-Match "v1" (BA-14).
     const csrf = await browser.csrf();
@@ -140,8 +145,8 @@ describe('hosted sign-in against the live backend (P4)', () => {
       email,
       password,
       locale: 'en',
-      terms_version: '2026-10',
-      privacy_policy_version: '2026-10',
+      terms_version: await policyVersion(browser, 'terms'),
+      privacy_policy_version: await policyVersion(browser, 'privacy'),
     });
     await post(browser, '/id/v1/auth/otp/start', {
       interaction_id: first.interaction,
@@ -171,8 +176,8 @@ describe('hosted sign-in against the live backend (P4)', () => {
       email,
       password: 'correct horse battery staple',
       locale: 'en',
-      terms_version: '2026-10',
-      privacy_policy_version: '2026-10',
+      terms_version: await policyVersion(browser, 'terms'),
+      privacy_policy_version: await policyVersion(browser, 'privacy'),
     });
     const known = await post(browser, '/id/v1/auth/password-reset', { email });
     const unknown = await post(browser, '/id/v1/auth/password-reset', { email: `nobody-${uuidv7()}@test.carpal.app` });

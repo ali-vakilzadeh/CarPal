@@ -65,7 +65,7 @@ export interface AppProvidersProps {
 
 export function AppProviders(p: AppProvidersProps) {
   return (
-    <ApiProvider client={p.apiClient}>
+    <ApiProvider client={p.apiClient} powUpFront={p.config.pwa?.strictAuth === true}>
       <SessionSeed initial={p.session} confirmed={p.sessionConfirmed}>
         <I18nProvider locale={p.locale} resources={p.resources}>
           <FormatProvider

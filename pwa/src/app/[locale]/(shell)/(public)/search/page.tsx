@@ -6,7 +6,6 @@ import { Suspense } from 'react';
 import { SearchScreen } from '@/features/search';
 import { I18nNamespaces } from '@/lib/i18n/client';
 import { isLocale, type Locale } from '@/lib/i18n/locales';
-import { serverEnv } from '@/server/env';
 import { mapStyleUrl } from '@/server/map-config';
 import { pageContext } from '@/server/ssr/page-context';
 import { chosenCity } from '@/server/ssr/search';
@@ -30,12 +29,7 @@ export default async function SearchPage({ params, searchParams }: Props) {
   return (
     <I18nNamespaces resources={ctx.i18n.resources(['search', 'profiles'])}>
       <Suspense>
-        <SearchScreen
-          sessionId={null}
-          privacyVersion={serverEnv().CARPAL_PWA_PRIVACY_VERSION}
-          styleUrl={mapStyleUrl(ctx.region)}
-          defaultCity={city}
-        />
+        <SearchScreen sessionId={null} styleUrl={mapStyleUrl(ctx.region)} defaultCity={city} />
       </Suspense>
     </I18nNamespaces>
   );

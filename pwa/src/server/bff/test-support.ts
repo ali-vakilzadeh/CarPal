@@ -3,19 +3,20 @@
 // problem+json). Never imported by application code.
 import { SignJWT, decodeJwt, decodeProtectedHeader, exportJWK, generateKeyPair, type JWK } from 'jose';
 import { DEFAULT_LIFETIMES, type BffConfig } from './config';
-import { createBff, type Bff } from './index';
+import { createBff, type Bff, type BffOptions } from './index';
 import { jwkThumbprint } from './oauth/dpop';
 import { LiteSessionStore } from './session/store';
 
 export const ORIGIN = 'http://localhost:3000';
 export const ISSUER = 'https://id.carpals.ir';
+export const AUDIENCE = 'https://api.carpals.ir';
 
 export function testConfig(over: Partial<BffConfig> = {}): BffConfig {
   return {
     origin: ORIGIN,
     apiUrl: 'http://api.test',
     authUrl: 'http://auth.test',
-    apiAudience: 'https://api.carpals.ir',
+    apiAudience: AUDIENCE,
     clientId: 'cp-web-consumer',
     ssrClientId: 'cp-ssr',
     clientVersion: '0.1.0',
@@ -253,11 +254,11 @@ export class Browser {
   }
 }
 
-export async function testBff(over: Partial<BffConfig> = {}): Promise<TestBff> {
+export async function testBff(over: Partial<BffConfig> = {}, o: Pick<BffOptions, 'forwardedClient'> = {}): Promise<TestBff> {
   const backend = await fakeBackend();
   const store = new LiteSessionStore({ sweepMs: 0 });
   const clock = { now: Date.now() };
-  const bff = createBff({ config: testConfig(over), store, fetch: backend.fetch, now: () => clock.now });
+  const bff = createBff({ config: testConfig(over), store, fetch: backend.fetch, now: () => clock.now, ...o });
   return { bff, backend, store, browser: new Browser(bff), clock };
 }
 

@@ -6,6 +6,7 @@
 // /bff/login/restart starts an expired sign-in again with the same return URL (BA-12).
 import { clientHeader, KEEP_COOKIE, redirectUri, type BffConfig } from '../config';
 import { createPkce, randomToken, timingSafeEqual } from '../crypto';
+import { FORWARDED_CLIENT_HEADER, forwardedClientHeader, type ForwardedClientSigner } from '../forwarded-client';
 import { json, parseCookies, problem, redirect } from '../http';
 import type { SessionManager } from '../session/manager';
 import type { Acr, PendingLogin, SessionRecord } from '../session/types';
@@ -19,6 +20,8 @@ export interface FlowDeps {
   client: TokenClient;
   fetch: typeof fetch;
   now: () => number;
+  /** CarPal-Forwarded-Client signer for the me.get made for the browser after sign-in (PB-12). */
+  forwardedClient?: ForwardedClientSigner | undefined;
 }
 
 /** A sign-in started more than this long ago is forgotten (the auth host's interaction cookie lasts 30 min). */
@@ -227,7 +230,7 @@ export async function callback(request: Request, d: FlowDeps): Promise<Response>
   // A previous sign-in of this browser (re-login, step-up) leaves no orphan session on the auth server.
   if (session.user) await d.client.revoke(d.config.clientId, session.user.refreshToken, 'refresh_token').catch(() => undefined);
   const bound = tokens.token_type === 'DPoP';
-  const profile = await loadProfile(tokens.access_token, bound ? dpopKey : undefined, d);
+  const profile = await loadProfile(tokens.access_token, bound ? dpopKey : undefined, d, request);
   // "Keep me signed in" off (hosted sign-in, P4.T2): a browser-session cookie that also ends after one idle period.
   const keep = parseCookies(request.headers.get('cookie')).get(KEEP_COOKIE) !== '0';
   const next = await d.sessions.rotate(session, (r) => {
@@ -276,10 +279,18 @@ export function loginHint(
 export const INTENT_TTL_MS = 30 * 60_000;
 
 /** me.get right after sign-in, for the display name and account locale in /bff/session (best effort). */
-async function loadProfile(accessToken: string, dpopKey: JWK | undefined, d: FlowDeps): Promise<SessionRecord['profile'] | undefined> {
+async function loadProfile(
+  accessToken: string,
+  dpopKey: JWK | undefined,
+  d: FlowDeps,
+  request: Request,
+): Promise<SessionRecord['profile'] | undefined> {
   try {
+    const audience = d.config.apiAudience;
+    const forwarded = await forwardedClientHeader(d.forwardedClient, request, { audience, method: 'GET', htu: `${audience}/v1/me` });
     const res = await d.fetch(`${d.config.apiUrl}/v1/me`, {
       headers: {
+        ...(forwarded ? { [FORWARDED_CLIENT_HEADER]: forwarded } : {}),
         authorization: `${dpopKey ? 'DPoP' : 'Bearer'} ${accessToken}`,
         ...(dpopKey ? { dpop: await dpopProof(dpopKey, { method: 'GET', url: `${d.config.apiAudience}/v1/me`, accessToken }) } : {}),
         'carpal-client': clientHeader(d.config.clientId, d.config.clientVersion),

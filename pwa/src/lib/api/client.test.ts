@@ -21,7 +21,10 @@ async function failure(p: Promise<unknown>): Promise<ApiProblem> {
   throw new Error('expected the call to fail');
 }
 
-function harness(responses: (Response | Error | ((r: TransportRequest) => Response))[], o: { now?: () => number } = {}) {
+function harness(
+  responses: (Response | Error | ((r: TransportRequest) => Response))[],
+  o: { now?: () => number; powUpFront?: boolean } = {},
+) {
   const sent: TransportRequest[] = [];
   const slept: number[] = [];
   const client = createApiClient({
@@ -173,6 +176,20 @@ describe('typed calls', () => {
     expect(sent[0]!.headers.get('carpal-pow')).toBeNull();
     expect(sent[1]!.headers.get('carpal-pow')).toBe('ch.42');
     expect(sent[0]!.headers.get('idempotency-key')).toBe(sent[1]!.headers.get('idempotency-key'));
+  });
+
+  it('strict mode solves the proof before the first attempt (PB-12); a refused proof is retried once', async () => {
+    const { client, sent } = harness([Response.json({ next: 'complete' })], { powUpFront: true });
+    await client.api('auth.signin_password', { body: { interaction_id: 'ia', email: 'a@b.c', password: 'x' } });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.headers.get('carpal-pow')).toBe('ch.42');
+    const again = harness([problem(403, 'ATTESTATION_REQUIRED'), Response.json({ next: 'complete' })], { powUpFront: true });
+    await again.client.api('auth.signin_password', { body: { interaction_id: 'ia', email: 'a@b.c', password: 'x' } });
+    expect(again.sent).toHaveLength(2);
+    // Operations without a PoW purpose never solve one.
+    const plain = harness([Response.json({ count: 0 })], { powUpFront: true });
+    await plain.client.call('notifications.unread_count');
+    expect(plain.sent[0]!.headers.get('carpal-pow')).toBeNull();
   });
 
   it('waits for CarPal-Poll-After-Ms before polling the same operation again (SEC-RL-3)', async () => {

@@ -12,6 +12,11 @@ export interface PublicConfig {
   i18nVersion: string;
   /** live = fresh from the API; stale = served from cache while refreshing; fallback = region file, flags off. */
   source: 'live' | 'stale' | 'fallback';
+  /**
+   * config.client auth.phone_signin_available (contract 1.5.0, DQ-28, PB-11): false while SMS is a mock, so no screen
+   * offers phone sign-in or promises a text message. Absent counts as false.
+   */
+  phoneSigninAvailable?: boolean;
   /** PWA settings of this deployment (P12): the web push key (null = no web push), the business portal and (P13) the support address. */
   pwa?: PwaConfig;
 }
@@ -26,6 +31,8 @@ export interface PwaConfig {
    * slot are shown in it, because ResultCard carries no location time zone (P14.T3).
    */
   regionTimeZone: string;
+  /** CARPAL_STRICT_AUTH (PB-12): the backend asks PoW on every ATT call, so the browser solves it up front. */
+  strictAuth?: boolean;
 }
 
 const DEFAULT_PWA: PwaConfig = {
@@ -53,6 +60,11 @@ export function useFlag(key: string): boolean {
 
 export function useRegion(): RegionConfig {
   return useConfig().region;
+}
+
+/** Whether phone sign-in and SMS codes are offered (PB-11); false while the backend's SMS provider is a mock. */
+export function usePhoneSignin(): boolean {
+  return useConfig().phoneSigninAvailable === true;
 }
 
 export function useTaxonomyVersion(): string {

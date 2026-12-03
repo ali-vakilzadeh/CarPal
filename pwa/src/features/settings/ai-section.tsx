@@ -21,7 +21,7 @@ type AiPatch = Partial<
   >
 >;
 
-export function AiSection({ policyVersion }: { policyVersion: string }) {
+export function AiSection() {
   const t = useT();
   const consents = useConsents();
   const prefs = useApiQuery('me.preferences_get', undefined, { staleTime: 60_000 });
@@ -47,7 +47,7 @@ export function AiSection({ policyVersion }: { policyVersion: string }) {
     <div className="pwa-stack">
       <Card title={t('settings.ai.personaliseTitle')} text={t('settings.ai.personaliseText')}>
         {row ? (
-          <ConsentSwitch row={row} policyVersion={policyVersion} label={t('settings.ai.master')} hint={t('settings.ai.masterHint')} />
+          <ConsentSwitch row={row} label={t('settings.ai.master')} hint={t('settings.ai.masterHint')} />
         ) : (
           <ReadState status={consents.status} error={consents.error} refetch={consents.refetch} />
         )}

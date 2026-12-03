@@ -3,8 +3,8 @@
     "title": "CarPal backend integration plan: release and deploy the test editions",
     "file": "backend/BE-Integration-plan.json",
     "created": "2026-11-26",
-    "last_updated": "2026-11-26",
-    "status": "planned",
+    "last_updated": "2026-12-02",
+    "status": "in_progress",
     "owner_request_2026_11_26": "Review backend/dev_plan.json, pwa/BR-update-plan.json and backend/BR-update-plan.json; give an end-to-end plan to release and deploy the backend as a limited test edition for the key user journeys: car owner PWA and admin console first, the provider portal second. Part vendors and fleets are postponed. The product is not released to the public: testers only, for stress testing, fault tolerance and security, which are the main targets. Move all remaining actions of the three plans into this file and move the old plans to docs/dev-history/backend/.",
     "purpose": "The one integrated plan for the backend and the client work the backend release depends on, from the frozen contract 1.5.0 to Test Edition 1 (car owner PWA + admin console) and Test Edition 2 (provider journeys). It replaces backend/dev_plan.json, backend/BR-update-plan.json and pwa/BR-update-plan.json, which are kept unchanged as history.",
     "generation": "carried_items were extracted on 2026-11-26 by a one-time script from the three source plans (now frozen in Docs/dev-history/backend/) and checked for completeness: every item that was not done, answered, resolved or closed in a source is here exactly once, with its verbatim text. From now on edit this file in place; the history files are not edited any more. New backend requests (for example from the provider plan) are added here, not to the history files.",
@@ -157,12 +157,16 @@
     {
       "id": "G0",
       "after": "P0",
-      "check": "Backend, PWA and console pnpm check green; backend unit + integration + contract sweep green on a fresh database (or the two known failures waived with a reason); pnpm check:clients green; dependency audit without high or critical advisories."
+      "check": "Backend, PWA and console pnpm check green; backend unit + integration + contract sweep green on a fresh database (or the two known failures waived with a reason); pnpm check:clients green; dependency audit without high or critical advisories.",
+      "status": "passed",
+      "result": "2026-12-01 (T0.2, T0.3): backend CI static checks (backend has no pnpm check script) and unit tests, PWA and console pnpm check, check:clients green; integration suite green on a fresh database (1035 tests) and again on the used database after the two known failures were fixed (a test race, not data), last on the final tree after the dependency fixes (run 4 on the used database: 1033 passed, 2 failed, only tools/db/baseline.int.test.ts counting 696 taxonomy nodes instead of 694 because the console E2E taxonomy.spec had added two; run 5 after a second db:reset: 71 files / 1035 tests green); pnpm audit --prod without any advisory in all three. Open for the owner, not blocking: BR-36 close, first GitHub Actions run."
     },
     {
       "id": "G1",
       "after": "P1",
-      "check": "Every te1_required item of P1 done; PWA builds and its unit tests pass; decisions TE-DQ-01..05 and TE-DQ-07..08 answered or defaults accepted."
+      "check": "Every te1_required item of P1 done; PWA builds and its unit tests pass; decisions TE-DQ-01..05 and TE-DQ-07..08 answered or defaults accepted.",
+      "status": "open",
+      "result": "2026-12-02: open only on T1.11. Done: T1.01-T1.06 (te1_required) and T1.10; T1.11 built (k6 scripts S-01..S-10, seed tool, profiles, README) and smoke-run locally, but its te1_required runs on the rehearsal server are not done (S-05 and S-07 also need T1.08 demo providers, S-08 a staff session, the limits profile the unscaled rate limits). PWA pnpm check (unit, dom, lint, typecheck, sync checks) and pnpm build green on the final tree; backend unit tests (56 files, 374 tests) and the sign-up integration suites green. TE-DQ-01..05, 07, 08 (and 12) defaults accepted 2026-12-02 by owner instruction. Not te1_required and still open: T1.09 in progress (built: invite-only sign-up, noindex headers, docs; server and owner actions left: invite file, ADMIN_GATE staff addresses, nginx snippet re-copy, landing link), T1.07, T1.08, T1.12, T1.13 not started. Owner: publish the final EN/FA terms and privacy texts. Nothing committed."
     },
     {
       "id": "G2",
@@ -217,7 +221,7 @@
         {
           "id": "T0.2",
           "title": "Green baseline on a fresh database",
-          "status": "not_started",
+          "status": "done",
           "work": [
             "pnpm db:reset (local), then the backend unit, integration and contract-sweep suites; find the cause of the two known integration failures (moderation verified_business badge, s25a upheld badge challenge) and fix them, or waive them with a written reason if they come from accumulated test data only.",
             "Owner check of BR-36 (verification queue latency: measured fast after S26c.T0) and close it.",
@@ -230,12 +234,43 @@
             "BR:S26b.open[4]",
             "BR:S26c.open[4]",
             "DP:before_next_iteration[2]"
-          ]
+          ],
+          "owner": "Claude",
+          "done": "2026-12-01",
+          "report": {
+            "fresh_database": [
+              "The local development database was not a valid baseline (migration 0116 realigned by hand in S26a, the baseline-hash test failed on it), so it was reset: backend/.data copied first, while PostgreSQL was stopped, to C:/Projects/CarPal-local-backups/backend-data-2026-12-01-before-P0 (outside the repository, 306 MB); then pnpm db:reset: 18 migrations, Baseline up to date.",
+              "pnpm db:codegen --verify: the generated types match the database. On Windows it first reported every line as changed: core.autocrlf=true checks libs/db/generated/db.ts out with CRLF while kysely-codegen writes LF. Content identical (verified after normalising the working copy, then restored); Linux CI is not affected. A .gitattributes eol=lf rule for libs/db/generated/*.ts would remove the trap.",
+              "The database was reset a second time at the end (after the E2E runs; it then held only test data of the day) for the final fresh-database run on the handed-over tree. The baseline test (tools/db/baseline.int.test.ts) counts seeded rows exactly, so it fails on any database the console E2E has run on (taxonomy.spec adds nodes): run it on a fresh database."
+            ],
+            "suites": [
+              "Backend static (the CI static job; backend has no pnpm check script): lint, typecheck, build, format:check, contract:check, openapi:check, contract:coverage --strict all green; unit 55 files / 370 tests green.",
+              "Integration run 1, fresh database: 71 files / 1035 tests, all green (604 s). The two known failures did not appear.",
+              "Integration run 2, same database after run 1: 2 failed / 1033 passed: s25a upheld badge challenge (the known one) and trust.int Path 2 (new).",
+              "Integration run 3, used database, with the fixes below: 71 files / 1035 tests, all green (918 s). Moderation passed in all three runs.",
+              "pnpm check: PWA 88 files / 837 tests, console 70 files / 710 tests, green. pnpm check:clients green (both clients match contract 1.5.0)."
+            ],
+            "known_failures_cause_and_fix": [
+              "moderation (verified_business badge) and s25a (upheld badge challenge) are one race, not accumulated data: both insert a badge by hand on a provider created a moment before. Publishing the provider emits provider.profile.published; the test worker relays it (poll 100 ms) and W3 TrustScorer.recompute revokes every pending or active badge the rules do not support (trust-scorer.ts badges(): \"rule no longer met\"). When the recompute lands after the insert the badge is revoked under the test (s25a: revoked instead of active; moderation: approve answers 409). On a used database the worker is slower (every test worker runs TrustNightlyRule once at start, over all published organizations), so the race shows up there.",
+              "Proof: a temporary settle/flush right after the badge insert made both tests fail every time (revoked / 409); with the fix (settle/flush before the insert) they passed with that probe still in place; the probe was then removed.",
+              "Fix (tests only): apps/testing/s25a.int.test.ts awaits h.settle() and apps/testing/moderation.int.test.ts awaits flush(api, worker) after creating the provider and before inserting the badge.",
+              "New flake found in run 2, trust.int.test.ts Path 2: review.created and review.approval.requested are written in one transaction (same occurred_at) and core.uuid_v7 has millisecond precision with random low bits, so the outbox helper's ORDER BY occurred_at, event_id returns them in random order when both fall in one millisecond (run 2 data: 134 such pairs, 44 in the same millisecond, 26 reversed). Fix: the assertion compares the sorted list, like community.int.test.ts already does. Only this assertion compared two events of one request.",
+              "Record, not fixed: the W1 relay orders the same way, so consumers must not rely on the order of events written in one transaction. A strict order needs a monotonic uuid_v7 or a sequence column (Docs/43 and a migration), out of P0 scope."
+            ],
+            "owner_checks_open": [
+              "BR-36 (verification queue latency): not closed here. A figure from a freshly reset database says nothing about the volume BR-36 was about; S-08 (admin queues on a large data set) is the measurement. Owner: close BR-36 on the S26c.T0 measurement or keep it for S-08.",
+              "DP:before_next_iteration[2] (first GitHub Actions run of .github/workflows/backend-ci.yml): not checked; the gh CLI is not installed on this machine. Owner: open the Actions tab once after the next push to main that touches backend/ (te1_optional, NI-17 keeps the rest)."
+            ],
+            "findings_for_later_tasks": [
+              "admin.orgs_search with possible_duplicate=true takes about 1 s alone on 1,668 organizations (EXPLAIN ANALYZE: the name-and-city EXISTS of possibleDuplicate() loops 153,871 times) and hit the statement timeout five times (57014) while the console E2E ran with 4 workers on the used database. The console suite still passed. Goes to stress scenario S-08 (T1.11 / T4.3); a fix is a precomputed duplicate key or an index-backed join on normalized_name and city."
+            ],
+            "tooling": "The project agents named in CLAUDE.md (search, grep, test, audit) do not exist (.claude/agents is empty), so the suites were run directly in the main session. Nothing was committed."
+          }
         },
         {
           "id": "T0.3",
           "title": "Dependency security baseline",
-          "status": "not_started",
+          "status": "done",
           "work": [
             "Upgrade next 16.4.3 to 16.4.5 in pwa/ and frontend/admin-console/ (console security-pass F-1; owner decision, default: upgrade), rebuild, run both E2E suites.",
             "pnpm audit --prod in backend/, pwa/, frontend/admin-console/; fix high and critical; record accepted moderates with a reason."
@@ -243,7 +278,22 @@
           "acceptance": [
             "No high or critical advisory in production dependencies."
           ],
-          "carried_items": []
+          "carried_items": [],
+          "owner": "Claude",
+          "done": "2026-12-01",
+          "report": {
+            "next_upgrade": [
+              "TE-DQ-14 default applied: next and @next/eslint-plugin-next 16.4.3 -> 16.4.5 in pwa/ and frontend/admin-console/ (package.json and pnpm-lock.yaml; only the next packages changed). 16.4.6 exists but was not taken: the decision names 16.4.5.",
+              "pnpm check and pnpm build green in both. next build no longer stops once with the advisory SecurityFatalError, so the retry in admin-update.sh is no longer needed for it.",
+              "Console strict E2E (pnpm int:env backend, full playwright run): 85 passed, 5 skipped (23.7 min), the same as the AC15-b runs. frontend/admin-console/deploy/security-pass.md: F-1 closed in a new dated section; runbook.md step 6 marked done.",
+              "PWA strict E2E (strict proxy, CARPAL_E2E_STRICT=1, full run): 92 passed, 5 failed, 2 did not run, 6 skipped (14.5 min). No comparison run on 16.4.3 was made. What was shown on 16.4.5: (a) reviews.spec.ts sent consent version '2026-10' while the reset database has the seeded consent texts at 1.0 (POLICY_VERSION_OUTDATED); fixed to '1.0' like key-flows.spec.ts, it passes. (b) Sign-up steps (auth.spec, journey Ch. 1) time out in strict mode: a trace shows 19 s for the browser to solve the sign-up PoW, then a second PoW for otp/start, against a 20 s expect (T1.01: solve up front, TE-DQ-12); both passed in another run. (c) search-facets (a) failed on ECONNRESET of a direct helper call to the auth server (no Next in the path). (d) Each other failing test passed on its own: a11y /en/questions (a hydration wait, which is Next territory), keyboard search, driver sign-in, Flow 6, journey Ch. 5 checkbox, search-facets (d) map cluster. This matches pwa/dev_plan.json (\"no single uninterrupted all-green strict run exists yet\"); an all-green strict PWA run is T2.1 (G2). The console suite matched AC15-b exactly."
+            ],
+            "audit": [
+              "pnpm audit --prod: pwa/ and frontend/admin-console/ no known vulnerabilities after the upgrade (the 7 moderate next advisories are gone).",
+              "backend/: 1 high (zod 4.6.5, GHSA-mrhx-c7xc-m3w5, memory exhaustion on oversized constrained collections) and 2 moderate + 2 low (fast-uri 3.1.8 through ajv). Fixed: zod range ^4 -> ^4.6.6 (resolves 4.6.7) and a pnpm override fast-uri@<3.1.9 -> ^3.1.9; the lockfile changes only those two packages (a plain pnpm update also moved rolldown and postcss and was reverted). After: no known vulnerabilities. pnpm install --frozen-lockfile, the static checks, unit tests and check:clients green again; integration run 4 on the final tree (after this change): run 4 on the used database: 1033 passed, 2 failed, only tools/db/baseline.int.test.ts counting 696 taxonomy nodes instead of 694 because the console E2E taxonomy.spec had added two; run 5 after a second db:reset: 71 files / 1035 tests green.",
+              "No moderate advisory is left to accept."
+            ]
+          }
         }
       ]
     },
@@ -256,7 +306,7 @@
           "id": "T1.01",
           "title": "Visitor address from the BFFs and per-visitor rate limits (PB-12)",
           "component": "pwa + backend config",
-          "status": "not_started",
+          "status": "done",
           "work": [
             "PWA PB-12: send the signed CarPal-Forwarded-Client header from /api, /id and cp-ssr (the console sends it since AC14b.T7).",
             "Then lower the raised IP windows in backend.env (CARPAL_RATE_LIMITS back to the Docs/40 §2.8 values) and keep nginx per-client limits.",
@@ -272,13 +322,18 @@
             "BR:S26c.open[0]",
             "BR:S26c.open[2]",
             "PWA:PB-12"
-          ]
+          ],
+          "notes": [
+            "2026-12-01 (from T0.3): the PWA strict E2E sign-up steps time out because the browser PoW solve sometimes takes about 19 s, followed by a second PoW for otp/start, against a 20 s expect. Solving up front and the TE-DQ-12 web difficulty should remove these flakes; see T0.3 report."
+          ],
+          "done": "2026-12-02",
+          "report": "PB-12 built (uncommitted): pwa/src/server/bff/forwarded-client.ts (ported from the console AC14b.T7) signs CarPal-Forwarded-Client with the cp-web-consumer key on every /api forwarder call, every /id proxy call and the me.get after the OAuth callback (oauth/flow.ts), and with the cp-ssr key on server rendering (src/server/ssr/api.ts reads X-Forwarded-For from next/headers); rightmost X-Forwarded-For hop, X-Forwarded-For still stripped; no key (lite) or no address = no header. PoW up front in strict mode: ApiClientOptions.powUpFront (PwaConfig.strictAuth from CARPAL_STRICT_AUTH) and prefetchPow() in the hosted sign-in, which starts solving when the sign-in or sign-up form opens ('signup' then 'signin' for the code), used once and only with >30 s of challenge life left. TE-DQ-12 default accepted: CARPAL_POW_CLIENT_DIFFICULTY_BITS stays unset. backend/deploy/templates/backend.env.template: CARPAL_RATE_LIMITS (raised IP windows) commented out, Docs/40 §2.8 defaults apply; deploy.md §client addresses and Known limitations 3 updated (on an existing server remove the CARPAL_RATE_LIMITS line by hand after the new PWA and console are deployed with their keys; nginx per-client limits kept). Verified: unit tests (forwarded-client.test.ts, client.test.ts, browser-pow.test.ts) and the strict integration run (T1.04): 0 forwarded_client_refused in the backend log and the backend resolved the test visitor prefix 198.51.100.0/24 on the api and auth hosts; the PB-12 check in bff.int.test.ts asserts the header on every /api and /id call in strict mode. Left for the rehearsal server: two visitors from two real addresses in separate buckets (part of S-02/S-10 in T1.11)."
         },
         {
           "id": "T1.02",
           "title": "Legal and consent texts in the PWA (PB-01, PB-02)",
           "component": "pwa",
-          "status": "not_started",
+          "status": "done",
           "work": [
             "As PB-01 and PB-02 propose; build them together. The owner publishes the final EN/FA texts only together with this item (sign-up refuses a version that is not in force)."
           ],
@@ -288,13 +343,21 @@
           "carried_items": [
             "PWA:PB-01",
             "PWA:PB-02"
+          ],
+          "done": "2026-12-02",
+          "report": "PB-01 and PB-02 built together (uncommitted). (1) pwa/src/lib/api/policies.ts: policyVersion(api, key) reads policy.current and caches the version per API client for 10 min; consentPolicy(type) maps a consent type to its own text (same key); policyOutdated(api, err) drops the cache on 409 POLICY_VERSION_OUTDATED; usePolicyText(key). Nothing retries by itself: the person acts again on the text they now see. (2) Every consent names the version of its own text: Settings consents.grant (settings/consents.ts), the sign-up choices granted after the first sign-in (onboarding/account.ts: marketing, ai_personalization), location_usage (onboarding permissions step, search/map location chip), share_history with policy_version (service_history_sharing) and vehicle_data_policy_version (vehicle_data_sharing) in Help Me (help/request.tsx, model.ts ShareVersions), share_vehicle_context (vendor_fitment_context, parts inquiry), consents.request_respond (the requested consent type's text, /l/cn). Each 409 has a message (settings.errors.policyOutdated, help.request.errors.policy, profiles.inquiry.policyOutdated; the consent link shows its generic failure). The policyVersion/privacyVersion props are gone from settings, AI, privacy, onboarding, help, map, search, parts and the server pages. (3) Hosted sign-up: terms_version and privacy_policy_version come from policy.current; the Read dialogs show the backend text (features/legal/legal-dialog.tsx PolicyTextBody: version, change summary, body parsed by the legal Markdown parser and rendered as React text, never as HTML; lang/dir follow the text's locale). On 409 both texts are read again, both boxes are unticked and auth.errors.policyOutdated is shown. (4) Re-consent (features/legal/reconsent-prompt.tsx, mounted in the signed-in shell, never on /id): driven by Me.policy_reconsent (the me.get read Settings already uses). blocking (terms, privacy): a dialog with the text that stays until Accept (policy.accept); notice (community guidelines): Got it (policy.accept); consent: Confirm (policy.accept), Withdraw (consents.withdraw of consent_ids) or Later, with a paused note. The policy.accept answer replaces the cached list; a 409 reloads; read errors fail open. (5) Settings consent rows show reconsent_required and paused with a Confirm button (policy.accept) and the confirmed_policy_version in the status line. (6) CARPAL_PWA_TERMS_VERSION / CARPAL_PWA_PRIVACY_VERSION retired: env.ts, env.test.ts, .env.example, deploy/templates/pwa.env.template, README. Tests: features/legal/policy-texts.test.tsx (DOM XSS test: a body with <script> and <img onerror> creates no elements; per-type grant version and the cache drop after a 409; Settings Confirm with the paused note and confirmed version; blocking Accept, consent Withdraw, fail open), a sign-up 409 test in hosted-sign-in.test.tsx, the help model test with both share versions; renderApp answers policy.current by default (tests/support/render-app.tsx). The strict suite hosted-signin.int.test.ts now checks that a new account's Me.policy_reconsent is empty (passed against the strict backend, 15/15) and allows 60 s per test (three PoW solves). pnpm check green (862 tests) and pnpm build green.",
+          "notes": [
+            "2026-12-02 owner action still open: publish the final EN and FA terms and privacy texts (and the consent texts) in the backend as new versions; all 16 keys are in force at 1.0 with FA placeholder texts on the dev database. The PWA now follows whatever is in force, so publishing no longer breaks sign-up.",
+            "2026-12-02 drift to know: the public /<locale>/privacy and /<locale>/terms pages and pnpm legal:check still use the bundled Docs texts (pwa/src/features/legal/documents.ts); the sign-up dialogs and the re-consent prompt show the backend texts. Point the public pages at policy.current once the final texts are published (a later item; least effort kept the pages).",
+            "2026-12-02 deferred: a Read link next to each Settings consent row (the texts are shown in the re-consent prompt and the sign-up dialogs). The flow pages (onboarding, Help Me) are outside the shell, so the re-consent prompt appears on the next shell page.",
+            "Follow-up (not blocking): the blocking re-consent dialog (features/legal/reconsent-prompt.tsx) still shows the dialog's Close button, which does nothing for a blocking text; hide it or make it sign out."
           ]
         },
         {
           "id": "T1.03",
           "title": "Email-only sign-in while SMS is a mock (PB-11)",
           "component": "pwa",
-          "status": "not_started",
+          "status": "done",
           "work": [
             "As PB-11 proposes; tests for both values of auth.phone_signin_available."
           ],
@@ -305,13 +368,15 @@
             "BR:DQ-28",
             "BR:S26a.open[3]",
             "PWA:PB-11"
-          ]
+          ],
+          "done": "2026-12-02",
+          "report": "PB-11 built (uncommitted). PublicConfig.phoneSigninAvailable (root-document from config.client auth.phone_signin_available; absent = false) and usePhoneSignin(). When false: the sign-in field is 'Email' with an email-only hint and a typed mobile number is refused locally (auth.errors.phoneUnavailable, nothing sent); sign-up has no phone field and verifies by email; the code step never offers 'by text'; Me > Account keeps the number but offers no add/change and says text-message codes are not available yet; the notification SMS column is switched off with 'Text messages are not available yet.' New EN/FA keys in shared/i18n/locales. Tests for both values (hosted-sign-in.test.tsx, settings.dom.test.tsx; renderApp phoneSignin option, default true). E2E specs fill the sign-in field with a matcher for both labels (tests/e2e/flows.ts signinIdentifier). DQ-28 default accepted."
         },
         {
           "id": "T1.04",
           "title": "PWA integration suites against the strict backend (PB-08, R-11)",
           "component": "pwa",
-          "status": "not_started",
+          "status": "done",
           "work": [
             "As PB-08 proposes; then pnpm int:env clients pwa runs them strict."
           ],
@@ -321,13 +386,15 @@
           "carried_items": [
             "PWA:R-11",
             "PWA:PB-08"
-          ]
+          ],
+          "done": "2026-12-02",
+          "report": "PB-08 built (uncommitted). pwa/tests/support/strict-bff.ts: STRICT from CARPAL_STRICT_AUTH, private_key_jwt for cp-web-consumer and cp-ssr from CARPAL_PWA_CLIENT_PRIVATE_JWKS, the PB-12 signer, StrictBrowser (X-Forwarded-For as Next.js sets it, PoW on the ATT routes through /id derived from POW_PURPOSE), policyVersion() (policy.current through the BFF). bff.int.test.ts and hosted-signin.int.test.ts use them; the refresh-reuse and revoked-token checks go through the BFF's TokenClient (client assertion + DPoP); the cp-ssr search sends DPoP and the forwarded header; stale assertions fixed (contract 1.5.0, policy versions in force instead of hard-coded '1.0'/'2026-10'). backend/tools/int-env.mjs: the PWA suites run strict by default. Result 2026-12-02 against `pnpm int:env backend` (strict): 2 files, 14 tests passed (after `pnpm dev:flags set community on`, a documented prerequisite of P8)."
         },
         {
           "id": "T1.05",
           "title": "Maps in the PWA (PB-10) and the Neshan privacy wording (DQ-29)",
           "component": "pwa",
-          "status": "not_started",
+          "status": "done",
           "work": [
             "Decide TE-DQ-04, then build it. Default (c): no basemap, \"Open in Neshan\" links per location (RegionConfig.navigation_apps), as the console does; the built-in fallback style stays for the pin view.",
             "The Privacy Policy names Neshan (DQ-29) before it is published to testers."
@@ -342,13 +409,15 @@
             "BR:S26b.open[3]",
             "PWA:R-24",
             "PWA:PB-10"
-          ]
+          ],
+          "done": "2026-12-02",
+          "report": "TE-DQ-04 (c) default accepted. pwa/src/server/map-config.ts: no basemap; the region's Neshan style_url and origins are neither fetched nor added to the CSP (CSP narrower than before); only an explicit CARPAL_PWA_MAP_STYLE_URL is used and admitted. The maps show the built-in style (background, pins, radius), so no blank map and no 4 s style timeout; every place keeps 'Directions' with the region's navigation apps, Neshan first (DirectionsMenu). Test: src/server/map-config.test.ts. DQ-29 default accepted: Docs/Privacy Policy.md already names Neshan as the map and address-search provider. Owner note for the final text (T3.4): with option (c) the PWA does not load Neshan tiles itself, so the sentence 'Your browser loads the map from Neshan' over-states for the PWA (safe, but may be narrowed to 'when you open a place in Neshan')."
         },
         {
           "id": "T1.06",
           "title": "In-app support requests (PB-04)",
           "component": "pwa",
-          "status": "not_started",
+          "status": "done",
           "work": [
             "As PB-04 proposes. It is the testers' feedback and bug channel (T4.1), so it is required for TE1."
           ],
@@ -357,7 +426,9 @@
           ],
           "carried_items": [
             "PWA:PB-04"
-          ]
+          ],
+          "done": "2026-12-02",
+          "report": "PB-04 built (uncommitted). pwa/src/features/settings/support-requests.tsx in Settings › Help replaces the support e-mail links (DQ-07): the person's requests (support.tickets_list) with status badges, a new request (topic, subject, body ≥ 10 characters, optional diagnostics platform web_pwa + app version + current path; support.ticket_create), the thread (support.ticket_get; staff shown as 'CarPal') with a reply box while can_reply (support.ticket_reply), and the solved notice (reply within 14 days reopens it). ?ticket=<id> opens a request; the support.reply_received and support.ticket_solved notices link there (notifications/links.ts, reference support_ticket). No attachments (NP-08). EN/FA strings under settings.support. Tests: settings.dom.test.tsx (file, thread, reply, solved), notifications.test.ts (deep links), bff.int.test.ts 'support requests against the live backend' (strict: create with diagnostics, list, reply, thread). Left for the rehearsal run: staff reply from the console inbox and the tester seeing it (console AC support inbox; part of T2/T4 checks)."
         },
         {
           "id": "T1.07",
@@ -399,7 +470,7 @@
           "id": "T1.09",
           "title": "Closed access for the test (TE-DQ-02, TE-DQ-03)",
           "component": "backend + nginx + landing",
-          "status": "not_started",
+          "status": "in_progress",
           "work": [
             "Tester gate per TE-DQ-02. Default (a): invite-only sign-up: auth.signup accepts only the email addresses on a server-held tester list (backend.env or a file under /carpal/config), answering the existing generic refusal otherwise; check Docs/40 for a fitting error code before building (a new code opens 1.6.0).",
             "X-Robots-Tag noindex on pwa., api., id., media. and admin.; the landing does not link pwa. during the tests.",
@@ -408,13 +479,20 @@
           "acceptance": [
             "A non-invited address cannot sign up; admin. answers 403 from a non-allowed address; noindex present on every host."
           ],
-          "carried_items": []
+          "carried_items": [],
+          "report": "Built 2026-12-02 (uncommitted), TE-DQ-02 default (a) and TE-DQ-03 default. (1) Invite-only sign-up without a contract change: CARPAL_SIGNUP_INVITE_FILE (libs/config/config.ts, auth.signupInviteFile) names a server-held file of invited addresses (one per line, # comments, normalized). modules/identity/application/signup-invites.ts reads it again when its mtime changes; an unreadable file closes sign-up for everyone and logs once. auth.signup (auth-ops.ts SignupHandler) checks it inside the fixed-latency block: a non-invited address gets the same 202 {next: verify_email} as an existing address (SEC-AU-11) but no account and no mail, so the list is not revealed and no new error code is needed (1.5.0 unchanged). Unset: open sign-up as before. Tests: signup-invites.test.ts (parsing, open without a file, re-read on change, closed on a read error) and apps/testing/auth-server.int.test.ts 'invite-only sign-up' (a stranger gets 202 and no mail; an invited address gets the verification mail). (2) noindex: add_header X-Robots-Tag \"noindex, nofollow\" always in backend/deploy/templates/nginx-carpal-proxy.conf (api., id., media., and pwa. on servers set up with the backend template) and pwa/deploy/templates/nginx-carpal-pwa-proxy.conf; the console sends noindex itself. (3) Console allowlist: already in the console's deploy kit (ADMIN_GATE=ip_allowlist + ADMIN_GATE_ALLOW, nginx 403). backend/deploy/deploy.md 'Closed test editions (T1.09)' and backend.env.template describe all three and the landing step.",
+          "notes": [
+            "2026-12-02 open for done (deploy and owner actions on the server): write /carpal/config/signup-invites.txt with the testers and set CARPAL_SIGNUP_INVITE_FILE; copy the updated nginx snippets on servers set up before 2026-12-02 and check X-Robots-Tag on every host; set ADMIN_GATE=ip_allowlist with the staff addresses; deploy a landing without pwa. links (the current EN/FA pages link it about 25 times, a content change left to the owner) or keep www. out until launch. Then check the acceptance: a non-invited address cannot sign up, admin. answers 403 from another address, noindex on every host.",
+            "2026-12-02 before the public launch: delete the X-Robots-Tag line from both proxy snippets and remove CARPAL_SIGNUP_INVITE_FILE.",
+            "2026-12-02 review fix: the invite check is acted on only after the password hash and the terms/privacy version check, inside the sign-up transaction, so a stale version answers 409 POLICY_VERSION_OUTDATED for invited and uninvited addresses alike and both pay the same Argon2id work (the integration test covers the 409 for both). auth-server, s15 and s15b integration suites green in full (31 tests).",
+            "2026-12-02: auth.signup (modules/identity/application/auth-ops.ts) is the only place that creates identity.user_accounts in apps/modules/workers, so the invite gate covers every consumer sign-up path. tools/load/seed-users.ts and tools/db/staff.ts write accounts from the server shell only."
+          ]
         },
         {
           "id": "T1.10",
           "title": "Restart behaviour of lite mode (TE-DQ-01)",
           "component": "backend",
-          "status": "not_started",
+          "status": "done",
           "work": [
             "Decide TE-DQ-01. Default: accept for TE1 and document it in the tester terms (a restart or deploy signs everybody out); measure the impact in the drills (T4.4) and decide again before TE2 whether to build a durable session and key-value adapter on PostgreSQL (sessions, rate-limit windows, idempotency) ahead of the rest of NI-06."
           ],
@@ -423,13 +501,15 @@
           ],
           "carried_items": [
             "DP:NI-06"
-          ]
+          ],
+          "done": "2026-12-02",
+          "report": "Decision recorded: TE-DQ-01 default accepted on 2026-12-02 (owner instruction 2026-12-02: go with the defaults for all open decisions (P1 run)). Lite mode keeps sessions, rate windows and idempotency in memory; in TE1 a restart or deploy signs everybody out (no data loss). The tester terms must say so and deploy windows are announced to testers (T3.4 / T4); the drills F-01 and F-09 measure the impact (T4.4) and TE-DQ-01 is decided again before TE2 (durable PostgreSQL session and key-value adapter, part of NI-06)."
         },
         {
           "id": "T1.11",
           "title": "Load-test harness and scenarios",
           "component": "backend/tools/load (new)",
-          "status": "not_started",
+          "status": "in_progress",
           "work": [
             "k6 (or an equivalent the owner prefers) scripts that drive the real paths: through the PWA BFF for browser journeys (cookies, CSRF) and directly against api. as the mobile client (DPoP, PoW) where the BFF is not involved.",
             "Scenario library S-01..S-10 (stress_scenarios) with a data generator for N users, vehicles and demo providers on the rehearsal server.",
@@ -441,7 +521,13 @@
           ],
           "carried_items": [
             "DP:NI-17"
-          ]
+          ],
+          "notes": [
+            "2026-12-01 (from T0.2): include admin.orgs_search with possible_duplicate=true in S-08. It takes about 1 s alone on 1,668 organizations (the name-and-city EXISTS of possibleDuplicate() loops 153,871 times) and hit the statement timeout five times under the 4-worker console E2E; see T0.2 report findings_for_later_tasks.",
+            "2026-12-02 open for done: run each scenario on the rehearsal server and keep the result files (the acceptance); S-05 and S-07 need T1.08's demo providers and seeded vehicles; S-08 needs a staff session cookie and the 10x data set; run PROFILE=limits with the normal limits and the capacity profiles inside an announced window with the raised CARPAL_RATE_LIMITS line.",
+            "2026-12-02 deferred to TE2 (README 'Not covered yet'): the mobile client's direct DPoP path to api. and provider-side load; Test Edition 1 has neither."
+          ],
+          "report": "Harness built 2026-12-02 (uncommitted), k6 kept (no owner preference recorded). backend/tools/load: README.md (rules, install, seeding, profiles, scenario table, local smoke recipe, gaps); lib/ (env.js: PWA_URL/CONSOLE_URL required, no default target; browser.js: per-VU cookie jar, /bff/csrf, Origin + Sec-Fetch-Site, Idempotency-Key, 429 counter rate_limited, DEBUG=1; pow.js: the PWA's PoW (SHA-256(prefix+decimal nonce), header challenge_id.nonce) via /id/oauth/challenge; auth.js: hosted sign-in /bff/login → authorize → /id/v1/auth/signin with PoW → resume → /bff/oauth/callback; profiles.js: smoke, load, soak (S-09), spike (S-10), limits; summary.js: handleSummary writes results/<scenario>-<profile>-<time>.json with p50/p95/p99, max, per-call latencies (by_name), throughput, error rate, 429 count, failed checks and thresholds; users.js; garage.js); scenarios/ s01-discovery (SSR home, city directory, search page, search.run with facets, search.page, map.pins only, public.org_get, shop page), s02-signup (PoW, texts in force; SEND_CODES opt-in, .test domain), s03-signin (full hosted sign-in per iteration, session, logout), s04-garage (vehicles list/get, mileage_add, reminders, documents), s05-booking (search → appointments.create submit → cancel → list; TRIAGE=1 opt-in only with a local AI mock), s06-media (upload_init → signed PUT → upload_complete → media.get until scanned), s07-scheduler (S-01 load tagged S-07, run during the sweep), s08-admin (console queues and admin.orgs_search incl. possible_duplicate=true, with a hand-made staff cookie), mixed.js (S-09/S-10: discovery 50 %, garage 25 %, sign-in 10 %, booking 10 %, sign-up 5 %). Data generator: pnpm load:seed-users <n> (tools/load/seed-users.ts): active, verified load-NNNN@load.carpal.test accounts with the terms and privacy versions in force accepted, one shared password, plus a brand/model pair for vehicles.create; refuses outside dev without --allow-non-dev. tools/load/data and tools/load/results are git- and prettier-ignored; eslint knows the k6 globals and dependency-cruiser skips the k6 scripts. Local smoke 2026-12-02 (k6 v1.4.2 in backend/.tools/k6; strict backend; built PWA behind a local TLS proxy because the BFF cookies are __Host-/Secure): S-01, S-02, S-03, S-04, S-06, S-07 and the mixed script passed; S-05 stops at 'a provider was found' (no provider in Tehran in the dev data: needs T1.08's demo providers); S-08 not executed (needs a staff cookie); the limits profile gave no 429 locally because int:env scales every limit 100x. Backend lint, typecheck and prettier green."
         },
         {
           "id": "T1.12",
@@ -503,6 +589,9 @@
           "carried_items": [
             "PWA:R-10",
             "PWA:R-13"
+          ],
+          "notes": [
+            "2026-12-01 (from T0.3): strict PWA E2E flakes still open after P0: sign-up PoW timing (T1.01), a11y /en/questions hydration wait, keyboard search, driver sign-in, Flow 6, journey Ch. 5 checkbox, search-facets (a) ECONNRESET and (d) map cluster; each passed on its own. reviews.spec.ts consent version fixed in P0. See T0.3 report."
           ]
         },
         {
@@ -724,7 +813,10 @@
           "acceptance": [
             "exit_criteria.stress; a capacity statement for the single process (users and requests/s it carries)."
           ],
-          "carried_items": []
+          "carried_items": [],
+          "notes": [
+            "2026-12-01 (from T0.2): expect admin.orgs_search possible_duplicate=true to fail S-08 first (statement timeouts already under the console E2E on a used local database); see T0.2 report."
+          ]
         },
         {
           "id": "T4.4",
@@ -1263,31 +1355,41 @@
         "id": "TE-DQ-01",
         "question": "Lite mode keeps sessions, rate windows and idempotency in memory, so every restart or deploy signs everybody out. Accept for TE1, or build a durable store on PostgreSQL first (part of NI-06, about M)?",
         "default": "Accept for TE1 and document it; measure in F-01 and F-09; decide again before TE2.",
-        "task": "T1.10"
+        "task": "T1.10",
+        "status": "default_accepted",
+        "answered": "2026-12-02: default accepted (owner instruction 2026-12-02: go with the defaults for all open decisions (P1 run))."
       },
       {
         "id": "TE-DQ-02",
         "question": "How are non-testers kept out? (a) invite-only sign-up by a server-held tester list, (b) HTTP basic auth on pwa. (breaks PWA install and the service worker on some browsers), (c) nothing but noindex.",
         "default": "(a) plus noindex and no landing link.",
-        "task": "T1.09"
+        "task": "T1.09",
+        "status": "default_accepted",
+        "answered": "2026-12-02: default accepted (owner instruction 2026-12-02: go with the defaults for all open decisions (P1 run))."
       },
       {
         "id": "TE-DQ-03",
         "question": "admin.carpals.ir access during the tests: IP allowlist, VPN, or security keys only?",
         "default": "IP allowlist of staff addresses (VPN if staff addresses change), in addition to the keys.",
-        "task": "T1.09"
+        "task": "T1.09",
+        "status": "default_accepted",
+        "answered": "2026-12-02: default accepted (owner instruction 2026-12-02: go with the defaults for all open decisions (P1 run))."
       },
       {
         "id": "TE-DQ-04",
         "question": "PWA maps (PB-10): (a) Neshan SDK with a relaxed CSP (blob worker), (b) ask Neshan for raster or plain tiles, (c) no basemap, \"Open in Neshan\" links as in the console.",
         "default": "(c) for TE1.",
-        "task": "T1.05"
+        "task": "T1.05",
+        "status": "default_accepted",
+        "answered": "2026-12-02: default accepted (owner instruction 2026-12-02: go with the defaults for all open decisions (P1 run))."
       },
       {
         "id": "TE-DQ-05",
         "question": "Where do providers come from in TE1, so car owners can book? (a) demo providers seeded on staging and run by the test team through the Workshop, (b) invited friendly shops onboard themselves, (c) both.",
         "default": "(a); the open Workshop entry stays hidden until TE2.",
-        "task": "T1.08"
+        "task": "T1.08",
+        "status": "default_accepted",
+        "answered": "2026-12-02: default accepted (owner instruction 2026-12-02: go with the defaults for all open decisions (P1 run))."
       },
       {
         "id": "TE-DQ-06",
@@ -1299,13 +1401,17 @@
         "id": "TE-DQ-07",
         "question": "Uploads are not malware-scanned yet (W6 tools, NI-07). Scan before TE1 (for example ClamAV in the processing step), or accept for the closed test?",
         "default": "Accept for TE1 with mitigations: invited testers only, type and size checks, images re-encoded, staff open PDFs only in the browser viewer; scanning before public launch.",
-        "task": "T1.13"
+        "task": "T1.13",
+        "status": "default_accepted",
+        "answered": "2026-12-02: default accepted (owner instruction 2026-12-02: go with the defaults for all open decisions (P1 run))."
       },
       {
         "id": "TE-DQ-08",
         "question": "Media is served from media.carpals.ir, the same registrable domain as the apps (S26b-D3). Register a separate media domain now or before public launch?",
         "default": "Before public launch; accepted for the closed tests.",
-        "task": "T1.13"
+        "task": "T1.13",
+        "status": "default_accepted",
+        "answered": "2026-12-02: default accepted (owner instruction 2026-12-02: go with the defaults for all open decisions (P1 run))."
       },
       {
         "id": "TE-DQ-09",
@@ -1329,7 +1435,9 @@
         "id": "TE-DQ-12",
         "question": "Lower PoW difficulty for web sign-up (CARPAL_POW_CLIENT_DIFFICULTY_BITS {\"cp-web-consumer\":16})? CarPal-Client is self-declared, so the lower value is open to anyone naming that client.",
         "default": "Not set (default difficulty); revisit if S-02 shows sign-up friction.",
-        "task": "T1.01"
+        "task": "T1.01",
+        "status": "default_accepted",
+        "answered": "2026-12-02: default accepted (owner instruction 2026-12-02: go with the defaults for all open decisions (P1 run))."
       },
       {
         "id": "TE-DQ-13",
@@ -1348,7 +1456,9 @@
       {
         "key": "DP:NI-06",
         "task": "T1.10",
-        "note": "Full mode as a whole stays postponed. TE-DQ-01 decides whether a durable session and key-value store (a part of NI-06) moves ahead of TE1, because a lite restart signs everybody out."
+        "note": "Full mode as a whole stays postponed. TE-DQ-01 decides whether a durable session and key-value store (a part of NI-06) moves ahead of TE1, because a lite restart signs everybody out.",
+        "status": "default_accepted",
+        "answered": "2026-12-02: TE-DQ-01 default accepted: lite-mode restart signs everybody out in TE1; decide again before TE2 (owner instruction 2026-12-02: go with the defaults for all open decisions (P1 run))."
       },
       {
         "key": "DP:NI-15",
@@ -1363,7 +1473,9 @@
       {
         "key": "DP:OQ-05",
         "task": "T1.13",
-        "note": "Security triage: breached-password source for the test."
+        "note": "Security triage: breached-password source for the test.",
+        "status": "default_accepted",
+        "answered": "2026-12-02: default accepted for TE1: small built-in list in lite mode; full-mode source before production (triaged in T1.13) (owner instruction 2026-12-02: go with the defaults for all open decisions (P1 run))."
       },
       {
         "key": "DP:OQ-12",
@@ -1403,12 +1515,16 @@
       {
         "key": "BR:DQ-28",
         "task": "T1.03",
-        "note": "Default: phone sign-in hidden in TE1 (PB-11)."
+        "note": "Default: phone sign-in hidden in TE1 (PB-11).",
+        "status": "default_accepted",
+        "answered": "2026-12-02: default accepted: phone sign-in hidden while SMS is a mock (PB-11, T1.03) (owner instruction 2026-12-02: go with the defaults for all open decisions (P1 run))."
       },
       {
         "key": "BR:DQ-29",
         "task": "T1.05",
-        "note": "Confirm before the Privacy Policy is published to testers (T3.4)."
+        "note": "Confirm before the Privacy Policy is published to testers (T3.4).",
+        "status": "default_accepted",
+        "answered": "2026-12-02: default accepted: Docs/02 and the Privacy Policy draft name Neshan as the map and address-search provider; for the PWA basemap TE-DQ-04 (c) applies (no basemap, navigation links) (owner instruction 2026-12-02: go with the defaults for all open decisions (P1 run))."
       },
       {
         "key": "BR:S26a.open[0]",
@@ -1418,12 +1534,16 @@
       {
         "key": "BR:S26b.open[2]",
         "task": "T1.13",
-        "note": "TE-DQ-08."
+        "note": "TE-DQ-08.",
+        "status": "default_accepted",
+        "answered": "2026-12-02: TE-DQ-08 default accepted: separate media domain before public launch (owner instruction 2026-12-02: go with the defaults for all open decisions (P1 run))."
       },
       {
         "key": "BR:S26c.open[2]",
         "task": "T1.01",
-        "note": "TE-DQ-12."
+        "note": "TE-DQ-12.",
+        "status": "default_accepted",
+        "answered": "2026-12-02: TE-DQ-12 default accepted: CARPAL_POW_CLIENT_DIFFICULTY_BITS not set (owner instruction 2026-12-02: go with the defaults for all open decisions (P1 run))."
       }
     ]
   },

@@ -1,6 +1,8 @@
-// P2.T9 integration: the BFF against the live backend in lite mode (`pnpm dev` in backend/ with the env of GD-05:
-// CARPAL_OAUTH_REDIRECT_URIS listing https://localhost:3000/bff/oauth/callback; CARPAL_RATE_LIMIT_SCALE=100 keeps the
-// auth buckets out of the way, BA-25). The hosted sign-in UI does not exist yet (P4), so the test plays the browser:
+// P2.T9 integration: the BFF against the live backend (`pnpm int:env backend` in backend/, then `pnpm int:env clients
+// pwa`: strict auth with the cp-web-consumer and cp-ssr keys, PB-08; or `--lite` for both). The backend env lists
+// https://localhost:3000/bff/oauth/callback in CARPAL_OAUTH_REDIRECT_URIS; CARPAL_RATE_LIMIT_SCALE=100 keeps the
+// auth buckets out of the way (BA-25). In strict mode tests/support/strict-bff.ts adds private_key_jwt, DPoP, PoW and
+// CarPal-Forwarded-Client (PB-12). The hosted sign-in UI does not exist yet (P4), so the test plays the browser:
 // /bff/login → /id/oauth/authorize (proxied) → /id/v1/auth/* → /id/oauth/authorize again → /bff/oauth/callback.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -8,9 +10,9 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { uuidv7 } from './crypto';
 import { DEFAULT_LIFETIMES } from './config';
-import { createBff, type Bff } from './index';
+import { createBff, dpopProof, FORWARDED_CLIENT_HEADER, forwardedClientHeader, TokenEndpointError, type Bff } from './index';
 import { LiteSessionStore } from './session/store';
-import { Browser } from './test-support';
+import { policyVersion, StrictBrowser, STRICT, ssrSigner, strictOptions } from '../../../tests/support/strict-bff';
 import { secretOf, totp } from '../../../tests/support/totp';
 import { CONSUMER_TEMPLATE_KEYS } from '@/features/notifications/catalog';
 
@@ -25,6 +27,8 @@ const ORIGIN = 'https://localhost:3000';
 interface Seen {
   url: string;
   method: string;
+  /** CarPal-Forwarded-Client was sent (PB-12). */
+  forwarded: boolean;
 }
 
 let bff: Bff;
@@ -46,21 +50,26 @@ beforeAll(async () => {
       clientId: 'cp-web-consumer',
       ssrClientId: 'cp-ssr',
       clientVersion: '0.1.0',
-      strict: false,
+      strict: STRICT,
       locales: ['fa', 'en'],
       ...DEFAULT_LIFETIMES,
     },
     store,
     now: () => Date.now() + clock.offset,
+    ...strictOptions(),
     fetch: async (input, init) => {
-      upstream.push({ url: String(input), method: init?.method ?? 'GET' });
+      upstream.push({
+        url: String(input),
+        method: init?.method ?? 'GET',
+        forwarded: new Headers(init?.headers).has(FORWARDED_CLIENT_HEADER),
+      });
       return fetch(input, init);
     },
   });
 });
 
 /** A browser that records every response it receives (headers and body) for the "no tokens in the browser" check. */
-class RecordingBrowser extends Browser {
+class RecordingBrowser extends StrictBrowser {
   constructor(b: Bff) {
     super(b, ORIGIN);
   }
@@ -110,8 +119,8 @@ async function signUpAndIn(browser: RecordingBrowser, email: string): Promise<Re
     email,
     password: PASSWORD,
     locale: 'en',
-    terms_version: '1.0',
-    privacy_policy_version: '1.0',
+    terms_version: await policyVersion(browser, 'terms'),
+    privacy_policy_version: await policyVersion(browser, 'privacy'),
   });
   expect(signup.status).toBe(202);
   expect(await json(signup)).toEqual({ next: 'verify_email' });
@@ -134,7 +143,7 @@ describe('BFF against the live backend', () => {
     expect(res.status).toBe(200);
     const body = await json(res);
     expect(body).toHaveProperty('flags');
-    expect(res.headers.get('carpal-contract')).toBe('1.4.0');
+    expect(res.headers.get('carpal-contract')).toBe('1.5.0');
     expect(browser.cookies.get('__Host-cp_sid')).toBeTruthy();
   });
 
@@ -186,25 +195,20 @@ describe('BFF against the live backend', () => {
     expect(await json(me)).toMatchObject({ email, status: 'active', locale: 'en' });
 
     // Refresh after the access token expired (clock moved past the 5-minute lifetime): rotation, then the call works.
-    const before = (await store.get(sid))!.user!;
+    const record = (await store.get(sid))!;
+    const before = record.user!;
+    // The refresh token is DPoP-bound to the session's key in strict mode; a reuse must present it like the BFF does.
+    const beforeKey = before.bound ? record.dpopKey : undefined;
     clock.offset += 6 * 60_000;
     const again = await browser.fetch('/api/v1/me');
     expect(again.status).toBe(200);
     const after = (await store.get(sid))!.user!;
     expect(after.refreshToken).not.toBe(before.refreshToken);
     expect(after.accessToken).not.toBe(before.accessToken);
-    // The rotated-out refresh token is dead.
-    const reuse = await fetch(`${AUTH}/oauth/token`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded', 'carpal-client': 'cp-web-consumer/0.1.0 (web 1.0)' },
-      body: new URLSearchParams({
-        grant_type: 'refresh_token',
-        client_id: 'cp-web-consumer',
-        refresh_token: before.refreshToken,
-      }).toString(),
-    });
-    expect(reuse.status).toBe(400);
-    expect(await json(reuse)).toMatchObject({ error: 'invalid_grant' });
+    // The rotated-out refresh token is dead (through the BFF's token client: client assertion and DPoP in strict mode).
+    const reuse = await bff.tokenClient.refresh('cp-web-consumer', before.refreshToken, beforeKey).catch((e: unknown) => e);
+    expect(reuse).toBeInstanceOf(TokenEndpointError);
+    expect(reuse).toMatchObject({ status: 400, error: 'invalid_grant' });
     // Reuse revoked the whole family (SEC-AU-5): the session has ended; sign in again for the rest.
     const ended = await browser.fetch('/api/v1/me');
     expect(ended.status).toBe(401);
@@ -214,20 +218,25 @@ describe('BFF against the live backend', () => {
     const second = new RecordingBrowser(bff);
     await signInExisting(second, email);
     const sid2 = second.cookies.get('__Host-cp_sid')!;
-    const rt = (await store.get(sid2))!.user!.refreshToken;
+    const record2 = (await store.get(sid2))!;
+    const rt = record2.user!.refreshToken;
+    const rtKey = record2.user!.bound ? record2.dpopKey : undefined;
     const csrf = await second.csrf();
     const logout = await second.fetch('/bff/logout', { method: 'POST', headers: { 'x-csrf-token': csrf } });
     expect(logout.status).toBe(200);
     expect(await store.get(sid2)).toBeNull();
     // logout revoked the refresh token at the auth server.
-    const revoked = await fetch(`${AUTH}/oauth/token`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded', 'carpal-client': 'cp-web-consumer/0.1.0 (web 1.0)' },
-      body: new URLSearchParams({ grant_type: 'refresh_token', client_id: 'cp-web-consumer', refresh_token: rt }).toString(),
-    });
-    expect(revoked.status).toBe(400);
+    const revoked = await bff.tokenClient.refresh('cp-web-consumer', rt, rtKey).catch((e: unknown) => e);
+    expect(revoked).toMatchObject({ status: 400 });
     const guest = await second.fetch('/api/v1/me');
     expect(guest.status).toBe(401);
+  }, 60_000); // strict mode solves several proofs of work
+
+  it('states the visitor address on every /api and /id call in strict mode (PB-12)', async () => {
+    const calls = upstream.filter((u) => u.url.startsWith(`${API}/v1/`) || u.url.startsWith(`${AUTH}/v1/auth/`));
+    expect(calls.length).toBeGreaterThan(5);
+    // Lite dev has no key, so nothing is stated; strict signs every browser call (the BFF's own /oauth/* calls are not).
+    expect(calls.filter((u) => !u.forwarded).map((u) => u.url)).toEqual(STRICT ? [] : calls.map((u) => u.url));
   });
 
   it('never let an access, refresh or ID token reach the browser', async () => {
@@ -252,10 +261,26 @@ describe('BFF against the live backend', () => {
 
   it('records how the backend treats cp-ssr on search operations (DI-14)', async () => {
     const cred = await bff.ssr.ssr();
+    const audience = 'https://api.carpals.ir';
+    // As src/server/ssr/api.ts sends it: DPoP when the token is bound (strict), and the visitor's address (PB-12).
+    const forwarded = await forwardedClientHeader(
+      ssrSigner(),
+      new Request('http://x/', { headers: { 'x-forwarded-for': '198.51.100.20' } }),
+      {
+        audience,
+        method: 'POST',
+        htu: `${audience}/v1/search`,
+      },
+    );
+    if (STRICT) expect(forwarded).toBeTruthy();
     const res = await fetch(`${API}/v1/search`, {
       method: 'POST',
       headers: {
-        authorization: `Bearer ${cred.accessToken}`,
+        authorization: `${cred.scheme} ${cred.accessToken}`,
+        ...(cred.dpopKey
+          ? { dpop: await dpopProof(cred.dpopKey, { method: 'POST', url: `${audience}/v1/search`, accessToken: cred.accessToken }) }
+          : {}),
+        ...(forwarded ? { [FORWARDED_CLIENT_HEADER]: forwarded } : {}),
         'carpal-client': 'cp-ssr/0.1.0 (web 1.0)',
         'content-type': 'application/json',
         'accept-language': 'en',
@@ -581,7 +606,7 @@ describe('P9 account against the live backend', () => {
     // Consents: grant marketing (+ the preference), withdraw it — the preference goes off with it.
     const granted = await user.send('POST', '/api/v1/me/consents', {
       consent_type: 'marketing',
-      policy_version: '2026-10',
+      policy_version: await policyVersion(user.browser, 'marketing'),
       granted_to: { type: 'platform' },
     });
     expect(granted.status).toBe(201);
@@ -641,4 +666,27 @@ describe('P9 account against the live backend', () => {
     expect((await second.fetch(`${back.pathname}${back.search}`)).headers.get('location')).toBe('/en');
     expect(((await json(await second.fetch('/bff/session'))).user as { acr: string }).acr).toBe('aal2');
   }, 120_000);
+});
+
+// PB-04 (T1.06): in-app support requests through the BFF (the staff side is the console's support inbox, AC).
+describe('support requests against the live backend', () => {
+  it('files a request with diagnostics, lists it, reads the thread and replies', async () => {
+    const user = await signedInUser('support');
+    const created = await user.send('POST', '/api/v1/support/tickets', {
+      topic: 'bug',
+      subject: 'Map does not open',
+      body: 'The map stays grey on the search page.',
+      app_area: 'pwa',
+      diagnostics: { platform: 'web_pwa', app_version: '0.1.0', screen: '/en/search' },
+    });
+    expect(created.status, await created.clone().text()).toBe(201);
+    const ticket = (await json(created)) as { id: string; status: string; can_reply: boolean };
+    expect(ticket).toMatchObject({ status: 'new', can_reply: true });
+    const list = (await json(await user.send('GET', '/api/v1/support/tickets?limit=5'))).items as { id: string }[];
+    expect(list.map((t) => t.id)).toContain(ticket.id);
+    const reply = await user.send('POST', `/api/v1/support/tickets/${ticket.id}/messages`, { body: 'It also happens on the map page.' });
+    expect(reply.status, await reply.clone().text()).toBe(201);
+    const thread = await json(await user.send('GET', `/api/v1/support/tickets/${ticket.id}`));
+    expect((thread.items as { author: string }[]).map((m) => m.author)).toEqual(['requester', 'requester']);
+  }, 60_000);
 });

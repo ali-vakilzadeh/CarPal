@@ -160,7 +160,7 @@ test('Follow as a guest goes through the hosted sign-in and completes on return 
   await page.waitForURL(/\/id\/signin\?interaction_id=/);
   await page.locator('html[data-hydrated="true"]').waitFor({ state: 'attached' });
   await expect(page.getByText(`Sign in to follow ${provider.name}`)).toBeVisible();
-  await page.getByLabel('Mobile number or email').fill(user.email);
+  await page.getByLabel(/^(Mobile number or email|Email)$/).fill(user.email);
   await page.getByRole('button', { name: 'Use password' }).click();
   await page.getByLabel('Password', { exact: true }).fill(user.password);
   await page.getByRole('button', { name: 'Continue' }).click();

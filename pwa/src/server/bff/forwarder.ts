@@ -7,6 +7,7 @@ import { clientHeader, MAX_BODY_BYTES, type BffConfig } from './config';
 import { checkCsrf } from './csrf';
 import { isCanonicalPath, type ConsumerAllowlist } from './allowlist';
 import { problem, readBody, withSecurityHeaders } from './http';
+import { FORWARDED_CLIENT_HEADER, forwardedClientHeader, type ForwardedClientSigner } from './forwarded-client';
 import { dpopProof } from './oauth/dpop';
 import { TokenEndpointError } from './oauth/token-client';
 import type { SessionManager } from './session/manager';
@@ -43,6 +44,8 @@ export interface ForwarderDeps {
   tokens: SessionTokens;
   allowlist: ConsumerAllowlist;
   fetch: typeof fetch;
+  /** CarPal-Forwarded-Client signer for cp-web-consumer (PB-12); absent in lite dev. */
+  forwardedClient?: ForwardedClientSigner | undefined;
 }
 
 export function pickLocale(header: string | null, config: Pick<BffConfig, 'locales'>, fallback?: string): string {
@@ -91,6 +94,10 @@ export async function forward(request: Request, d: ForwarderDeps): Promise<Respo
   headers.set('accept-language', pickLocale(request.headers.get('accept-language'), d.config, session.locale));
   const tz = request.headers.get('carpal-timezone');
   if (tz && TIMEZONE.test(tz)) headers.set('carpal-timezone', tz);
+  // The visitor's address, signed (PB-12): the backend's per-IP limits and audit prefixes see the visitor, not the BFF.
+  const audience = d.config.apiAudience;
+  const forwarded = await forwardedClientHeader(d.forwardedClient, request, { audience, method, htu: `${audience}${path}` });
+  if (forwarded) headers.set(FORWARDED_CLIENT_HEADER, forwarded);
 
   const target = `${d.config.apiUrl}${path}${url.search}`;
   const send = async (cred: Credential): Promise<Response> => {

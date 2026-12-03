@@ -104,17 +104,7 @@ function CompareTable({ items }: { items: readonly ResultCard[] }) {
   );
 }
 
-export function RecommendationsStep({
-  ctx,
-  defaultCity,
-  styleUrl,
-  policyVersion,
-}: {
-  ctx: WizardContext;
-  defaultCity: string;
-  styleUrl: string | null;
-  policyVersion: string;
-}) {
+export function RecommendationsStep({ ctx, defaultCity, styleUrl }: { ctx: WizardContext; defaultCity: string; styleUrl: string | null }) {
   const t = useT();
   const f = useFormat();
   const showReasons = useShowReasons();
@@ -273,7 +263,6 @@ export function RecommendationsStep({
           <LocationChip
             value={location}
             region={region}
-            policyVersion={policyVersion}
             onChange={(loc) => {
               setLocation(loc);
               setConsentClosed(false);

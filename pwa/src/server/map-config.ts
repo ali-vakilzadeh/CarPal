@@ -1,23 +1,24 @@
-// Map configuration for pages and the CSP (GD-12, P6.T3). The style URL is CARPAL_PWA_MAP_STYLE_URL, else
-// config.client region.map.style_url. The browser may fetch styles and tiles only from origins the page CSP lists
-// (img-src/connect-src); the proxy builds that list without a backend call, so it names the env override and the
-// pilot region file's style and tile URLs. A live config.client URL outside the list is not used (the built-in style
-// is): change the region file or the env together with the tile build.
+// Map configuration for pages and the CSP (GD-12, P6.T3, PB-10).
+// TE-DQ-04 answer (c), default accepted 2026-12-02 for Test Edition 1: the PWA shows no basemap of its own, as the
+// console does (OQ-16 (c)). Neshan's vector tiles need Neshan's SDK (blob worker, key in localStorage), which the
+// PWA's CSP and Web Storage rules refuse. So the maps use the built-in style (plain background, pins, radius), and
+// every place offers "Directions" with the region's navigation apps, Neshan first (DirectionsMenu,
+// RegionConfig.navigation_apps), which open the real map in a new tab. The region's style_url and its Neshan
+// origins are therefore neither fetched nor listed in the CSP. CARPAL_PWA_MAP_STYLE_URL still lets an operator
+// try a self-hosted style (option (b), plain tiles), which the CSP then admits.
 import 'server-only';
 import type { RegionConfig } from '@carpal/api-contracts';
-import region from '@carpal/region-config/ir-pilot.json';
 import { usableStyleUrl } from '@/features/map/style';
 import { originsOf } from './security-headers';
 import { serverEnv } from './env';
 
-/** Origins of the map style and tiles that the page CSP admits. */
+/** Origins of the map style and tiles that the page CSP admits: only an explicit CARPAL_PWA_MAP_STYLE_URL. */
 export function mapTileOrigins(env: { CARPAL_PWA_MAP_STYLE_URL?: string | undefined } = serverEnv()): string[] {
-  // S26b (DQ-29): the region file also lists the origins of sprites and glyphs (Neshan's static host).
-  return originsOf(env.CARPAL_PWA_MAP_STYLE_URL, region.map.style_url, region.map.tiles_url, ...region.map.origins);
+  return originsOf(env.CARPAL_PWA_MAP_STYLE_URL);
 }
 
-/** The style URL a page hands to the map component, or null for the built-in style. */
-export function mapStyleUrl(regionConfig: Pick<RegionConfig, 'map'>): string | null {
+/** The style URL a page hands to the map component, or null for the built-in style (TE-DQ-04 (c)). */
+export function mapStyleUrl(_regionConfig: Pick<RegionConfig, 'map'>): string | null {
   const env = serverEnv();
-  return usableStyleUrl(env.CARPAL_PWA_MAP_STYLE_URL ?? regionConfig.map.style_url, mapTileOrigins(env));
+  return usableStyleUrl(env.CARPAL_PWA_MAP_STYLE_URL, mapTileOrigins(env));
 }

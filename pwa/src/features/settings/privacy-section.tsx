@@ -39,30 +39,36 @@ function useStatusLine() {
     const c = row.active[0] ?? row.latest;
     if (!c) return t('settings.privacy.never');
     if (row.active.length && c.granted_at)
-      return t('settings.privacy.grantedOn', { date: f.date(c.granted_at), version: c.policy_version });
+      // The text last confirmed after a re-consent (PB-02), else the one granted under.
+      return t('settings.privacy.grantedOn', { date: f.date(c.granted_at), version: c.confirmed_policy_version ?? c.policy_version });
     if (c.withdrawn_at) return t('settings.privacy.withdrawnOn', { date: f.date(c.withdrawn_at) });
     return t('settings.privacy.never');
   };
 }
 
-export function ConsentSwitch({
-  row,
-  policyVersion,
-  label,
-  hint,
-}: {
-  row: ConsentRow;
-  policyVersion: string;
-  label?: string;
-  hint?: string;
-}) {
+export function ConsentSwitch({ row, label, hint }: { row: ConsentRow; label?: string; hint?: string }) {
   const t = useT();
   const toast = useToast();
-  const actions = useConsentActions(policyVersion);
+  const actions = useConsentActions();
   const status = useStatusLine();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const on = row.active.length > 0;
+  // Re-consent (PB-02, Docs/40 §6.7): the text changed since the consent was given; a paused consent counts as not given.
+  const reconsent = row.active.some((c) => c.reconsent_required);
+  const paused = row.active.some((c) => c.paused);
+  const confirm = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await actions.confirm(row.type);
+      toast(t('settings.privacy.confirmedToast'));
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
   const change = async (next: boolean) => {
     setBusy(true);
     setError(null);
@@ -90,6 +96,16 @@ export function ConsentSwitch({
         disabled={busy}
         onChange={(v) => void change(v)}
       />
+      {reconsent ? (
+        <div className="pwa-stack-xs" role="status">
+          <p className="pwa-text-caption m-0">{t(paused ? 'settings.privacy.reconsentPaused' : 'settings.privacy.reconsentRequired')}</p>
+          <div>
+            <Button size="sm" variant="secondary" loading={busy} onClick={() => void confirm()}>
+              {t('settings.privacy.confirm')}
+            </Button>
+          </div>
+        </div>
+      ) : null}
       <ErrorLine error={error} />
     </div>
   );
@@ -114,11 +130,11 @@ const SCOPE_TEXT: Record<NonNullable<ConsentRecord['scope_entity_type']>, Messag
 
 const confirmFirst = (c: ConsentRecord) => c.consent_type === 'showcase_publishing' || c.consent_type === 'photo_publishing';
 
-function Shares({ records, policyVersion }: { records: readonly ConsentRecord[]; policyVersion: string }) {
+function Shares({ records }: { records: readonly ConsentRecord[] }) {
   const t = useT();
   const f = useFormat();
   const toast = useToast();
-  const actions = useConsentActions(policyVersion);
+  const actions = useConsentActions();
   const [asking, setAsking] = useState<ConsentRecord | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -285,7 +301,7 @@ function InvitationChannel({ consented }: { consented: boolean }) {
   );
 }
 
-export function PrivacySection({ policyVersion }: { policyVersion: string }) {
+export function PrivacySection() {
   const t = useT();
   const consents = useConsents();
   const records = consents.data?.items ?? [];
@@ -295,7 +311,7 @@ export function PrivacySection({ policyVersion }: { policyVersion: string }) {
         {consents.data ? (
           <>
             {consentRows(records).map((row) => (
-              <ConsentSwitch key={row.type} row={row} policyVersion={policyVersion} />
+              <ConsentSwitch key={row.type} row={row} />
             ))}
             <InvitationChannel consented={consentRows(records).some((r) => r.type === 'review_invitations' && r.active.length > 0)} />
           </>
@@ -303,7 +319,7 @@ export function PrivacySection({ policyVersion }: { policyVersion: string }) {
           <ReadState status={consents.status} error={consents.error} refetch={consents.refetch} />
         )}
       </Card>
-      {consents.data ? <Shares records={records} policyVersion={policyVersion} /> : null}
+      {consents.data ? <Shares records={records} /> : null}
       {consents.data ? <History records={records} /> : null}
       <Cookies />
     </div>

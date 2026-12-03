@@ -54,6 +54,7 @@ export function problemKey(err: unknown): MessageKey {
   if (err.code === 'INVALID_CREDENTIALS') return 'settings.errors.wrongPassword';
   if (err.code === 'DUPLICATE') return 'settings.errors.duplicate';
   if (err.code === 'CONSENT_REQUIRED') return 'settings.errors.consentRequired';
+  if (err.code === 'POLICY_VERSION_OUTDATED') return 'settings.errors.policyOutdated';
   if (err.code === 'NETWORK') return 'settings.errors.offline';
   // BA-13: breached or trivial password; a phone outside the region list.
   if (err.field('/new_password')?.code === 'pattern') return 'settings.errors.weakPassword';

@@ -8,7 +8,6 @@ import { MapScreen } from '@/features/map';
 import { primaryLocation } from '@/features/profiles';
 import { I18nNamespaces } from '@/lib/i18n/client';
 import { isLocale, type Locale } from '@/lib/i18n/locales';
-import { serverEnv } from '@/server/env';
 import { mapStyleUrl } from '@/server/map-config';
 import { pageContext } from '@/server/ssr/page-context';
 import { publicRead } from '@/server/ssr/public-reads';
@@ -62,7 +61,6 @@ export default async function MapPage({ params, searchParams }: Props) {
           focusPlaceId={focusPlaceId}
           sessionParam={session}
           styleUrl={mapStyleUrl(ctx.region)}
-          privacyVersion={serverEnv().CARPAL_PWA_PRIVACY_VERSION}
           defaultCity={city}
           entry={session ? 'search' : focusPlaceId ? 'profile' : 'map'}
           cityFallback={fromDefault && !focusPlaceId}

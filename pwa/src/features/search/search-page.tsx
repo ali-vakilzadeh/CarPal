@@ -66,8 +66,6 @@ const PENDING_MAX_AGE_MS = 30 * 60_000;
 
 export interface SearchScreenProps {
   sessionId: string | null;
-  /** Privacy policy version named in the location_usage consent. */
-  privacyVersion: string;
   /** A CSP-allowed map style URL, or null for the built-in style (GD-12). */
   styleUrl: string | null;
   /** The chosen city (?city / cp_city cookie) or the region's first city. */
@@ -118,7 +116,7 @@ export function pendingUrlState(p: PendingSearch, defaultCity: string): UrlState
   return { ...EMPTY_URL_STATE, city: p.city ?? defaultCity, filters: f };
 }
 
-export function SearchScreen({ sessionId, privacyVersion, styleUrl, defaultCity }: SearchScreenProps) {
+export function SearchScreen({ sessionId, styleUrl, defaultCity }: SearchScreenProps) {
   const locale = useLocale();
   const router = useRouter();
   const params = useSearchParams();
@@ -223,7 +221,6 @@ export function SearchScreen({ sessionId, privacyVersion, styleUrl, defaultCity 
       view={current}
       url={url}
       opts={opts}
-      privacyVersion={privacyVersion}
       styleUrl={styleUrl}
       activeVehicleId={active?.id ?? null}
       vehiclesReady={!signedIn || !vehiclesLoading}
@@ -238,7 +235,6 @@ function SearchResults({
   view,
   url,
   opts,
-  privacyVersion,
   styleUrl,
   activeVehicleId,
   vehiclesReady,
@@ -247,7 +243,6 @@ function SearchResults({
   view: SearchView;
   url: UrlState;
   opts: { signedIn: boolean; fallbackCity: string; facets: boolean };
-  privacyVersion: string;
   styleUrl: string | null;
   activeVehicleId: string | null;
   vehiclesReady: boolean;
@@ -399,7 +394,6 @@ function SearchResults({
           <LocationChip
             value={request.location}
             region={region}
-            policyVersion={privacyVersion}
             onChange={setLocation}
             consentAsked={consentAsked}
             onConsentClosed={() => setConsentAsked(false)}

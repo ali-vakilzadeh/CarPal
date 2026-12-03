@@ -1,11 +1,13 @@
 'use client';
 // Account consents for Privacy & consent and AI preferences (P9.T3, Docs/40 §6.4, MVP §14): the list, and switching
-// a general consent on (consents.grant to the platform with the current policy version, then the preference that
+// a general consent on (consents.grant to the platform with the version in force of that consent's own text, PB-02;
+// a 409 POLICY_VERSION_OUTDATED drops the cached version and is shown, the person switches again; then the preference that
 // depends on it: ai_personalization_enabled, marketing_opt_in) or off (every active record of the type is withdrawn;
 // the backend switches the dependent preference off itself, SEC-AZ-8). Effects are immediate: the list and the
 // preferences are replaced from the responses before anything is read again.
 import type { ConsentRecord, OperationResponse, UserPreference } from '@carpal/api-contracts';
 import { useQueryClient } from '@tanstack/react-query';
+import { consentPolicy, policyOutdated, policyVersion } from '@/lib/api/policies';
 import { apiQueryKey, useApiClient, useApiQuery } from '@/lib/api/query';
 import type { GeneralConsent } from './model';
 
@@ -33,7 +35,7 @@ export function useSetPreference() {
   };
 }
 
-export function useConsentActions(policyVersion: string) {
+export function useConsentActions() {
   const api = useApiClient();
   const queryClient = useQueryClient();
   const setPreference = useSetPreference();
@@ -48,14 +50,34 @@ export function useConsentActions(policyVersion: string) {
 
   return {
     async grant(type: GeneralConsent): Promise<ConsentRecord> {
-      const record = await api.api('consents.grant', {
-        // No grantee: the backend checks platform-wide consents without one (identity.has_consent, DI-59).
-        body: { consent_type: type, policy_version: policyVersion },
-      });
+      let record: ConsentRecord;
+      try {
+        record = await api.api('consents.grant', {
+          // No grantee: the backend checks platform-wide consents without one (identity.has_consent, DI-59).
+          body: { consent_type: type, policy_version: await policyVersion(api, consentPolicy(type)) },
+        });
+      } catch (err) {
+        policyOutdated(api, err);
+        throw err;
+      }
       replace([record]);
       const pref = DEPENDENT_PREF[type];
       if (pref) await setPreference({ [pref]: true });
       return record;
+    },
+    /** Re-consent (PB-02): confirms every active consent of the type under the text in force (policy.accept). */
+    async confirm(type: ConsentRecord['consent_type']): Promise<void> {
+      try {
+        const policy = consentPolicy(type);
+        const r = await api.api('policy.accept', { body: { policy_key: policy, policy_version: await policyVersion(api, policy) } });
+        queryClient.setQueryData(apiQueryKey('me.get'), (old: OperationResponse<'me.get'> | undefined) =>
+          old ? { ...old, policy_reconsent: r.policy_reconsent } : old,
+        );
+      } catch (err) {
+        policyOutdated(api, err);
+        throw err;
+      }
+      await queryClient.invalidateQueries({ queryKey: apiQueryKey('consents.list', CONSENTS_ARGS) });
     },
     async withdraw(records: readonly ConsentRecord[]): Promise<void> {
       const done: ConsentRecord[] = [];

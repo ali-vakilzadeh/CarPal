@@ -253,7 +253,7 @@ describe('/l/cn showcase consent', () => {
   it('shows the exact photos and approves with the policy version', async () => {
     const {
       api: { calls },
-    } = renderApp(<ConsentLinkPage policyVersion="2026-10" />, {
+    } = renderApp(<ConsentLinkPage />, {
       locale: 'en',
       session: signedIn(),
       handlers: {
@@ -291,7 +291,7 @@ describe('/l/cn showcase consent', () => {
   it('asks a guest to log in before showing anything', async () => {
     const {
       api: { calls },
-    } = renderApp(<ConsentLinkPage policyVersion="2026-10" />, { locale: 'en', session: guest });
+    } = renderApp(<ConsentLinkPage />, { locale: 'en', session: guest });
     expect(await screen.findByTestId('consent-signin')).toBeTruthy();
     expect(calls).toHaveLength(0);
   });

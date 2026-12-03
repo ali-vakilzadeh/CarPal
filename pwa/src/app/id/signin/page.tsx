@@ -3,7 +3,6 @@
 import { FlowFrame } from '@/components/shell/flow-frame';
 import { HostedSignIn } from '@/features/auth';
 import { LOCALES } from '@/lib/i18n/locales';
-import { serverEnv } from '@/server/env';
 import { hostedSigninContext } from '@/server/hosted-signin';
 import { serverI18n } from '@/server/i18n';
 import { requestLocale } from '@/server/request-locale';
@@ -14,7 +13,6 @@ export default async function HostedSignInPage({ searchParams }: Props) {
   const [sp, locale] = await Promise.all([searchParams, requestLocale()]);
   const { t } = await serverI18n(locale);
   const ctx = await hostedSigninContext(sp.interaction_id);
-  const env = serverEnv();
   // Switching the language reloads the page with the same interaction in the other language.
   const languages = ctx.interactionId
     ? LOCALES.map((l) => ({
@@ -31,8 +29,6 @@ export default async function HostedSignInPage({ searchParams }: Props) {
         restartUrl={ctx.restartUrl}
         screen={ctx.screen}
         context={ctx.context}
-        termsVersion={env.CARPAL_PWA_TERMS_VERSION}
-        privacyVersion={env.CARPAL_PWA_PRIVACY_VERSION}
       />
     </FlowFrame>
   );

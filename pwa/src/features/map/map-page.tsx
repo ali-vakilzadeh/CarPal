@@ -81,7 +81,6 @@ export interface MapScreenProps {
   /** The search session the page was opened with ("Open full map" on W-SRCH-01). */
   sessionParam: string | null;
   styleUrl: string | null;
-  privacyVersion: string;
   defaultCity: string;
   /** Where the visitor came from (map.opened entry_point). */
   entry: 'search' | 'profile' | 'map';
@@ -436,7 +435,7 @@ export function MapScreen(p: MapScreenProps) {
           <Chip selected={advancedOn} icon="sliders" toggle={false} onClick={() => setAdvancedOpen(true)}>
             {t('search.map.advanced')}
           </Chip>
-          <LocationChip value={location} region={region} policyVersion={p.privacyVersion} onChange={changeLocation} />
+          <LocationChip value={location} region={region} onChange={changeLocation} />
           {!mapFailed ? (
             <Button
               size="sm"

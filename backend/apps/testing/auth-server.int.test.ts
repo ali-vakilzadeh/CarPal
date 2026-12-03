@@ -5,6 +5,9 @@
 // password reset. The auth host and the api host share one set of adapters
 // (sessions in the KV store), as in pnpm dev.
 import { createHash, randomBytes } from 'node:crypto';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { uuidv7 } from '#libs/crypto/index.js';
@@ -267,6 +270,53 @@ describe('authorization request rules (SEC-AU-1)', () => {
       password: 'whatever-123',
     });
     expect(unknown.status).toBe(410);
+  });
+});
+
+describe('invite-only sign-up for the closed tests (T1.09, TE-DQ-02)', () => {
+  it('creates accounts only for invited addresses; others get the same answer and no mail', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'carpal-invites-'));
+    const invitedEmail = `invited-${uuidv7()}@test.carpal.app`;
+    writeFileSync(
+      join(dir, 'invites.txt'),
+      `# testers
+${invitedEmail.toUpperCase()}
+`,
+    );
+    const gated = await createTestApp({ host: 'auth', infra, env: { CARPAL_SIGNUP_INVITE_FILE: join(dir, 'invites.txt') } });
+    const open = auth;
+    auth = gated;
+    try {
+      const signup = async (email: string, termsVersion = '1.0') => {
+        const { id, cookie } = await startInteraction(pkce());
+        return authPost('/v1/auth/signup', cookie, {
+          interaction_id: id,
+          full_name: 'Sara Example',
+          email,
+          password: 'another long passphrase',
+          locale: 'en',
+          terms_version: termsVersion,
+          privacy_policy_version: '1.0',
+        });
+      };
+      const stranger = `stranger-${uuidv7()}@test.carpal.app`;
+      // A stale version is refused the same way for both, so a 409 does not reveal who is invited.
+      for (const email of [stranger, invitedEmail]) {
+        const stale = await signup(email, '0.9');
+        expect([stale.status, (stale.body as { code?: string }).code]).toEqual([409, 'POLICY_VERSION_OUTDATED']);
+      }
+      const refused = await signup(stranger);
+      expect([refused.status, refused.body]).toEqual([202, { next: 'verify_email' }]);
+      expect(gated.mail(stranger, 'identity.email_verification')).toHaveLength(0);
+      expect(gated.mail(stranger, 'identity.account_exists')).toHaveLength(0);
+      const admitted = await signup(invitedEmail);
+      expect([admitted.status, admitted.body]).toEqual([202, { next: 'verify_email' }]);
+      expect(gated.mail(invitedEmail, 'identity.email_verification')).toHaveLength(1);
+    } finally {
+      auth = open;
+      await gated.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

@@ -8,16 +8,16 @@
 //                                      private keys). Both are git-ignored; --force makes new keys.
 //   pnpm int:env backend [--lite]      pnpm dev with backend/.env.test (strict; --lite: CARPAL_STRICT_AUTH=0)
 //   pnpm int:env clients [--lite] [console] [pwa] [--keep]
-//                                      in a second shell: pnpm test:int of the console (strict and lite) and of the
-//                                      PWA (lite only, see below), then pnpm dev:staff prune of the test staff accounts
+//                                      in a second shell: pnpm test:int of the console and of the PWA (strict, or
+//                                      lite with --lite), then pnpm dev:staff prune of the test staff accounts
 //                                      (--keep skips it). Exit code 1 if a suite failed.
 //   pnpm int:env env [--powershell]    the clients' variables as shell lines, for the E2E commands of the console and
 //                                      the PWA READMEs (e.g. eval "$(pnpm -s int:env env)")
 //
-// The PWA's two integration suites (src/server/bff/*.int.test.ts) build a lite BFF and call /oauth/token and the
-// search directly without a client assertion or DPoP, so they run against `backend --lite` until the PWA refinement
-// round makes them strict-aware (backend/BE-Integration-plan.json T1.04, PWA PB-08). The PWA's strict acceptance is its E2E run (pwa/README.md
-// "Strict mode"), which takes the same keys from `env`.
+// The PWA's two integration suites (src/server/bff/*.int.test.ts) are strict-aware since PB-08 (backend/
+// BE-Integration-plan.json T1.04, 2026-12-02; pwa/tests/support/strict-bff.ts): private_key_jwt, DPoP, PoW and the
+// signed CarPal-Forwarded-Client (PB-12). They read the policy versions in force and need the community flags
+// (`pnpm dev:flags set community on`). The PWA's E2E run (pwa/README.md "Strict mode") takes the same keys from `env`.
 //
 // Variables set in backend/.env.test win over backend/.env (process.loadEnvFile never overwrites a set variable).
 import { spawn } from 'node:child_process';
@@ -153,9 +153,7 @@ async function clients(args) {
   const keep = args.includes('--keep');
   const asked = args.filter((a) => !a.startsWith('--'));
   for (const a of asked) if (!(a in TARGETS)) throw new Error(`unknown client "${a}" (console, pwa)`);
-  const targets = asked.length ? asked : lite ? ['console', 'pwa'] : ['console'];
-  if (!lite && targets.includes('pwa'))
-    console.warn('Note: the PWA integration suites are lite-only today (see the header of this file); expect strict failures.');
+  const targets = asked.length ? asked : ['console', 'pwa'];
   const down = await reachable();
   if (down) {
     console.error(`The backend does not answer at ${down}: start it first with pnpm int:env backend${lite ? ' --lite' : ''}.`);

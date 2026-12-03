@@ -87,7 +87,7 @@ test('Sara: sign up with a code, add the BMW E90, sign out, sign in with the pas
   await page.getByRole('button', { name: 'Account menu' }).click();
   await page.getByRole('button', { name: 'Log out' }).click();
   await onHostedSignin(page);
-  await page.getByLabel('Mobile number or email').fill(email);
+  await page.getByLabel(/^(Mobile number or email|Email)$/).fill(email);
   await page.getByRole('button', { name: 'Use password' }).click();
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Continue' }).click();
@@ -100,7 +100,7 @@ test('Sara: sign up with a code, add the BMW E90, sign out, sign in with the pas
   const laptop = await other.newPage();
   await laptop.goto('/en/login');
   await onHostedSignin(laptop);
-  await laptop.getByLabel('Mobile number or email').fill(email);
+  await laptop.getByLabel(/^(Mobile number or email|Email)$/).fill(email);
   const codeSince = now();
   await laptop.getByRole('button', { name: 'Continue' }).click();
   await expect(laptop.getByRole('heading', { name: 'Enter your code' })).toBeVisible();
@@ -146,7 +146,7 @@ test('a gated action survives the hosted sign-in (GD-06): follow on the dev kit,
   await onHostedSignin(page);
   // The context line of the hosted sign-in names the action.
   await expect(page.getByText('Sign in to follow Reza Auto Suspension')).toBeVisible();
-  await page.getByLabel('Mobile number or email').fill(user.email);
+  await page.getByLabel(/^(Mobile number or email|Email)$/).fill(user.email);
   await page.getByRole('button', { name: 'Use password' }).click();
   await page.getByLabel('Password', { exact: true }).fill(user.password);
   await page.getByRole('button', { name: 'Continue' }).click();
@@ -165,7 +165,7 @@ test('forgot password: the reset link sets a new password, then it signs in', as
   const user = await createUser(request);
   await page.goto('/en/login');
   await onHostedSignin(page);
-  await page.getByLabel('Mobile number or email').fill(user.email);
+  await page.getByLabel(/^(Mobile number or email|Email)$/).fill(user.email);
   await page.getByRole('button', { name: 'Forgot password?' }).click();
   const since = now();
   await page.getByRole('button', { name: 'Send link' }).click();
@@ -182,7 +182,7 @@ test('forgot password: the reset link sets a new password, then it signs in', as
   await expect(page.getByRole('heading', { name: 'Password changed' })).toBeVisible();
   await page.getByRole('link', { name: 'Log in' }).click();
   await onHostedSignin(page);
-  await page.getByLabel('Mobile number or email').fill(user.email);
+  await page.getByLabel(/^(Mobile number or email|Email)$/).fill(user.email);
   await page.getByRole('button', { name: 'Use password' }).click();
   await page.getByLabel('Password', { exact: true }).fill('spring service at Reza');
   await page.getByRole('button', { name: 'Continue' }).click();

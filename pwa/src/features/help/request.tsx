@@ -35,6 +35,7 @@ import { PreVisitDrawer, TimesPicker, choiceFromSlot, windowsOf, type WindowChoi
 import { AssetThumb, releaseGroup, UploadZone, useUploads } from '@/features/media';
 import { HELP_DRAFT_KEY, saveHelpDraft } from '@/features/onboarding';
 import { RatingLine, addressLine } from '@/features/profiles';
+import { policyOutdated, policyVersion } from '@/lib/api/policies';
 import { ApiProblem } from '@/lib/api/problem';
 import { apiQueryKey, useApiClient, useApiQuery } from '@/lib/api/query';
 import { goTo } from '@/lib/browser-nav';
@@ -57,6 +58,7 @@ import {
   LEVEL_ORDER,
   requestFailure,
   type FormError,
+  type ShareVersions,
   type RequestFailure,
   type RequestForm,
 } from './model';
@@ -72,6 +74,7 @@ const FAILURE: Record<RequestFailure, MessageKey> = {
   vehicle: 'help.request.errors.vehicle',
   capacity: 'help.request.errors.capacity',
   stale: 'help.request.errors.stale',
+  policy: 'help.request.errors.policy',
   network: 'help.request.errors.network',
   error: 'help.request.errors.error',
 };
@@ -96,7 +99,7 @@ function VehicleName({ id }: { id: string }) {
   return <bdi>{label ?? '…'}</bdi>;
 }
 
-export function RequestStep({ ctx, policyVersion }: { ctx: WizardContext; policyVersion: string }) {
+export function RequestStep({ ctx }: { ctx: WizardContext }) {
   const t = useT();
   const f = useFormat();
   const locale = useLocale() as 'en' | 'fa';
@@ -201,7 +204,7 @@ export function RequestStep({ ctx, policyVersion }: { ctx: WizardContext; policy
   };
   /** The preview draft, made or brought up to date (its consent and provider are fixed at creation). */
   const ensureDraft = async (fm: RequestForm) => {
-    const body = createBody(caseWithLocation, fm, { locale, policyVersion, triage, submit: false });
+    const body = createBody(caseWithLocation, fm, { locale, share: await shareVersions(fm.share), triage, submit: false });
     const d = c.draft;
     if (d && draftMatches(d, { ...body, share: fm.share })) {
       const update: AppointmentUpdate = {
@@ -242,7 +245,13 @@ export function RequestStep({ ctx, policyVersion }: { ctx: WizardContext; policy
     setFailure(null);
     return e.length === 0;
   };
+  // The texts in force of the two consents a shared history creates (PB-02); a 409 drops them and the person sends again.
+  const shareVersions = async (share: boolean): Promise<ShareVersions | null> =>
+    share
+      ? { history: await policyVersion(api, 'service_history_sharing'), vehicleData: await policyVersion(api, 'vehicle_data_sharing') }
+      : null;
   const failed = (err: unknown) => {
+    policyOutdated(api, err);
     const kind = requestFailure(err);
     if (kind === 'stale') patch({ draft: null });
     setFailure(kind);
@@ -267,7 +276,7 @@ export function RequestStep({ ctx, policyVersion }: { ctx: WizardContext; policy
     setBusy('send');
     const fm = form();
     try {
-      const body = createBody(caseWithLocation, fm, { locale, policyVersion, triage, submit: true });
+      const body = createBody(caseWithLocation, fm, { locale, share: await shareVersions(fm.share), triage, submit: true });
       let id: string;
       if (c.draft && draftMatches(c.draft, { ...body, share: fm.share })) {
         const { a } = await ensureDraft(fm);

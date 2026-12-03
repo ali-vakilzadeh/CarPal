@@ -7,7 +7,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { backendUp, createUser } from './accounts';
 import { seedProvider, taxonomy, type SeededProvider } from './businesses';
-import { say, signIn, type Locale } from './flows';
+import { say, signIn, signinIdentifier, type Locale } from './flows';
 import { decideCookies, expectNoAxeViolations, expectNoHorizontalScroll, gotoReady, setTheme } from './support';
 
 test.describe.configure({ mode: 'parallel' });
@@ -143,7 +143,7 @@ test('keyboard only: sign in, search with "/", open a result, start Help Me', as
   await page.keyboard.press('Enter');
   await page.waitForURL(/\/id\/signin\?interaction_id=/);
   await page.locator('html[data-hydrated="true"]').waitFor({ state: 'attached' });
-  await tabTo(page, new RegExp(say(l, 'auth.signin.identifier')));
+  await tabTo(page, signinIdentifier(l));
   await page.keyboard.type(user.email);
   await tabTo(page, say(l, 'auth.signin.methodPassword'));
   await page.keyboard.press('Enter');

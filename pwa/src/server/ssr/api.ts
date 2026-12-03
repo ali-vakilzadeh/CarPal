@@ -2,16 +2,45 @@
 // the browser, sent straight to the api host with the cached cp-ssr token (public.read). When the API refuses cp-ssr
 // for an operation (401), the call is repeated once with the server-held anonymous token (DI-14).
 import 'server-only';
+import { headers as requestHeaders } from 'next/headers';
 import { createApiClient, type ApiClient, type Transport } from '@/lib/api';
-import { clientHeader, dpopProof, type Credential } from '@/server/bff';
-import { bff, bffConfig } from '@/server/bff-runtime';
+import { clientHeader, dpopProof, FORWARDED_CLIENT_HEADER, forwardedClientHeader, type Credential } from '@/server/bff';
+import { bff, bffConfig, ssrForwardedClient } from '@/server/bff-runtime';
+
+/**
+ * The visitor's X-Forwarded-For of the page request being rendered (PB-12), or null outside a request (build, tests).
+ * Every [locale] page already reads headers() (root document), so this adds no dynamic rendering.
+ */
+async function pageForwardedFor(): Promise<Headers | null> {
+  try {
+    const h = await requestHeaders();
+    const xff = h.get('x-forwarded-for');
+    return xff ? new Headers({ 'x-forwarded-for': xff }) : null;
+  } catch {
+    return null;
+  }
+}
 
 function ssrTransport(locale: string, timezone?: string): Transport {
   const config = bffConfig();
   return async (req) => {
     if (req.host !== 'api') throw new Error(`${req.opId}: server rendering calls the api host only`);
+    // cp-ssr states the visitor's address (PB-12); without it the backend counts cp-ssr in its shared buckets.
+    const visitor = await pageForwardedFor();
+    const forwarded = visitor
+      ? await forwardedClientHeader(
+          ssrForwardedClient(),
+          { headers: visitor },
+          {
+            audience: config.apiAudience,
+            method: req.method,
+            htu: `${config.apiAudience}${req.path}`,
+          },
+        )
+      : null;
     const send = async (cred: Credential) => {
       const headers = new Headers(req.headers);
+      if (forwarded) headers.set(FORWARDED_CLIENT_HEADER, forwarded);
       headers.set('authorization', `${cred.scheme} ${cred.accessToken}`);
       // CarPal-Client must name the token's client: cp-ssr, or cp-web-consumer for the anonymous fallback.
       headers.set('carpal-client', clientHeader(cred.kind === 'ssr' ? config.ssrClientId : config.clientId, config.clientVersion));

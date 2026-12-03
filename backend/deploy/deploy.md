@@ -334,7 +334,7 @@ Outside dev the backend refuses to start on a development shortcut, and the mess
 ### Client addresses and the auth host (S26c, NI-19)
 
 - **Behind nginx.** `CARPAL_TRUSTED_PROXIES='["127.0.0.1","::1"]'` (in the template since S26c; add it to an older `backend.env`) lets the backend read `X-Forwarded-For` from nginx: the per-IP rate limits, the staff recovery limits and the audit IP prefixes then see each client. The header is ignored from any other address, and of its addresses only the last one that is not a trusted proxy counts (the one nginx saw), so a client cannot forge its own. Without the key the backend sees `127.0.0.1` for everybody, as before.
-- **Behind the BFFs.** The PWA and the admin console call the backend from this server (127.0.0.1) and strip `X-Forwarded-For`. They state their visitor's address in a header signed with their `private_key_jwt` key (`CarPal-Forwarded-Client`, Docs/40 §1.3); the backend checks it against `CARPAL_OAUTH_CLIENT_JWKS`. Until both send it (PWA and console hand-offs), their calls still count against 127.0.0.1, which is why `CARPAL_RATE_LIMITS` keeps the raised IP windows. Server rendering (`cp-ssr`) without the header uses its own larger buckets (`ssr.read`, `ssr.search`).
+- **Behind the BFFs.** The PWA and the admin console call the backend from this server (127.0.0.1) and strip `X-Forwarded-For`. They state their visitor's address in a header signed with their `private_key_jwt` key (`CarPal-Forwarded-Client`, Docs/40 §1.3); the backend checks it against `CARPAL_OAUTH_CLIENT_JWKS`. Both send it (console AC14b.T7, PWA PB-12 on 2026-12-02), so `backend.env` no longer raises the IP windows of `CARPAL_RATE_LIMITS` (the Docs/40 §2.8 defaults apply). A BFF without its key sends no header, and then all its visitors count against 127.0.0.1 (see Known limitations 3). Server rendering (`cp-ssr`) without the header uses its own larger buckets (`ssr.read`, `ssr.search`).
 - **Cross-site requests on `id.<domain>`.** A browser `POST` to `/v1/auth/*` must carry `Sec-Fetch-Site: same-origin` (when it carries the header) and an `Origin` of the issuer or a BFF web origin (`CARPAL_AUTH_WEB_ORIGINS`, default the issuer plus `CARPAL_WEBAUTHN_ORIGINS`); otherwise `403 CSRF_FAILED`. The mobile app sends neither header and is not affected.
 
 ### Exchange rate
@@ -402,6 +402,26 @@ sudo bash /carpal/backend/src/backend/deploy/seed-consent-texts.sh
 ```
 
 Each text becomes a **draft** version of its consent type's document; published versions are never changed, and a second run creates nothing. Then publish each draft in the admin console (**Policies**, A-POL-01): an effective date and a second administrator's approval (four eyes).
+
+### Closed test editions (T1.09)
+
+For Test Editions 1 and 2, sign-up is invite-only and nothing is indexed.
+
+- **Invited testers.** Write the testers' addresses to `/carpal/config/signup-invites.txt`, one per line, with `#`
+  for comments. Give the file `chmod 640` and the backend's group. Then set
+  `CARPAL_SIGNUP_INVITE_FILE=/carpal/config/signup-invites.txt` in `backend.env` and restart once. After that, edits
+  to the file apply without a restart. Any other address gets the usual "check your email" answer, but no account is
+  made and no mail is sent. If the file is missing or unreadable, sign-up is closed for everyone and the log says
+  `signup invite file unreadable`.
+- **No indexing.** `templates/nginx-carpal-proxy.conf` and the PWA's `nginx-carpal-pwa-proxy.conf` add
+  `X-Robots-Tag: noindex, nofollow` to every answer of pwa., api., id. and media. The snippets are copied to
+  `/etc/nginx/snippets/` at setup. On a server set up before 2026-12-02, copy them again and run
+  `nginx -t && systemctl reload nginx`. The admin console sends noindex itself. Check with
+  `curl -sI https://<host>/ | grep -i x-robots`. Delete the `add_header X-Robots-Tag` line for the public launch.
+- **Console access.** Set `ADMIN_GATE=ip_allowlist` with the staff addresses in `admin-deploy.conf`; see
+  `frontend/admin-console/deploy/deploy.md`, "Access gate". Other addresses then get 403 from nginx, and the security keys still apply.
+- **Landing page.** During the tests, deploy a landing page that does not link to pwa.: the current pages link to
+  it about 25 times. Or leave www. out until the public launch.
 
 ### Admin plane
 
@@ -528,7 +548,7 @@ These come from lite mode and the current state of the code. They are not caused
 
 1. **No outgoing SMS or push; mail only once set up.** Mail goes out through the cPanel mailbox once `CARPAL_MAIL_TRANSPORT=smtp` is set ([Email](#email)); until then it is written to `/carpal/data/outbox-mail.jsonl`. SMS runs on the mock provider ([SMS](#sms)) and push on the file sink: those messages are only in `/carpal/data/outbox-*.jsonl`. The SMS provider is DQ-28, push is NI-07.
 2. **Restarts sign everybody out.** Sessions, rate-limit windows, idempotency records and queued jobs are in memory. A restart (every deployment) drops them. Events are safe: the outbox lives in PostgreSQL and is relayed after the restart. Media processing is re-queued by its sweep. Other background jobs that were waiting in the queue may have to be requested again. The search index is rebuilt from the database at startup (`CARPAL_SEARCH_REBUILD_ON_START`). Redis, NATS and OpenSearch adapters (full mode) are NI-06.
-3. **Client IP behind the BFFs.** Since S26c the backend reads `X-Forwarded-For` from nginx (`CARPAL_TRUSTED_PROXIES`), so the mobile app's and other direct clients' requests are counted per client. Calls that the PWA and the admin console make for their browsers still reach the backend from `127.0.0.1` until their BFFs send the signed `CarPal-Forwarded-Client` header ([Client addresses](#client-addresses-and-the-auth-host-s26c-ni-19); PWA and console hand-offs). For those calls the per-IP windows of 40 §2.8 would be shared by all web users, so `backend.env` keeps the three IP windows raised (`CARPAL_RATE_LIMITS`) and nginx keeps per-client limits with the contract's values (`templates/nginx-carpal.conf`), and their audit `ip_prefix` is `127.0.0.0`. Lower the raised windows once both BFFs send the header.
+3. **Client IP behind the BFFs.** Since S26c the backend reads `X-Forwarded-For` from nginx (`CARPAL_TRUSTED_PROXIES`), so the mobile app's and other direct clients' requests are counted per client. The PWA and the admin console send the signed `CarPal-Forwarded-Client` header for their browsers (console AC14b.T7; PWA PB-12, 2026-12-02), so `backend.env.template` no longer raises the IP windows (`CARPAL_RATE_LIMITS` commented out: the 40 §2.8 defaults apply) and nginx keeps per-client limits with the contract's values (`templates/nginx-carpal.conf`). On a server that already has a `backend.env`, remove the `CARPAL_RATE_LIMITS` line by hand once the new PWA and console are deployed with their `private_key_jwt` keys. Left: a BFF without its key sends no header, so its visitors share the `127.0.0.1` bucket and their audit `ip_prefix` is `127.0.0.0`; the BFF's own `/oauth/token` calls (refresh, anonymous grant) also come from `127.0.0.1`.
 4. **`prod` is not reachable yet** ([Environment choice](#environment-choice)). App attestation and the rest of NI-01, and the portal and admin BFFs (NI-08).
 5. **The admin plane's only browser path is the admin console** on `admin.<domain>`, deployed with its own kit (`frontend/admin-console/deploy/`; [Admin plane](#admin-plane)). Until that kit has run there is none. The backend side (S12: DPoP + `private_key_jwt` for `cp-web-admin`, staff passkey enrolment, `admin.staff_me`, the staff bootstrap) is in place.
 6. **AI is off** (`CARPAL_MCP_MODE=unavailable`) until the real MCP gateway exists (NI-09). `stub` is fine for demos.

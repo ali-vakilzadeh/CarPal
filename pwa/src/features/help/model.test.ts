@@ -191,7 +191,7 @@ describe('the request', () => {
     ...o,
   });
   const provider = { orgId: ORG, slug: 'reza', name: 'Reza', locationId: LOC, slot: null, resultId: 'res1', via: 'help' as const };
-  const o = { locale: 'fa' as const, policyVersion: '2026-10', submit: true };
+  const o = { locale: 'fa' as const, share: { history: '2026-10', vehicleData: '2026-11' }, submit: true };
 
   it('sends a Help Me request with the triage, its issue, symptom, service and the match result', () => {
     const c = newCase('c1', { provider, triageId: 't1' });
@@ -207,7 +207,7 @@ describe('the request', () => {
       service_task_node_id: 'task1',
       service_system_node_id: 'sys1',
       match_result_id: 'res1',
-      share_history: { policy_version: '2026-10' },
+      share_history: { policy_version: '2026-10', vehicle_data_policy_version: '2026-11' },
       media_ids: ['m1', 'm2'],
       content_locale: 'fa',
       submit: true,

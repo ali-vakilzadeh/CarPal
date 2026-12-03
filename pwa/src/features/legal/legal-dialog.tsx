@@ -1,46 +1,48 @@
 'use client';
-// The full text in the sign-up "Read" dialogs (S-AUTH-03, P13.T7). The texts load with import() when a dialog opens,
-// so the hosted sign-in page does not carry them; the dialog also links the page for reading in a new tab.
-import { useEffect, useState } from 'react';
+// The full text in the sign-up "Read" dialogs (S-AUTH-03, P13.T7) and wherever a policy text in force is shown
+// (PWA PB-01, backend S15b): the backend's text (policy.current) with its version and change summary. The body is
+// Markdown without HTML, parsed by the legal page's own parser and rendered as React text, never as HTML. The terms and
+// privacy dialogs also link the public page for reading in a new tab.
+import type { PolicyKey } from '@carpal/api-contracts';
+import { useMemo } from 'react';
 import { SkeletonCard } from '@/components/shell/skeleton';
+import { usePolicyText } from '@/lib/api/policies';
 import { usePwaConfig } from '@/lib/config/client';
 import { useLocale, useT } from '@/lib/i18n/client';
-import type { LegalDocument } from './markdown';
-import { LegalBody, type LegalKind } from './legal-text';
+import { legalDocument } from './markdown';
+import { LegalBody } from './legal-text';
 
-export function LegalDialogBody({ kind, version }: { kind: LegalKind; version: string }) {
+export function PolicyTextBody({ policyKey }: { policyKey: PolicyKey }) {
   const t = useT();
   const locale = useLocale();
   const { supportEmail } = usePwaConfig();
-  const [doc, setDoc] = useState<LegalDocument | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let live = true;
-    import('./documents').then(
-      (m) => live && setDoc(m.legalDoc(kind)),
-      () => live && setFailed(true),
-    );
-    return () => {
-      live = false;
-    };
-  }, [kind]);
-  const href = `/${locale}/${kind}`;
+  const q = usePolicyText(policyKey);
+  const doc = useMemo(() => (q.data ? legalDocument(q.data.body.text) : null), [q.data]);
+  if (q.isError) return <p className="pwa-text-body">{t('auth.signup.legalFailed')}</p>;
+  if (!q.data || !doc) return <SkeletonCard lines={8} />;
+  const page = policyKey === 'terms' || policyKey === 'privacy' ? `/${locale}/${policyKey}` : null;
   return (
     <div className="pwa-stack-sm">
       <p className="pwa-text-caption m-0">
-        {t('auth.signup.legalVersion', { version })}{' '}
-        <a className="pwa-link" href={href} target="_blank" rel="noopener">
-          {t('auth.signup.legalOpen')}
-        </a>
+        {t('auth.signup.legalVersion', { version: q.data.policy_version })}
+        {page ? (
+          <>
+            {' '}
+            <a className="pwa-link" href={page} target="_blank" rel="noopener">
+              {t('auth.signup.legalOpen')}
+            </a>
+          </>
+        ) : null}
       </p>
-      {locale !== 'en' ? <p className="pwa-legal-note pwa-text-caption m-0">{t('shell.legal.englishOnly')}</p> : null}
-      {doc ? (
-        <LegalBody doc={doc} fill={{ supportEmail, domain: window.location.host }} headingOffset={1} />
-      ) : failed ? (
-        <p className="pwa-text-body">{t('auth.signup.legalFailed')}</p>
-      ) : (
-        <SkeletonCard lines={8} />
-      )}
+      {q.data.body.locale === 'en' && locale !== 'en' ? (
+        <p className="pwa-legal-note pwa-text-caption m-0">{t('shell.legal.englishOnly')}</p>
+      ) : null}
+      {q.data.change_summary ? (
+        <p className="pwa-text-body m-0" dir="auto">
+          {q.data.change_summary.text}
+        </p>
+      ) : null}
+      <LegalBody doc={doc} fill={{ supportEmail, domain: window.location.host }} headingOffset={1} lang={q.data.body.locale} />
     </div>
   );
 }

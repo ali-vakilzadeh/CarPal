@@ -12,6 +12,7 @@ import { Icon, type IconName } from '@/components/ds/icon';
 import { TextField } from '@/components/ds/text-field';
 import { useVehicleLabel } from '@/components/shell/active-vehicle';
 import { useToast } from '@/components/shell/toast';
+import { policyVersion } from '@/lib/api/policies';
 import { useApiClient } from '@/lib/api/query';
 import { useBrowserValue } from '@/lib/browser-value';
 import { useT } from '@/lib/i18n/client';
@@ -167,7 +168,7 @@ export function ProblemStep({ saving, onNext, onSkip, vehicle }: StepProps & { v
 
 type LocationState = 'unknown' | 'asking' | 'allowed' | 'denied' | 'unsupported';
 
-export function PermissionsStep({ saving, onNext, onSkip, policyVersion }: StepProps & { policyVersion: string }) {
+export function PermissionsStep({ saving, onNext, onSkip }: StepProps) {
   const t = useT();
   const api = useApiClient();
   const supported = useBrowserValue(() => 'geolocation' in navigator, true);
@@ -190,10 +191,10 @@ export function PermissionsStep({ saving, onNext, onSkip, policyVersion }: StepP
     navigator.geolocation.getCurrentPosition(
       () => {
         setLocation('allowed');
-        api
-          .api('consents.grant', {
-            body: { consent_type: 'location_usage', policy_version: policyVersion }, // no grantee (DI-59)
-          })
+        policyVersion(api, 'location_usage')
+          .then(
+            (policy_version) => api.api('consents.grant', { body: { consent_type: 'location_usage', policy_version } }), // no grantee (DI-59)
+          )
           .catch((err: unknown) => console.warn('location consent not saved', err));
       },
       (err) => setLocation(err.code === err.PERMISSION_DENIED ? 'denied' : 'unknown'),

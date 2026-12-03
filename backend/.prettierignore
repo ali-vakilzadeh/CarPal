@@ -5,3 +5,5 @@ node_modules
 pnpm-lock.yaml
 **/generated/**
 BE-Integration-plan.json
+tools/load/results
+tools/load/data

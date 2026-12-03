@@ -5,6 +5,7 @@
 // - "Anything wrong?" keeps a draft for Help Me (P10 starts from it).
 // All best effort: a failure here never blocks onboarding (the settings pages of P9 offer the same choices).
 import type { ApiClient } from '@/lib/api/client';
+import { policyVersion } from '@/lib/api/policies';
 import { takeSignupChoices } from '@/features/auth';
 
 /** Records the stored sign-up choices once (they are taken from storage first). CarPal Workshop calls it too: its
@@ -12,15 +13,17 @@ import { takeSignupChoices } from '@/features/auth';
 export async function applySignupChoices(api: ApiClient): Promise<void> {
   const choices = takeSignupChoices();
   if (!choices) return;
-  const policy_version = choices.policyVersion;
   // Platform-wide consents carry no grantee: the backend checks them without one (identity.has_consent, DI-59).
   const prefs: { marketing_opt_in?: boolean; ai_personalization_enabled?: boolean } = {};
   if (choices.marketing) {
-    await api.api('consents.grant', { body: { consent_type: 'marketing', policy_version } });
+    // Each consent names the version in force of its own text (PB-02).
+    await api.api('consents.grant', { body: { consent_type: 'marketing', policy_version: await policyVersion(api, 'marketing') } });
     prefs.marketing_opt_in = true;
   }
   if (choices.aiPersonalization) {
-    await api.api('consents.grant', { body: { consent_type: 'ai_personalization', policy_version } });
+    await api.api('consents.grant', {
+      body: { consent_type: 'ai_personalization', policy_version: await policyVersion(api, 'ai_personalization') },
+    });
     prefs.ai_personalization_enabled = true;
   }
   // ETAG: the read caches the preference ETag for the update.

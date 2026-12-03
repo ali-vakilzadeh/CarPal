@@ -17,7 +17,7 @@ test.beforeEach(async ({ request, context, baseURL }) => {
 async function passwordStep(page: Page, user: { email: string; password: string }) {
   await page.waitForURL(/\/id\/signin\?interaction_id=/);
   await page.locator('html[data-hydrated="true"]').waitFor({ state: 'attached' });
-  await page.getByLabel('Mobile number or email').fill(user.email);
+  await page.getByLabel(/^(Mobile number or email|Email)$/).fill(user.email);
   await page.getByRole('button', { name: 'Use password' }).click();
   await page.getByLabel('Password', { exact: true }).fill(user.password);
   await page.getByRole('button', { name: 'Continue' }).click();

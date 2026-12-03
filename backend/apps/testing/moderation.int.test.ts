@@ -346,6 +346,8 @@ describe('reports and moderation cases (MVP Module M)', () => {
 describe('badges, verification, locations and organizations (40 §23.2, §23.4)', () => {
   it('a verified_business badge becomes active only on staff approval', async () => {
     const p = await publishedProvider(api, n, { name: `Badge ${newId().slice(-6)}` });
+    // Let W3 score the new provider first: a later recompute revokes the hand-made badge ("rule no longer met").
+    await flush(api, worker);
     const badge = uuidv7();
     await api.fixtures.worker.run({ actorType: 'system' }, ({ db }) =>
       db

@@ -8,7 +8,6 @@ import { SessionGate } from '@/components/shell/session-gate';
 import { HelpExit, HelpWizard, isHelpStep } from '@/features/help';
 import { I18nNamespaces } from '@/lib/i18n/client';
 import { isLocale, type Locale } from '@/lib/i18n/locales';
-import { serverEnv } from '@/server/env';
 import { mapStyleUrl } from '@/server/map-config';
 import { pageContext } from '@/server/ssr/page-context';
 import { chosenCity } from '@/server/ssr/search';
@@ -37,13 +36,7 @@ export default async function HelpStepPage({ params }: Props) {
     <I18nNamespaces resources={ctx.i18n.resources(HELP_NAMESPACES)}>
       <FlowFrame t={ctx.t} home={`/${locale}`} full end={<HelpExit saved />}>
         <SessionGate>
-          <HelpWizard
-            caseId={p.case.toLowerCase()}
-            step={p.step}
-            defaultCity={city}
-            styleUrl={mapStyleUrl(ctx.region)}
-            policyVersion={serverEnv().CARPAL_PWA_PRIVACY_VERSION}
-          />
+          <HelpWizard caseId={p.case.toLowerCase()} step={p.step} defaultCity={city} styleUrl={mapStyleUrl(ctx.region)} />
         </SessionGate>
       </FlowFrame>
     </I18nNamespaces>

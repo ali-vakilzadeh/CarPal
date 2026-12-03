@@ -55,7 +55,7 @@ test.beforeAll(async ({ playwright }) => {
   // Sara: a car, the consent to be invited by email, a request that the shop confirms and completes.
   sara = await businessUser(request, 'p11');
   const car = await ok(sara.call('POST', '/v1/me/vehicles', { brand_node_id: n.brand, model_node_id: n.model, year: 2012 }), 'vehicle');
-  await ok(sara.call('POST', '/v1/me/consents', { consent_type: 'review_invitations', policy_version: '2026-10' }), 'consent');
+  await ok(sara.call('POST', '/v1/me/consents', { consent_type: 'review_invitations', policy_version: '1.0' }), 'consent');
   await inviteByEmail(sara);
   const from = new Date(Date.now() + 26 * 3_600_000);
   const appt = await ok(
@@ -98,7 +98,7 @@ test.beforeEach(async ({ context, baseURL }) => {
 async function logIn(page: Page) {
   await page.waitForURL(/\/id\/signin\?interaction_id=/);
   await page.locator('html[data-hydrated="true"]').waitFor({ state: 'attached' });
-  await page.getByLabel('Mobile number or email').fill(sara.email);
+  await page.getByLabel(/^(Mobile number or email|Email)$/).fill(sara.email);
   await page.getByRole('button', { name: 'Use password' }).click();
   await page.getByLabel('Password', { exact: true }).fill(sara.password);
   await page.getByRole('button', { name: 'Continue' }).click();

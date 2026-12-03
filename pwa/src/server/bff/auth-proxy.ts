@@ -7,6 +7,7 @@ import { clientHeader, INTERACTION_COOKIE, MAX_BODY_BYTES, RESUME_COOKIE, type B
 import { checkSameOrigin } from './csrf';
 import { isCanonicalPath } from './allowlist';
 import { base64url } from './crypto';
+import { FORWARDED_CLIENT_HEADER, forwardedClientHeader, type ForwardedClientSigner } from './forwarded-client';
 import { hostCookie, parseCookies, problem, readBody } from './http';
 
 const BROWSER_OPS = new Set(
@@ -46,6 +47,8 @@ export interface AuthProxyDeps {
   fetch: typeof fetch;
   /** The issuer (from discovery): auth-host redirects to it are rewritten to <origin>/id. */
   issuer: () => Promise<string>;
+  /** CarPal-Forwarded-Client signer for cp-web-consumer (PB-12); absent in lite dev. aud and htu are the issuer's. */
+  forwardedClient?: ForwardedClientSigner | undefined;
 }
 
 export async function proxyAuth(request: Request, d: AuthProxyDeps): Promise<Response> {
@@ -64,6 +67,14 @@ export async function proxyAuth(request: Request, d: AuthProxyDeps): Promise<Res
   headers.set('carpal-client', request.headers.get('carpal-client') ?? clientHeader(d.config.clientId, d.config.clientVersion));
   const interaction = parseCookies(request.headers.get('cookie')).get(INTERACTION_COOKIE);
   if (interaction) headers.set('cookie', `${INTERACTION_COOKIE}=${interaction}`);
+  if (d.forwardedClient) {
+    // The auth host checks aud and htu against its issuer URL (backend pipeline #resolveAddress).
+    const issuer = await d.issuer().catch(() => null);
+    const forwarded = issuer
+      ? await forwardedClientHeader(d.forwardedClient, request, { audience: issuer, method, htu: `${issuer}${path}` })
+      : null;
+    if (forwarded) headers.set(FORWARDED_CLIENT_HEADER, forwarded);
+  }
 
   let body: Uint8Array | undefined;
   if (method !== 'GET') {

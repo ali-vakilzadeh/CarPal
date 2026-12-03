@@ -19,6 +19,7 @@ import { MediaImage } from '@/components/media/media-image';
 import { Dialog } from '@/components/shell/dialog';
 import { StateView } from '@/components/shell/states';
 import { readFragmentToken } from '@/features/auth';
+import { consentPolicy, policyOutdated, policyVersion } from '@/lib/api/policies';
 import { useApiClient } from '@/lib/api/query';
 import { loginUrl, useSession } from '@/lib/api/session';
 import { useBrowserValue } from '@/lib/browser-value';
@@ -36,7 +37,7 @@ function readToken(): string | null {
 
 type Answer = 'approved' | 'declined' | 'declinedBlur';
 
-export function ConsentLinkPage({ policyVersion }: { policyVersion: string }) {
+export function ConsentLinkPage() {
   const t = useT();
   const f = useFormat();
   const locale = useLocale();
@@ -69,11 +70,14 @@ export function ConsentLinkPage({ policyVersion }: { policyVersion: string }) {
     if (!token || busy) return;
     setBusy(decision);
     try {
-      await api.api('consents.request_respond', { body: { token, decision, policy_version: policyVersion } });
+      // The version in force of the requested consent's own text (PB-02); a 409 drops it and is shown.
+      const policy_version = await policyVersion(api, consentPolicy(view?.consent_type ?? 'showcase_publishing'));
+      await api.api('consents.request_respond', { body: { token, decision, policy_version } });
       dropLink('cn');
       setBlurOpen(false);
       setAnswer(decision === 'grant' ? 'approved' : blur ? 'declinedBlur' : 'declined');
     } catch (err) {
+      policyOutdated(api, err);
       const p = linkProblem(err);
       if (p === 'expired' || p === 'used') dropLink('cn');
       setBlurOpen(false);

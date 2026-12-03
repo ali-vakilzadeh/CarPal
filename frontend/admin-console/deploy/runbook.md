@@ -144,8 +144,8 @@ Agree and write down who is on duty for Pending approvals each day of the week (
 3. Check the AI kill switch on **Feature flags** is in the state you want (turning AI on later waits for a second ADM).
 4. Real email works (`CARPAL_MAIL_TRANSPORT=smtp`): a test sign-in code reaches a staff mailbox.
 5. Publish the policy and consent texts on **Policies** (each publication waits for a second ADM).
-6. The Next.js patch update is in (`security-pass.md` F-1: `next` 16.4.3 → 16.4.5, your decision; then `pnpm check`,
-   `pnpm build` and the E2E suite once more before the upload).
+6. The Next.js patch update is in (`security-pass.md` F-1: `next` 16.4.3 → 16.4.5, done 2026-12-01 in backend plan
+   T0.3; the upload carries it).
 
 ## Open owner decisions
 

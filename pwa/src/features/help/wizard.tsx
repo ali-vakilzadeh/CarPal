@@ -57,7 +57,6 @@ export interface HelpWizardProps {
   step: HelpStep;
   defaultCity: string;
   styleUrl: string | null;
-  policyVersion: string;
 }
 
 export function StepIndicator({ steps, current }: { steps: readonly HelpStep[]; current: HelpStep }) {
@@ -99,7 +98,7 @@ export function HelpExit({ saved }: { saved: boolean }) {
   );
 }
 
-export function HelpWizard({ caseId, step, defaultCity, styleUrl, policyVersion }: HelpWizardProps) {
+export function HelpWizard({ caseId, step, defaultCity, styleUrl }: HelpWizardProps) {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
@@ -152,10 +151,8 @@ export function HelpWizard({ caseId, step, defaultCity, styleUrl, policyVersion 
           {step === 'describe' ? <DescribeStep ctx={ctx} /> : null}
           {step === 'questions' ? <QuestionsStep ctx={ctx} /> : null}
           {step === 'safety' ? <SafetyStep ctx={ctx} /> : null}
-          {step === 'recommendations' ? (
-            <RecommendationsStep ctx={ctx} defaultCity={defaultCity} styleUrl={styleUrl} policyVersion={policyVersion} />
-          ) : null}
-          {step === 'request' ? <RequestStep ctx={ctx} policyVersion={policyVersion} /> : null}
+          {step === 'recommendations' ? <RecommendationsStep ctx={ctx} defaultCity={defaultCity} styleUrl={styleUrl} /> : null}
+          {step === 'request' ? <RequestStep ctx={ctx} /> : null}
           {step === 'done' ? <DoneStep ctx={ctx} /> : null}
         </div>
         <aside className="pwa-help-rail" aria-labelledby="help-case-title">

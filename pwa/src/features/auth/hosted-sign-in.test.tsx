@@ -20,8 +20,6 @@ const props = (over: Partial<HostedSignInProps> = {}): HostedSignInProps => ({
   restartUrl: '/bff/login/restart?state=st',
   screen: 'signin',
   context: null,
-  termsVersion: '2026-10',
-  privacyVersion: '2026-10',
   ...over,
 });
 
@@ -95,7 +93,7 @@ describe('sign up (S-AUTH-03) → verify by code (S-AUTH-07) → back to the aut
     await waitFor(() => expect(goTo).toHaveBeenCalledWith(RESUME));
     expect(api.calls[2]).toEqual({ opId: 'auth.otp_verify', args: { body: { interaction_id: 'ia-1', code: '481927' } } });
     // Optional choices wait for the signed-in account (DI-30); "Keep me signed in" is on for new accounts.
-    expect(takeSignupChoices()).toMatchObject({ marketing: true, aiPersonalization: false, policyVersion: '2026-10' });
+    expect(takeSignupChoices()).toMatchObject({ marketing: true, aiPersonalization: false });
     expect(document.cookie).not.toContain('cp_keep=0');
   });
 
@@ -115,6 +113,56 @@ describe('sign up (S-AUTH-03) → verify by code (S-AUTH-07) → back to the aut
     expect(
       (await screen.findAllByText('This password is too common or has appeared in a data leak. Choose a less common password.')).length,
     ).toBeGreaterThan(0);
+  });
+
+  it('sends the versions in force and, after 409 POLICY_VERSION_OUTDATED, asks for both boxes again (PB-01)', async () => {
+    let version = 'v1';
+    const handlers: Handlers = {
+      'policy.current': (a) => {
+        const key = (a.path as { policy_key: string }).policy_key;
+        return {
+          policy_key: key,
+          policy_version: `${key}-${version}`,
+          title: { text: key, locale: 'en' },
+          body: { text: `# ${key}\n\nText ${version}.`, locale: 'en' },
+          change_summary: null,
+          effective_at: '2026-10-01T00:00:00Z',
+          requires_reconsent: false,
+          reconsent_mode: 'blocking',
+          reconsent_action: null,
+          upcoming: null,
+        };
+      },
+      'auth.signup': (a) => {
+        if ((a.body as { terms_version: string }).terms_version === 'terms-v1') {
+          version = 'v2';
+          throw new ApiProblem(409, { code: 'POLICY_VERSION_OUTDATED' });
+        }
+        return { next: 'verify_email' };
+      },
+      'auth.otp_start': () => ({}),
+    };
+    const { api } = renderApp(<HostedSignIn {...props({ screen: 'signup' })} />, { locale: 'en', handlers });
+    type('Full name', 'Sara Mohammadi');
+    type('Email', 'sara@test.carpal.app');
+    const terms = screen.getByLabelText('I agree to the Terms');
+    const privacy = screen.getByLabelText('I have read the Privacy Policy');
+    fireEvent.click(terms);
+    fireEvent.click(privacy);
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    expect(await screen.findByText(/The terms or the privacy policy changed while you were signing up/)).toBeInTheDocument();
+    expect(terms).not.toBeChecked();
+    expect(privacy).not.toBeChecked();
+    fireEvent.click(terms);
+    fireEvent.click(privacy);
+    await waitFor(() => expect(api.calls.filter((c) => c.opId === 'policy.current' && 'path' in c.args).length).toBeGreaterThanOrEqual(4));
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+    const signups = api.calls.filter((c) => c.opId === 'auth.signup').map((c) => c.args.body as Record<string, string>);
+    expect(signups.map((b) => [b.terms_version, b.privacy_policy_version])).toEqual([
+      ['terms-v1', 'privacy-v1'],
+      ['terms-v2', 'privacy-v2'],
+    ]);
   });
 });
 
@@ -252,6 +300,40 @@ describe('sign in (S-AUTH-02)', () => {
   it('without a known interaction the page is "expired" from the start', () => {
     renderApp(<HostedSignIn {...props({ resumeUrl: null })} />, { locale: 'fa' });
     expect(screen.getByRole('heading', { name: 'این صفحه ورود منقضی شد' })).toBeInTheDocument();
+  });
+});
+
+describe('email only while SMS is a mock (PB-11, auth.phone_signin_available false)', () => {
+  it('sign-in offers email only and refuses a mobile number without sending anything', async () => {
+    const { api } = renderApp(<HostedSignIn {...props()} />, { locale: 'en', phoneSignin: false });
+    expect(screen.queryByLabelText('Mobile number or email')).not.toBeInTheDocument();
+    expect(screen.getByText('We’ll send you a code by email, or use your password.')).toBeInTheDocument();
+    type('Email', '0912 345 4567');
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText('Sign-in with a mobile number is not available yet. Use your email address.')).toBeInTheDocument();
+    expect(api.calls).toEqual([]);
+    expect(document.body.textContent).not.toMatch(/text message|by text|SMS/i);
+  });
+
+  it('sign-up has no phone field and verifies by email only, without a "by text" offer', async () => {
+    const handlers: Handlers = { 'auth.signup': () => ({ next: 'verify_email' }), 'auth.otp_start': () => ({}) };
+    const { api } = renderApp(<HostedSignIn {...props({ screen: 'signup' })} />, { locale: 'en', handlers, phoneSignin: false });
+    expect(screen.queryByLabelText(/Mobile number/)).not.toBeInTheDocument();
+    type('Full name', 'Sara Mohammadi');
+    type('Email', 'sara@example.com');
+    fireEvent.click(screen.getByLabelText('I agree to the Terms'));
+    fireEvent.click(screen.getByLabelText('I have read the Privacy Policy'));
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+    const signup = api.calls.find((c) => c.opId === 'auth.signup')!.args as { body: Record<string, unknown> };
+    expect(signup.body.phone).toBeUndefined();
+    expect(api.calls.find((c) => c.opId === 'auth.otp_start')!.args).toMatchObject({ body: { channel: 'email' } });
+    expect(screen.queryByText('Text the code to my mobile instead')).not.toBeInTheDocument();
+  });
+
+  it('with the flag on, the phone field and the mobile identifier are offered', () => {
+    renderApp(<HostedSignIn {...props()} />, { locale: 'en', phoneSignin: true });
+    expect(screen.getByLabelText('Mobile number or email')).toBeInTheDocument();
   });
 });
 

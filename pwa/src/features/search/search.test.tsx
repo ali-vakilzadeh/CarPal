@@ -84,7 +84,7 @@ function response(sessionId: string, o: Partial<SearchResponse> = {}): SearchRes
   };
 }
 
-const screenProps = { privacyVersion: '2026-10', styleUrl: null, defaultCity: 'tehran' } as const;
+const screenProps = { styleUrl: null, defaultCity: 'tehran' } as const;
 const noVehicles = { 'vehicles.list': () => ({ items: [], next_cursor: null }) } satisfies Handlers;
 
 beforeEach(() => {

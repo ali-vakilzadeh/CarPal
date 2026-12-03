@@ -9,6 +9,7 @@
 // started the interaction (resumeUrl, BA-12) and the BFF finishes the sign-in. An unknown or expired interaction
 // (410) shows "This sign-in page expired" with a restart that keeps the return URL.
 import type { AuthNext } from '@carpal/api-contracts';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Banner } from '@/components/ds/banner';
 import { Button, buttonClass } from '@/components/ds/button';
@@ -20,13 +21,15 @@ import { Dialog } from '@/components/shell/dialog';
 import { StateView } from '@/components/shell/states';
 import { SupportLink } from '@/components/shell/support';
 import type { ApiClient } from '@/lib/api/client';
+import { policyOutdated, policyVersion, usePolicyText } from '@/lib/api/policies';
 import { useApiClient } from '@/lib/api/query';
-import { useRegion } from '@/lib/config/client';
+import { prefetchPow } from '@/lib/api/browser';
+import { usePhoneSignin, usePwaConfig, useRegion } from '@/lib/config/client';
 import { goTo } from '@/lib/browser-nav';
 import { isolate } from '@/lib/format/bidi';
 import { useBrowserValue } from '@/lib/browser-value';
 import { useFormat } from '@/lib/format/client';
-import { LegalDialogBody } from '@/features/legal';
+import { PolicyTextBody } from '@/features/legal';
 import { useLocale, useT } from '@/lib/i18n/client';
 import type { MessageKey } from '@/lib/i18n/keys';
 import { CodeInput, PasswordField } from './fields';
@@ -56,8 +59,6 @@ export interface HostedSignInProps {
   screen: 'signin' | 'signup';
   /** The gated action's label ("Sign in to follow Reza Auto Suspension"), plain text. */
   context: string | null;
-  termsVersion: string;
-  privacyVersion: string;
 }
 
 /** Where a one-time code goes and what it proves. */
@@ -89,6 +90,8 @@ interface Flow {
   api: ApiClient;
   interactionId: string;
   countryCodes: readonly string[];
+  /** auth.phone_signin_available (PB-11): false while SMS is a mock, so only email is offered and no text is promised. */
+  phoneSignin: boolean;
   go: (step: Step) => void;
   /** Acts on an AuthNext (complete → back to the authorize URL; mfa; verify → sends the code). */
   next: (n: AuthNext, who: { email?: string; phone?: string; from: 'signin' | 'signup' }) => Promise<void>;
@@ -107,11 +110,22 @@ export const RESEND_AFTER_S = 60;
 export function HostedSignIn(props: HostedSignInProps) {
   const api = useApiClient();
   const region = useRegion();
+  const phoneSignin = usePhoneSignin();
+  const strict = usePwaConfig().strictAuth === true;
   // The typed identifier outlives the steps (back from a code, a lock or a reset keeps it).
   const [identifier, setIdentifier] = useState('');
   const [step, setStep] = useState<Step>(() =>
     props.interactionId && props.resumeUrl ? { name: props.screen === 'signup' ? 'signup' : 'signin' } : { name: 'expired' },
   );
+
+  // Strict mode (PB-12, NI-P13-13): every ATT call needs a proof of work, which can take several seconds on a phone.
+  // Solve it while the person types: the form's own call ('signin' or 'signup'), then the code that follows
+  // (auth.otp_start uses 'signin'). browserPow takes the prefetched proof; the API client sends it up front.
+  const form = step.name === 'signup' || step.name === 'signin' ? step.name : null;
+  useEffect(() => {
+    if (!strict || !form) return;
+    void prefetchPow(form).then(() => (form === 'signup' ? prefetchPow('signin') : undefined));
+  }, [strict, form]);
 
   if (!props.interactionId || !props.resumeUrl || step.name === 'expired') return <Expired restartUrl={props.restartUrl} />;
   const interactionId = props.interactionId;
@@ -126,6 +140,7 @@ export function HostedSignIn(props: HostedSignInProps) {
     api,
     interactionId,
     countryCodes: region.sms_country_codes,
+    phoneSignin,
     go: setStep,
     fail(err, credentials) {
       const outcome = authOutcome(err, credentials);
@@ -148,7 +163,7 @@ export function HostedSignIn(props: HostedSignInProps) {
       if (n.next === 'complete' || n.next === 'consent') return finish();
       if (n.next === 'mfa') return setStep({ name: 'mfa', methods: n.mfa_methods?.length ? n.mfa_methods : ['totp_mfa'] });
       if (n.next === 'reactivate') return setStep({ name: 'reactivate', from: who.from });
-      const channel = n.next === 'verify_phone' && who.phone ? 'sms' : 'email';
+      const channel = n.next === 'verify_phone' && who.phone && phoneSignin ? 'sms' : 'email';
       const destination = channel === 'sms' ? who.phone : who.email;
       if (!destination) return setStep(formStep(who.from));
       await flow.sendCode({ purpose: 'verify', channel, destination, from: who.from, ...pick(who) });
@@ -159,7 +174,7 @@ export function HostedSignIn(props: HostedSignInProps) {
     <div className="flex flex-col gap-5">
       {props.context && (step.name === 'signin' || step.name === 'signup') ? <Banner tone="info" icon="lock" text={props.context} /> : null}
       {step.name === 'signin' ? <SigninStep flow={flow} identifier={identifier} onIdentifier={setIdentifier} /> : null}
-      {step.name === 'signup' ? <SignupStep flow={flow} termsVersion={props.termsVersion} privacyVersion={props.privacyVersion} /> : null}
+      {step.name === 'signup' ? <SignupStep flow={flow} /> : null}
       {step.name === 'code' ? <CodeStep key={`${step.target.destination}-${step.sentAt}`} flow={flow} step={step} /> : null}
       {step.name === 'mfa' ? <MfaStep flow={flow} methods={step.methods} /> : null}
       {step.name === 'reactivate' ? <ReactivateStep flow={flow} from={step.from} /> : null}
@@ -235,6 +250,7 @@ function SigninStep({
     setError(null);
     setFieldError(null);
     if (parsed.kind === 'empty' || parsed.kind === 'invalid') return setFieldError('auth.signin.identifierInvalid');
+    if (parsed.kind === 'phone' && !flow.phoneSignin) return setFieldError('auth.errors.phoneUnavailable');
     if (parsed.kind === 'phone' && !parsed.smsAllowed) return setFieldError('auth.errors.smsCountry');
     if (effective === 'password' && !password) return setError('auth.signin.passwordMissing');
     setBusy(true);
@@ -284,14 +300,14 @@ function SigninStep({
     <form className="flex flex-col gap-5" onSubmit={submit} noValidate>
       <StepTitle>{t('auth.signin.welcome')}</StepTitle>
       <TextField
-        label={t('auth.signin.identifier')}
+        label={t(flow.phoneSignin ? 'auth.signin.identifier' : 'auth.signin.identifierEmail')}
         value={identifier}
         onChange={(e) => setIdentifier(e.target.value)}
         autoComplete="username"
-        inputMode={phone || /^[\d۰-۹٠-٩+\s()-]+$/.test(identifier) ? 'tel' : 'email'}
+        inputMode={flow.phoneSignin && (phone || /^[\d۰-۹٠-٩+\s()-]+$/.test(identifier)) ? 'tel' : 'email'}
         name="username"
         error={fieldError ? t(fieldError) : undefined}
-        hint={t('auth.signin.identifierHint')}
+        hint={t(flow.phoneSignin ? 'auth.signin.identifierHint' : 'auth.signin.identifierHintEmail')}
         required
       />
       <div className="flex flex-col gap-2">
@@ -306,7 +322,7 @@ function SigninStep({
             {t('auth.signin.methodPassword')}
           </Chip>
         </div>
-        {phone ? <p className="pwa-text-caption">{t('auth.signin.passwordNeedsEmail')}</p> : null}
+        {phone && flow.phoneSignin ? <p className="pwa-text-caption">{t('auth.signin.passwordNeedsEmail')}</p> : null}
       </div>
       {effective === 'password' ? (
         <PasswordField
@@ -360,9 +376,13 @@ function SigninStep({
 
 // ---------------------------------------------------------------- sign up (S-AUTH-03)
 
-function SignupStep({ flow, termsVersion, privacyVersion }: { flow: Flow; termsVersion: string; privacyVersion: string }) {
+function SignupStep({ flow }: { flow: Flow }) {
   const t = useT();
   const locale = useLocale();
+  const queryClient = useQueryClient();
+  // The terms and privacy texts in force (PB-01): the account accepts these versions; the Read dialogs show them.
+  const termsText = usePolicyText('terms');
+  const privacyText = usePolicyText('privacy');
   const [draft] = useState(loadSignupDraft);
   const [fullName, setFullName] = useState(draft.fullName ?? '');
   const [email, setEmail] = useState(draft.email ?? '');
@@ -386,8 +406,8 @@ function SignupStep({ flow, termsVersion, privacyVersion }: { flow: Flow; termsV
     const name = fullName.trim();
     if (name.length < 2 || name.length > 100) found['/full_name'] = 'auth.errors.fullName';
     if (!isEmail(email)) found['/email'] = 'auth.errors.email';
-    const e164 = phone.trim() ? normalizePhone(phone, flow.countryCodes) : null;
-    if (phone.trim() && !e164) found['/phone'] = 'auth.errors.phone';
+    const e164 = flow.phoneSignin && phone.trim() ? normalizePhone(phone, flow.countryCodes) : null;
+    if (flow.phoneSignin && phone.trim() && !e164) found['/phone'] = 'auth.errors.phone';
     else if (e164 && !smsAllowed(e164, flow.countryCodes)) found['/phone'] = 'auth.errors.smsCountry';
     const pw = passwordError(password, false);
     if (pw) found['/password'] = pw;
@@ -398,8 +418,10 @@ function SignupStep({ flow, termsVersion, privacyVersion }: { flow: Flow; termsV
 
     setBusy(true);
     setKeepSignedIn(true);
-    saveSignupChoices({ marketing, aiPersonalization: ai, policyVersion: privacyVersion });
+    saveSignupChoices({ marketing, aiPersonalization: ai });
     try {
+      const termsVersion = termsText.data?.policy_version ?? (await policyVersion(flow.api, 'terms'));
+      const privacyVersion = privacyText.data?.policy_version ?? (await policyVersion(flow.api, 'privacy'));
       const n = await flow.api.api('auth.signup', {
         body: {
           interaction_id: flow.interactionId,
@@ -415,6 +437,13 @@ function SignupStep({ flow, termsVersion, privacyVersion }: { flow: Flow; termsV
       clearSignupDraft();
       await flow.next(n, { email: email.trim(), ...(e164 ? { phone: e164 } : {}), from: 'signup' });
     } catch (err) {
+      // A text changed while the form was open: read both again and ask for both boxes again (never sent for them).
+      if (policyOutdated(flow.api, err)) {
+        setTerms(false);
+        setPrivacy(false);
+        void queryClient.invalidateQueries({ queryKey: ['policy.current'] });
+        return setError('auth.errors.policyOutdated');
+      }
       const outcome = flow.fail(err);
       if (outcome.kind === 'fields') setErrors(outcome.fields);
       if (outcome.kind === 'fields' || outcome.kind === 'message') setError(outcome.message);
@@ -447,17 +476,19 @@ function SignupStep({ flow, termsVersion, privacyVersion }: { flow: Flow; termsV
         error={err('/email')}
         required
       />
-      <TextField
-        label={t('auth.signup.phone')}
-        type="tel"
-        value={phone}
-        onChange={(e) => setPhone(e.target.value)}
-        autoComplete="tel"
-        inputMode="tel"
-        dir="ltr"
-        hint={t('auth.signup.phoneHint')}
-        error={err('/phone')}
-      />
+      {flow.phoneSignin ? (
+        <TextField
+          label={t('auth.signup.phone')}
+          type="tel"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          autoComplete="tel"
+          inputMode="tel"
+          dir="ltr"
+          hint={t('auth.signup.phoneHint')}
+          error={err('/phone')}
+        />
+      ) : null}
       <PasswordField
         label={t('auth.signup.password')}
         value={password}
@@ -465,7 +496,7 @@ function SignupStep({ flow, termsVersion, privacyVersion }: { flow: Flow; termsV
         autoComplete="new-password"
         hint={t('auth.signup.passwordHint')}
         error={err('/password')}
-        strength={{ contacts: [email, phone] }}
+        strength={{ contacts: flow.phoneSignin ? [email, phone] : [email] }}
       />
       <fieldset className="pwa-fieldset">
         <legend className="pwa-text-caption">{t('auth.signup.required')}</legend>
@@ -522,7 +553,7 @@ function SignupStep({ flow, termsVersion, privacyVersion }: { flow: Flow; termsV
         title={legal === 'privacy' ? t('auth.signup.privacyTitle') : t('auth.signup.termsTitle')}
         scrollableBody
       >
-        {legal ? <LegalDialogBody kind={legal} version={legal === 'privacy' ? privacyVersion : termsVersion} /> : null}
+        {legal ? <PolicyTextBody policyKey={legal} /> : null}
       </Dialog>
     </form>
   );
@@ -586,7 +617,11 @@ function CodeStep({ flow, step }: { flow: Flow; step: Extract<Step, { name: 'cod
   const other: CodeTarget | null =
     target.channel === 'sms' && target.email && step.resends >= 3
       ? { ...target, channel: 'email', destination: target.email }
-      : target.channel === 'email' && target.purpose === 'verify' && target.phone && smsAllowed(target.phone, flow.countryCodes)
+      : target.channel === 'email' &&
+          target.purpose === 'verify' &&
+          flow.phoneSignin &&
+          target.phone &&
+          smsAllowed(target.phone, flow.countryCodes)
         ? { ...target, channel: 'sms', destination: target.phone }
         : null;
 

@@ -54,7 +54,8 @@ describe('Path 2 (S7 acceptance)', () => {
       can_add_evidence: true,
     });
     const id = created.body.id as string;
-    expect((await outbox(app, id)).map((e) => e.type)).toEqual(['review.created', 'review.approval.requested']);
+    // One transaction: same occurred_at, and event ids in the same millisecond sort at random (uuid_v7), so compare as a set.
+    expect((await outbox(app, id)).map((e) => e.type).sort()).toEqual(['review.approval.requested', 'review.created']);
     // Only one review without a visit per subject.
     expect((await cu.c.post('/v1/reviews/eligibility', { subject_organization_id: p.id })).body).toMatchObject({
       allowed: false,
