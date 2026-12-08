@@ -127,7 +127,7 @@ Main settings of `pwa-deploy.conf.example`:
 | `PWA_PORT`                                      | `3000`                            | local port of `next start` (the backend's nginx template proxies `pwa.<DOMAIN>` to 3000) |
 | `BACKEND_API_URL` / `BACKEND_AUTH_URL`          | `http://127.0.0.1:8080` / `:8082` | where the BFF reaches the backend                                                        |
 | `REQUIRE_BACKEND`                               | `1`                               | an update stops when the backend is down or serves an older contract                     |
-| `RUN_TYPECHECK` / `RUN_UNIT_TESTS` / `RUN_LINT` | `1` / `1` / `0`                   | checks before `next build`                                                               |
+| `RUN_TYPECHECK` / `RUN_UNIT_TESTS` / `RUN_LINT` | `1` / `0` / `0`                   | checks before `next build`; unit tests run on the PC (`pnpm check`) because their drift checks need `backend/` and `Docs/`                                                               |
 | `BUILD_MEMORY_MB`                               | `3072`                            | Node heap for the build                                                                  |
 | `AUTO_ROLLBACK`                                 | `1`                               | a failed release is replaced by the previous one                                         |
 | `RUN_CERTBOT`                                   | `0`                               | `1` = `pwa-setup.sh` requests the certificate itself                                     |
@@ -149,6 +149,7 @@ Main settings of `pwa-deploy.conf.example`:
 | `CARPAL_PWA_SUPPORT_EMAIL`                          | `support@<DOMAIN>` — change to a real mailbox                             |
 | `CARPAL_PWA_PORTAL_URL` / `…_SIGNUP_URL`            | `https://web.<DOMAIN>` and `…/signup` (the portal is not built yet)       |
 | `CARPAL_PWA_MAP_STYLE_URL`                          | empty (region config), or a vector style on your own host                 |
+| `CARPAL_PWA_WORKSHOP_SIGNUP`                        | `0` for Test Edition 1 (T1.08: no new businesses before TE2); `1` = open  |
 | `CARPAL_PWA_VAPID_PUBLIC_KEY`                       | empty (OQ-26)                                                             |
 | `CARPAL_PWA_MAINTENANCE`                            | empty; `on` or an ISO time shows the 503 maintenance page                 |
 | `CARPAL_PWA_DEMO`                                   | `0`                                                                       |

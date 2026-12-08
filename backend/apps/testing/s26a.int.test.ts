@@ -226,6 +226,51 @@ describe('T1: initial staff password changed at the first console sign-in (DQ-25
     );
     expect(audit).toHaveLength(1);
   });
+
+  it('T2.2 F8: bootstrap takes over the installed admin account (no credential); reissue names the missing password', async () => {
+    // As 43.db_setup.sql leaves CARPAL_ADMIN_EMAIL: pending_verification, platform_admin, no authentication method.
+    const address = email('installed');
+    const userId = await h.sys(async (db) => {
+      const u = await db
+        .insertInto('identity.user_accounts')
+        .values({
+          full_name: 'CarPal Platform Admin',
+          email: address,
+          locale: 'en',
+          status: 'pending_verification',
+          terms_version: 'bootstrap',
+          privacy_policy_version: 'bootstrap',
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      await db
+        .insertInto('identity.role_memberships')
+        .values({ user_id: u.id, role: 'platform_admin', status: 'active', joined_at: new Date() })
+        .execute();
+      return u.id;
+    });
+    await expect(reissueInitialPassword(deps, address)).rejects.toThrow(/has no password yet/);
+
+    const spec = parseSpec([{ email: address, name: 'Owner', roles: ['ADM', 'MOD'] }], 'dev');
+    const [r] = await bootstrapStaff(deps, spec);
+    expect([r!.status, r!.passwordSource, r!.password, r!.roles.sort()]).toEqual(['adopted', 'initial', undefined, ['ADM', 'MOD']]);
+    const m = await method(address);
+    expect(m.password_change_required).toBe(true);
+    const [u] = await h.q<{ status: string; verified: boolean }>(
+      sql`SELECT status, email_verified_at IS NOT NULL AS verified FROM identity.user_accounts WHERE id = ${userId}::uuid`,
+    );
+    expect(u).toEqual({ status: 'active', verified: true });
+    const s = await adminSignin(h.auth);
+    expect((await s.post('/v1/auth/signin', { email: address, password: INITIAL })).body).toEqual({ next: 'change_password' });
+
+    // A second run leaves it alone.
+    const [again] = await bootstrapStaff(deps, spec);
+    expect(again!.status).toBe('exists');
+    const audit = await h.q<{ action: string }>(
+      sql`SELECT action FROM analytics.audit_logs WHERE entity_id = ${userId}::uuid AND action = 'staff.bootstrap_adopted'`,
+    );
+    expect(audit).toHaveLength(1);
+  });
 });
 
 describe('T3: retry classes and the SMS status sweep', () => {

@@ -22,6 +22,8 @@ const recordBody = (h: Harness, o: Json = {}) => ({
   visibility: 'private',
   ...o,
 });
+// A calendar date n days from today: fixed dates expire as the calendar moves (snoozed_until must not be in the past).
+const daysFromNow = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 const reminderBody = { reminder_type: 'oil', title: 'Oil change', priority: 'low', due_by_mileage_km: 90_000 };
 
 const transfers = (scope: Route['scope'], as: Actor) =>
@@ -171,7 +173,7 @@ export const resolvers: Resolvers = {
         media_asset_id: pdf.id,
         visibility: 'private',
         issued_at: '2026-01-01',
-        expires_at: '2026-12-31',
+        expires_at: daysFromNow(365),
       },
       bodyRefs: true,
     };
@@ -349,7 +351,7 @@ export const resolvers: Resolvers = {
       as: o.as,
       params: { vehicle_id: o.vehicleId, reminder_id: r.id as string },
       version: r.version as number,
-      body: { snoozed_until: '2026-12-01' },
+      body: { snoozed_until: daysFromNow(30) },
     };
   },
   'reminders.delete': async (h, route) => {

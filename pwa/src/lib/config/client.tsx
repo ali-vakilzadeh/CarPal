@@ -33,6 +33,8 @@ export interface PwaConfig {
   regionTimeZone: string;
   /** CARPAL_STRICT_AUTH (PB-12): the backend asks PoW on every ATT call, so the browser solves it up front. */
   strictAuth?: boolean;
+  /** CARPAL_PWA_WORKSHOP_SIGNUP (T1.08): false hides every way into /provider/start. Absent counts as open. */
+  workshopSignup?: boolean;
 }
 
 const DEFAULT_PWA: PwaConfig = {
@@ -73,4 +75,9 @@ export function useTaxonomyVersion(): string {
 
 export function usePwaConfig(): PwaConfig {
   return useConfig().pwa ?? DEFAULT_PWA;
+}
+
+/** Whether new businesses may start in CarPal Workshop (/provider/start), T1.08. */
+export function useWorkshopSignup(): boolean {
+  return usePwaConfig().workshopSignup !== false;
 }

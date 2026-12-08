@@ -17,6 +17,7 @@ import { runLogoutSteps, useLogout, type SessionView } from '@/lib/api/session';
 import { goTo } from '@/lib/browser-nav';
 import { useLocale, useT } from '@/lib/i18n/client';
 import type { MessageKey } from '@/lib/i18n/keys';
+import { useWorkshopSignup } from '@/lib/config/client';
 import { LanguageSwitch, ThemePicker } from './preferences';
 import { useToast } from './toast';
 import { useLoginHref } from './use-login-href';
@@ -33,6 +34,7 @@ const MENU: { key: MessageKey; path: string; icon: IconName }[] = [
 
 export function AccountMenu({ user }: { user: NonNullable<SessionView['user']> }) {
   const t = useT();
+  const workshopSignup = useWorkshopSignup();
   const locale = useLocale();
   const toast = useToast();
   const logout = useLogout();
@@ -120,12 +122,14 @@ export function AccountMenu({ user }: { user: NonNullable<SessionView['user']> }
                 </Link>
               </li>
             ))}
-            <li>
-              <Link href={workshopPath(locale, 'start')} className="pwa-menu-item" onClick={() => setOpen(false)}>
-                <Icon name="plus" size={20} />
-                <span>{t('shell.menu.createBusiness')}</span>
-              </Link>
-            </li>
+            {workshopSignup ? (
+              <li>
+                <Link href={workshopPath(locale, 'start')} className="pwa-menu-item" onClick={() => setOpen(false)}>
+                  <Icon name="plus" size={20} />
+                  <span>{t('shell.menu.createBusiness')}</span>
+                </Link>
+              </li>
+            ) : null}
             <li>
               <a
                 href={switchHref}

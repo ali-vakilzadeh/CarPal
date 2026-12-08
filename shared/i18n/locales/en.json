@@ -1968,6 +1968,16 @@
       "saveAnyway": "Save anyway",
       "saved": "Mileage updated"
     },
+    "odometer": {
+      "title": "Time for this month's odometer reading",
+      "text": "Enter the number on your dashboard to keep your service history and reminders accurate. It is up to you: you can skip this month.",
+      "enter": "Enter reading",
+      "skip": "Skip this month",
+      "skipped": "Skipped until next month",
+      "date": "Date of the reading",
+      "dateHint": "Today, or the day you read it if it was earlier.",
+      "dateInvalid": "Pick today or an earlier day."
+    },
     "safety": {
       "title": "Safety issue open",
       "text": "You reported “{{title}}”. Stop driving and get urgent help.",

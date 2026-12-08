@@ -19,6 +19,20 @@ const TYPES = {
   }) as typeof pg.types.getTypeParser,
 };
 
+/**
+ * An idle connection ended by the server (a PostgreSQL restart, pg_terminate_backend, a network cut): pg drops it from
+ * the pool and the next query opens a new one. Without a listener the pool's 'error' event would end the process
+ * (T1.12: a PostgreSQL restart on staging took the backend down with it).
+ */
+export function idleConnectionLost(role: string): (err: Error) => void {
+  return (err) => {
+    process.stderr.write(
+      `${JSON.stringify({ level: 'warn', time: new Date().toISOString(), msg: 'database idle connection lost', db_role: role, error: err.message })}
+`,
+    );
+  };
+}
+
 export interface PoolOptions {
   max?: number;
   /** Shows in pg_stat_activity (e.g. carpal-api). */
@@ -44,6 +58,7 @@ export class Database {
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 5_000,
     });
+    this.pool.on('error', idleConnectionLost(role));
     this.#kysely = new Kysely<DB>({ dialect: new PostgresDialect({ pool: this.pool }) });
   }
 
@@ -91,6 +106,7 @@ export class AnalyticsDatabase {
         idleTimeoutMillis: 30_000,
         connectionTimeoutMillis: 5_000,
       });
+      this.#pool.on('error', idleConnectionLost(this.#role));
       this.#kysely = new Kysely<AnalyticsDB>({ dialect: new PostgresDialect({ pool: this.#pool }) });
     }
     return this.#kysely;

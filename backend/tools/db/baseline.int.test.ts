@@ -100,8 +100,9 @@ describe('installation', () => {
       'ai_mcp.mcp_clients': 8,
       // Integration tests add fixture accounts (@test.carpal.app, libs/testing) to the shared database;
       // DSR deletion tests anonymize some of them (deleted-<id>@deleted.carpal.invalid); pnpm dev:staff prune marks the
-      // console's test staff accounts deleted (backend S25b, R-15). A seeded account is never deleted.
-      "identity.user_accounts WHERE email NOT LIKE '%@test.carpal.app' AND email NOT LIKE '%@deleted.carpal.invalid' AND status <> 'deleted'": 2,
+      // console's test staff accounts deleted (backend S25b, R-15). A seeded account is never deleted. The load tools
+      // (tools/load, T1.08 and T1.11) add accounts on the reserved .test domains load.carpal.test and demo.carpal.test.
+      "identity.user_accounts WHERE email NOT LIKE '%@test.carpal.app' AND email NOT LIKE '%@deleted.carpal.invalid' AND email NOT LIKE '%@load.carpal.test' AND email NOT LIKE '%@demo.carpal.test' AND status <> 'deleted'": 2,
     };
     for (const [table, n] of Object.entries(expected)) {
       expect(await count(su, `SELECT count(*) AS n FROM ${table}`), table).toBe(n);

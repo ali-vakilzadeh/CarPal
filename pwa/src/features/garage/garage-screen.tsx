@@ -28,6 +28,7 @@ import { useSubscription, useVehicle, useVehicles } from './hooks';
 import { IssuesTab } from './issues-tab';
 import { garagePath, groupVehicles, planLine, recordPath, TABS, vehicleChips, type GarageTab, type VehicleChip } from './model';
 import { useVehicleTitle, useModelName } from './names';
+import { OdometerPrompt } from './odometer-prompt';
 import { OverviewTab } from './overview-tab';
 import { PlanLimitDialog } from './plan-limit';
 import { RemindersTab } from './reminders-tab';
@@ -261,6 +262,7 @@ function VehicleDetail({ vehicleId, tab }: { vehicleId: string; tab: GarageTab }
     <div className="pwa-vehicle-detail">
       <VehicleHeader vehicle={v} readOnly={readOnly} />
       {readOnly ? <Banner tone="plain" icon="lock" text={t('garage.readOnly')} /> : <QuickActions vehicle={v} />}
+      {readOnly ? null : <OdometerPrompt vehicle={v} />}
       <nav className="pwa-garage-tabs" aria-label={t('garage.tabs.label')}>
         {TABS.map((id) => (
           <Link

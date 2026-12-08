@@ -21,6 +21,9 @@ export interface OutboxRelayOptions {
   log?: { info(o: object, m: string): void; warn(o: object, m: string): void; error(o: object, m: string): void };
 }
 
+/** Wait before LISTEN is tried again after the listening connection was lost. */
+const RELISTEN_MS = 5_000;
+
 export class OutboxRelay {
   #timer: NodeJS.Timeout | null = null;
   #listener: pg.PoolClient | null = null;
@@ -32,17 +35,39 @@ export class OutboxRelay {
 
   async start(): Promise<void> {
     this.#stopped = false;
-    try {
-      this.#listener = await this.o.database.pool.connect();
-      this.#listener.on('notification', () => this.kick());
-      this.#listener.on('error', (err) => this.o.log?.warn({ err }, 'outbox listener error; polling continues'));
-      await this.#listener.query('LISTEN carpal_outbox');
-    } catch (err) {
-      this.o.log?.warn({ err }, 'outbox LISTEN unavailable; polling only');
-    }
+    await this.#listen();
     this.#timer = setInterval(() => this.kick(), this.o.pollMs);
     this.#timer.unref();
     this.kick();
+  }
+
+  /**
+   * LISTEN on a pooled connection. When the server ends it (a PostgreSQL restart, T2.2 F10) the broken client goes
+   * back to the pool to be discarded and LISTEN is tried again after a few seconds; polling covers the gap.
+   */
+  async #listen(): Promise<void> {
+    let client: pg.PoolClient | null = null;
+    try {
+      client = await this.o.database.pool.connect();
+      const c = client;
+      c.on('notification', () => this.kick());
+      c.on('error', (err) => {
+        this.o.log?.warn({ err }, 'outbox listener error; polling continues, LISTEN again in 5 s');
+        if (this.#listener !== c) return;
+        this.#listener = null;
+        c.release(err);
+        if (!this.#stopped) setTimeout(() => void this.#listen(), RELISTEN_MS).unref();
+      });
+      await c.query('LISTEN carpal_outbox');
+      if (this.#stopped) {
+        c.release();
+        return;
+      }
+      this.#listener = c;
+    } catch (err) {
+      if (client && this.#listener !== client) client.release(err instanceof Error ? err : true);
+      this.o.log?.warn({ err }, 'outbox LISTEN unavailable; polling only');
+    }
   }
 
   /** Requests a drain; concurrent requests coalesce into one more pass. */

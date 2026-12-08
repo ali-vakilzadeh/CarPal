@@ -15,6 +15,7 @@ import { buttonClass } from '@/components/ds/button';
 import { Icon } from '@/components/ds/icon';
 import { SkeletonList } from '@/components/shell/skeleton';
 import { loginUrl, useSession } from '@/lib/api/session';
+import { useWorkshopSignup } from '@/lib/config/client';
 import { useLocale, useT } from '@/lib/i18n/client';
 import type { MessageKey } from '@/lib/i18n/keys';
 import { workshopPath } from './model';
@@ -22,6 +23,7 @@ import { OpenInWebUi } from './shell';
 
 export function WorkshopEntry() {
   const t = useT();
+  const workshopSignup = useWorkshopSignup();
   const locale = useLocale();
   const router = useRouter();
   const session = useSession();
@@ -44,12 +46,14 @@ export function WorkshopEntry() {
       <a href={loginUrl({ returnTo: today, locale })} className={buttonClass({ variant: 'primary', block: true })}>
         <span className="cp-btn-label">{t('provider.entry.signIn')}</span>
       </a>
-      <p className="pwa-text-caption m-0">
-        {t('provider.entry.newBusiness')}{' '}
-        <a href={loginUrl({ returnTo: workshopPath(locale, 'start'), locale, screen: 'signup' })} className="pwa-link">
-          {t('shell.header.signUp')}
-        </a>
-      </p>
+      {workshopSignup ? (
+        <p className="pwa-text-caption m-0">
+          {t('provider.entry.newBusiness')}{' '}
+          <a href={loginUrl({ returnTo: workshopPath(locale, 'start'), locale, screen: 'signup' })} className="pwa-link">
+            {t('shell.header.signUp')}
+          </a>
+        </p>
+      ) : null}
       <Link href={`/${locale}`} className="pwa-link">
         {t('provider.entry.personal')}
       </Link>

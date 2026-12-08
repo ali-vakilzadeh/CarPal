@@ -5,13 +5,14 @@
 // the way Redis and NATS would in full mode.
 import { dataDir, loadConfig } from '#libs/config/index.js';
 import { createInfra, LocalObjectStorage } from '#libs/infra/index.js';
-import { createLogger } from '#libs/observability/index.js';
+import { createLogger, startRuntimeSampler } from '#libs/observability/index.js';
 import { adminApiAppModule, apiAppModule, authAppModule, workerAppModule } from '../shared/app-modules.js';
 import { logDeviations, onShutdown, startHttpApp, startupChecks, startWorkerApp } from '../shared/bootstrap.js';
 
 const config = loadConfig();
 const logger = createLogger({ level: config.logLevel, base: { service: 'carpal-backend', env: config.env } });
 logDeviations(config, logger);
+const stopSampler = startRuntimeSampler(logger, config.runtimeMetricsIntervalS);
 
 const ownData = config.infra === 'lite' ? dataDir : null;
 const infra = createInfra(config, { dataDir: ownData, logger });
@@ -38,6 +39,7 @@ logger.info(
 );
 
 onShutdown(async () => {
+  stopSampler();
   await admin.close();
   await api.close();
   await auth.close();

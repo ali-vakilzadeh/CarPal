@@ -22,7 +22,7 @@ import {
 
 function print(results: readonly StaffResult[]): void {
   for (const r of results)
-    console.log(`${r.status === 'created' ? 'created' : 'exists '}  ${r.email}  ${r.roles.join(',') || '(no platform role)'}`);
+    console.log(`${r.status.padEnd(7)}  ${r.email}  ${r.roles.join(',') || '(no platform role)'}`);
   const initial = results.filter((r) => r.passwordSource === 'initial');
   if (initial.length)
     console.log(

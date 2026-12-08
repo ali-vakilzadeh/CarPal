@@ -207,10 +207,11 @@ export function parseStaffArgs(argv: readonly string[]): StaffCommand {
 export interface StaffResult {
   email: string;
   roles: RoleCode[];
-  status: 'created' | 'exists';
-  /** Created accounts only: the password to hand over (dev: the known development password; never the initial one). */
+  /** adopted (T2.2 F8): an existing account without any password (the database install's CARPAL_ADMIN_EMAIL account) got one. */
+  status: 'created' | 'exists' | 'adopted';
+  /** Created or adopted accounts only: the password to hand over (dev: the known development password; never the initial one). */
   password?: string;
-  /** Created accounts only: where the password came from (S26a). initial and generated must be changed at first sign-in. */
+  /** Created or adopted accounts only: where the password came from (S26a). initial and generated must be changed at first sign-in. */
   passwordSource?: PasswordSource;
 }
 
@@ -241,7 +242,8 @@ export function checkInitialPassword(p: string | null | undefined): string | nul
 }
 
 /**
- * Creates every spec'd account that does not exist yet; existing accounts are left exactly as they are. `devAccounts`:
+ * Creates every spec'd account that does not exist yet. Existing accounts are left exactly as they are, except the
+ * installed CARPAL_ADMIN_EMAIL state (pending_verification, no sign-in method at all), which is adopted (T2.2 F8). `devAccounts`:
  * the built-in development list (dev only), which keeps DEV_STAFF_PASSWORD without a forced change.
  */
 export async function bootstrapStaff(deps: StaffDeps, specs: readonly Spec[], o: { devAccounts?: boolean } = {}): Promise<StaffResult[]> {
@@ -268,13 +270,48 @@ async function createOne(deps: StaffDeps, spec: Spec, devAccounts: boolean): Pro
   return deps.tx.run({ actorType: 'system' }, async (scope) => {
     const existing = await scope.db
       .selectFrom('identity.user_accounts')
-      .select('id')
+      .select(['id', 'status'])
       .where('email', '=', spec.email)
       .where('deleted_at', 'is', null)
       .where('status', '<>', 'deleted')
       .forUpdate()
       .executeTakeFirst();
-    if (existing) return { email: spec.email, roles: await rolesOf(scope, existing.id), status: 'exists' as const };
+    if (existing) {
+      // T2.2 F8: the database install creates the CARPAL_ADMIN_EMAIL account (pending_verification, platform_admin) with
+      // no credential at all. Bootstrap takes such an account over: it gets the password (forced change) and the spec's
+      // missing roles. Only that state is taken over (pending_verification and no sign-in method of any kind): any other
+      // existing account, e.g. one with only a passkey or a phone, is left exactly as it is.
+      const anyMethod = await scope.db
+        .selectFrom('identity.authentication_methods')
+        .select('id')
+        .where('user_id', '=', existing.id)
+        .executeTakeFirst();
+      if (anyMethod || existing.status !== 'pending_verification')
+        return { email: spec.email, roles: await rolesOf(scope, existing.id), status: 'exists' as const };
+      await scope.db
+        .updateTable('identity.user_accounts')
+        .set({ status: 'active', email_verified_at: new Date() })
+        .where('id', '=', existing.id)
+        .execute();
+      await insertPasswordMethod(scope, existing.id, spec.email, hash, forced, now);
+      const had = await rolesOf(scope, existing.id);
+      const added = spec.roles.filter((r) => !had.includes(r));
+      for (const code of added) await insertRole(scope, existing.id, code);
+      await writeAudit(scope, {
+        action: 'staff.bootstrap_adopted',
+        entityType: 'user_account',
+        entityId: existing.id,
+        reason: `staff bootstrap took over an account without a password (T2.2 F8); password ${source}${forced ? ', change required at first sign-in' : ''}`,
+        next: [...had, ...added].join(','),
+      });
+      return {
+        email: spec.email,
+        roles: [...had, ...added],
+        status: 'adopted' as const,
+        passwordSource: source,
+        ...(source === 'initial' ? {} : { password }),
+      };
+    }
     const id = uuidv7();
     await scope.db
       .insertInto('identity.user_accounts')
@@ -290,24 +327,8 @@ async function createOne(deps: StaffDeps, spec: Spec, devAccounts: boolean): Pro
         privacy_policy_version: BOOTSTRAP_POLICY_VERSION,
       })
       .execute();
-    await scope.db
-      .insertInto('identity.authentication_methods')
-      .values({
-        user_id: id,
-        method_type: 'email_password',
-        identifier: spec.email,
-        credential_reference: hash,
-        status: 'active',
-        // S26a (DQ-25): changed at the first console sign-in, within 7 days.
-        password_change_required: forced,
-        initial_password_expires_at: forced ? new Date(now.getTime() + INITIAL_PASSWORD_DAYS * 86_400_000) : null,
-      })
-      .execute();
-    for (const code of spec.roles)
-      await scope.db
-        .insertInto('identity.role_memberships')
-        .values({ user_id: id, role: ROLE_CODES[code], status: 'active', joined_at: new Date() })
-        .execute();
+    await insertPasswordMethod(scope, id, spec.email, hash, forced, now);
+    for (const code of spec.roles) await insertRole(scope, id, code);
     await writeAudit(scope, {
       action: 'staff.bootstrap_created',
       entityType: 'user_account',
@@ -324,6 +345,36 @@ async function createOne(deps: StaffDeps, spec: Spec, devAccounts: boolean): Pro
       ...(source === 'initial' ? {} : { password }),
     };
   });
+}
+
+async function insertPasswordMethod(
+  scope: TxScope,
+  userId: string,
+  email: string,
+  hash: string,
+  forced: boolean,
+  now: Date,
+): Promise<void> {
+  await scope.db
+    .insertInto('identity.authentication_methods')
+    .values({
+      user_id: userId,
+      method_type: 'email_password',
+      identifier: email,
+      credential_reference: hash,
+      status: 'active',
+      // S26a (DQ-25): changed at the first console sign-in, within 7 days.
+      password_change_required: forced,
+      initial_password_expires_at: forced ? new Date(now.getTime() + INITIAL_PASSWORD_DAYS * 86_400_000) : null,
+    })
+    .execute();
+}
+
+async function insertRole(scope: TxScope, userId: string, code: RoleCode): Promise<void> {
+  await scope.db
+    .insertInto('identity.role_memberships')
+    .values({ user_id: userId, role: ROLE_CODES[code], status: 'active', joined_at: new Date() })
+    .execute();
 }
 
 export interface ReissueResult {
@@ -367,7 +418,8 @@ export async function reissueInitialPassword(deps: StaffDeps, email: string): Pr
       .where('deleted_at', 'is', null)
       .forUpdate()
       .executeTakeFirst();
-    if (!method?.password_change_required)
+    if (!method) throw new Error(`${email} has no password yet; run pnpm staff:bootstrap --file with this account in the spec`);
+    if (!method.password_change_required)
       throw new Error(`${email} already chose its own password; use the console account recovery or pnpm staff:break-glass`);
     await scope.db
       .updateTable('identity.authentication_methods')

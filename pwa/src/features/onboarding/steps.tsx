@@ -50,7 +50,13 @@ const ROLES: { key: Role; icon: IconName; title: MessageKey; text: MessageKey }[
   { key: 'vendor', icon: 'store', title: 'onboarding.role.vendor', text: 'onboarding.role.vendorText' },
 ];
 
-export function RoleStep({ saving, onNext, portalUrl, onWorkshop }: StepProps & { portalUrl: string; onWorkshop: () => void }) {
+/** onWorkshop absent (CARPAL_PWA_WORKSHOP_SIGNUP=0, T1.08): a service provider gets the business portal banner instead. */
+export function RoleStep({
+  saving,
+  onNext,
+  portalUrl,
+  onWorkshop,
+}: StepProps & { portalUrl: string; onWorkshop?: (() => void) | undefined }) {
   const t = useT();
   const [role, setRole] = useState<Role>('individual');
   const business = role !== 'individual';
@@ -73,7 +79,7 @@ export function RoleStep({ saving, onNext, portalUrl, onWorkshop }: StepProps & 
           ))}
         </div>
       </fieldset>
-      {role === 'provider' ? (
+      {role === 'provider' && onWorkshop ? (
         <Banner tone="info" icon="wrench" title={t('onboarding.role.workshopTitle')} text={t('onboarding.role.workshopText')}>
           <div className="pwa-banner-actions">
             <Button size="sm" icon="wrench" disabled={saving} onClick={onWorkshop}>

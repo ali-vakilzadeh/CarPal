@@ -29,6 +29,9 @@ export function notificationDestination(n: Pick<Notification, 'template_key' | '
   // backend S24: a support answer or a solved request → that request's thread in Settings › Help (PB-04).
   if (n.template_key === 'support.reply_received' || n.template_key === 'support.ticket_solved')
     return href(ref?.type === 'support_ticket' ? `/settings/help?ticket=${enc(ref.id)}` : '/settings/help');
+  // PB-09: the monthly odometer prompt opens the reading sheet on the vehicle's page.
+  if (n.template_key === 'vehicle.odometer_prompt' && ref?.type === 'vehicle')
+    return href(`/garage/${enc(ref.id)}/overview?modal=odometer`);
   if (!ref) return null;
   switch (ref.type) {
     case 'appointment':

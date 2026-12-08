@@ -16,7 +16,7 @@ import { LanguageSwitch, ThemePicker } from '@/components/shell/preferences';
 import { SkeletonList } from '@/components/shell/skeleton';
 import { useToast } from '@/components/shell/toast';
 import { useLogout, useSession } from '@/lib/api/session';
-import { usePwaConfig } from '@/lib/config/client';
+import { usePwaConfig, useWorkshopSignup } from '@/lib/config/client';
 import { useLocale, useT } from '@/lib/i18n/client';
 import type { MessageKey } from '@/lib/i18n/keys';
 import { useWorkshop } from './context';
@@ -68,6 +68,7 @@ const roleKey = (b: Business) => `provider.business.role.${b.role}` as MessageKe
 /** Business name in the top bar; the panel switches business or goes to the personal app (RF-06). */
 function BusinessSwitch() {
   const t = useT();
+  const workshopSignup = useWorkshopSignup();
   const locale = useLocale();
   const { businesses, active, select } = useWorkshop();
   const [open, setOpen] = useState(false);
@@ -131,12 +132,14 @@ function BusinessSwitch() {
               </span>
             </Link>
           </li>
-          <li>
-            <Link href={workshopPath(locale, 'start')} className="pwa-menu-item" onClick={() => setOpen(false)}>
-              <Icon name="plus" size={20} />
-              <span>{t('provider.business.add')}</span>
-            </Link>
-          </li>
+          {workshopSignup ? (
+            <li>
+              <Link href={workshopPath(locale, 'start')} className="pwa-menu-item" onClick={() => setOpen(false)}>
+                <Icon name="plus" size={20} />
+                <span>{t('provider.business.add')}</span>
+              </Link>
+            </li>
+          ) : null}
         </ul>
       </div>
     </div>
@@ -273,6 +276,7 @@ export function WorkshopFrame({ children }: { children: ReactNode }) {
  */
 export function WorkshopGate({ children }: { children: ReactNode }) {
   const t = useT();
+  const workshopSignup = useWorkshopSignup();
   const locale = useLocale();
   const { businesses, active, error, retry } = useWorkshop();
   if (active) return <>{children}</>;
@@ -297,9 +301,11 @@ export function WorkshopGate({ children }: { children: ReactNode }) {
         text={t('provider.gate.noBusinessText')}
         action={
           <div className="pwa-inline-buttons">
-            <Link href={workshopPath(locale, 'start')} className={buttonClass({ variant: 'primary' })}>
-              <span className="cp-btn-label">{t('provider.gate.start')}</span>
-            </Link>
+            {workshopSignup ? (
+              <Link href={workshopPath(locale, 'start')} className={buttonClass({ variant: 'primary' })}>
+                <span className="cp-btn-label">{t('provider.gate.start')}</span>
+              </Link>
+            ) : null}
             <Link href={`/${locale}/home`} className={buttonClass({ variant: 'ghost' })}>
               <span className="cp-btn-label">{t('provider.business.personal')}</span>
             </Link>

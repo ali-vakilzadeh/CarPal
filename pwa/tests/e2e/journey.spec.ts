@@ -106,8 +106,10 @@ test('Sara, Chapters 1-11 in FA', async ({ page, request }) => {
       .first()
       .click();
     const legal = page.getByRole('dialog', { name: fa('auth.signup.termsTitle') });
-    await expect(legal.getByText('1. About this agreement')).toBeVisible({ timeout: 20_000 });
-    await expect(legal.getByText(fa('auth.signup.legalVersion', { version: '1.0' }))).toBeVisible();
+    // PB-01: the dialog shows the text in force from the backend (policy.current), not the bundled Docs text; its
+    // wording is the owner's to publish, so only the version and a body are checked here.
+    await expect(legal.getByText(fa('auth.signup.legalVersion', { version: '1.0' }))).toBeVisible({ timeout: 20_000 });
+    await expect(legal.locator('p').nth(1)).not.toBeEmpty();
     await expectNoAxeViolations(page);
     await page.keyboard.press('Escape');
     await page.getByLabel(fa('auth.signup.fullName')).fill('سارا محمدی');

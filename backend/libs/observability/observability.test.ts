@@ -1,6 +1,6 @@
 import { Writable } from 'node:stream';
-import { describe, expect, it } from 'vitest';
-import { createLogger, escapeLogValue, ipPrefix, resolveRequestId } from './index.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createLogger, escapeLogValue, ipPrefix, resolveRequestId, startRuntimeSampler } from './index.js';
 
 function capture() {
   const lines: Record<string, unknown>[] = [];
@@ -49,5 +49,35 @@ describe('ipPrefix', () => {
     expect(ipPrefix('::ffff:203.0.113.77')).toBe('203.0.113.0/24');
     expect(ipPrefix('2001:db8:abcd:12ff::1')).toBe('2001:0db8:abcd:1200::/56');
     expect(ipPrefix('nonsense')).toBe('unknown');
+  });
+});
+
+describe('runtime sampler (T1.12)', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('logs memory, heap and event-loop figures every interval, and nothing when off or stopped', () => {
+    vi.useFakeTimers();
+    const { lines, logger } = capture();
+    startRuntimeSampler(logger, 0)();
+    const stop = startRuntimeSampler(logger, 15);
+    vi.advanceTimersByTime(14_999);
+    expect(lines).toHaveLength(0);
+    vi.advanceTimersByTime(1);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ msg: 'runtime' });
+    for (const k of [
+      'rss_mb',
+      'heap_used_mb',
+      'heap_total_mb',
+      'external_mb',
+      'elu_pct',
+      'loop_lag_p50_ms',
+      'loop_lag_p99_ms',
+      'loop_lag_max_ms',
+    ])
+      expect(typeof lines[0]![k]).toBe('number');
+    stop();
+    vi.advanceTimersByTime(60_000);
+    expect(lines).toHaveLength(1);
   });
 });

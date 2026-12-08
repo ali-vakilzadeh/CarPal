@@ -77,6 +77,8 @@ export function renderApp(
     taxonomyVersion?: string;
     /** config.client auth.phone_signin_available (PB-11); true by default so the phone flows stay testable. */
     phoneSignin?: boolean;
+    /** CARPAL_PWA_WORKSHOP_SIGNUP (T1.08); absent = open, as in development. */
+    workshopSignup?: boolean;
   } = {},
 ) {
   const locale = o.locale ?? 'fa';
@@ -95,6 +97,17 @@ export function renderApp(
         i18nVersion: 'bundled',
         source: 'live',
         phoneSigninAvailable: o.phoneSignin ?? true,
+        ...(o.workshopSignup === undefined
+          ? {}
+          : {
+              pwa: {
+                vapidPublicKey: null,
+                portalUrl: 'https://web.carpals.ir',
+                supportEmail: 'support@carpals.ir',
+                regionTimeZone: 'Asia/Tehran',
+                workshopSignup: o.workshopSignup,
+              },
+            }),
       }}
       timeZone="UTC"
       themeChoice="light"

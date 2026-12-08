@@ -166,6 +166,8 @@ All scripts are in `backend/deploy/`. Run them as root with `bash <script>`. The
 | `staff-break-glass.sh`          | Emergencies           | Resets one staff account's security keys and recovery codes, with a reason ([Admin plane](#admin-plane)).                                                                                                                                                                                                                                                                                                                                                                                      |
 | `mail-test.sh`                  | After mail changes    | Sends one test message with the `backend.env` mail settings from this server ([Email](#email)).                                                                                                                                                                                                                                                                                                                                                                                                |
 | `seed-consent-texts.sh`         | Once per text version | Loads the reviewed consent texts as drafts ([Consent texts](#consent-texts)).                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `observability.sh`              | Once (safe to re-run) | Metrics, slow-query log, log retention and the error-rate alert ([Observability](#observability)). Restarts PostgreSQL and the backend the first time.                                                                                                                                                                                                                                                                                                                                         |
+| `backup.sh`                     | Once (`--install`)    | Nightly backup timer: runs `0-predeploy.sh --no-stop`, then an optional age-encrypted copy off the server ([Backups](#backups-restore-and-rollback)).                                                                                                                                                                                                                                                                                                                                          |
 | `lib.sh`, `deploy.conf.example` | —                     | Shared helpers and default settings.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `templates/`                    | —                     | `backend.env`, `db-admin.env`, the systemd unit and the nginx site, with `@PLACEHOLDERS@`.                                                                                                                                                                                                                                                                                                                                                                                                     |
 
@@ -210,6 +212,8 @@ Copy `/carpal/config/backend.env` and `db-admin.env` to a password manager now. 
 3. Set a **file mask** that excludes local build output and data: `| node_modules/; .data/; .tools/; dist/; .git/; coverage/`. `backend/.data` on a developer machine holds a whole local database and its files. Never upload it.
 4. Upload the **repository root**, the folder that holds `backend/`, `Docs/`, `shared/` and `database/`. Other folders (`frontend/`, `mobile/`, …) may come along; `1-sync.sh` ignores them.
 
+**Without WinSCP** (scp or rsync from a script, as on the 2026-12-07 rehearsal): send the same folders with the same exclusions, for example `tar czf wt.tgz --exclude=node_modules --exclude=.data --exclude=.tools --exclude=dist --exclude=.git --exclude=coverage backend Docs shared database`, then on the server `cd /home/root/staging && rm -rf backend Docs shared database && tar xzf /root/wt.tgz`. Line endings no longer matter for `contract:check` (the generator hashes Docs/40 with LF line endings since T2.2 F1), but the `.sh` files must keep LF.
+
 For later updates, **Commands → Synchronize** (local → remote, with "Delete files", the same file mask, and comparison by time and size) uploads only what changed.
 
 ### 5. Build and start
@@ -236,7 +240,7 @@ certbot adds the TLS server blocks to `/etc/nginx/sites-available/carpal` and in
 ```bash
 curl -s https://api.<domain>/v1/health                               # {"status":"ok"}
 curl -s https://id.<domain>/.well-known/openid-configuration | head -c 300
-curl -sI https://api.<domain>/v1/health | grep -i -E 'strict-transport|carpal-contract'
+curl -s -D - -o /dev/null https://api.<domain>/v1/health | grep -i -E 'strict-transport|carpal-contract'   # GET: HEAD answers 405
 ```
 
 ## Updating
@@ -385,7 +389,7 @@ Until the owner chooses an SMS provider (DQ-28), `CARPAL_SMS_PROVIDER=mock`: the
 Since S26b (owner decision 2026-11-16, DQ-29) the basemap and the address search come from Neshan (www.neshan.org). Two keys, both created in the Neshan panel by the owner:
 
 - **Service key** (backend, never sent to a client): `CARPAL_NESHAN_SERVICE_KEY` and `CARPAL_GEOCODER=neshan` in `/carpal/config/backend.env`. Without `CARPAL_GEOCODER` the backend uses the fixture list only when `CARPAL_ENV=dev` and answers 503 for address search otherwise (staging and prod never serve fixture addresses). `fixture` is refused outside dev. A Neshan outage answers 503 `UNAVAILABLE` (the location editor keeps working by typed address); results are cached for 24 hours. System health in the admin console shows the provider and the requests of today and of 30 days (quota and cost).
-- **Web map key** (browsers): restricted in the Neshan panel to `pwa.carpals.ir`, `admin.carpals.ir`, `web.carpals.ir` and `fleet.carpals.ir`; the PWA reads it from `CARPAL_PWA_NESHAN_MAP_KEY`, the console from `CARPAL_ADMIN_NESHAN_MAP_KEY` (their own env files; not in `config.client`). The clients' CSP lists the origins of `region.map.origins`.
+- **Web map key** (browsers): restricted in the Neshan panel to `pwa.carpals.ir`, `admin.carpals.ir`, `web.carpals.ir` and `fleet.carpals.ir`; the PWA reads it from `CARPAL_PWA_NESHAN_MAP_KEY`, the console from `CARPAL_ADMIN_NESHAN_MAP_KEY` (their own env files; not in `config.client`). The clients' CSP lists the origins of `region.map.origins`. **Not used in TE1:** the PWA and the console show no basemap yet (TE-DQ-04 c, `pwa/src/server/map-config.ts`), so only the service key is set; add the web map key when the basemap ships.
 
 **Unverified:** Neshan's documentation answered 503 on 2026-11-16 and 2026-11-17, so the endpoints in `libs/geo/neshan-geocoder.ts` (and the test fixtures) come from earlier knowledge, not from a recording. Make one live check on staging with the real key (search, geocode, reverse) before go-live; the adapter header says what to change if an answer differs.
 
@@ -491,7 +495,18 @@ The baseline also seeds a bootstrap admin (`CARPAL_ADMIN_EMAIL`) without a passw
 
 The newest `KEEP_BACKUPS` folders are kept. They sit on the same disk, so also copy them off the server regularly, for example `rsync -a /carpal/backups/ backup-host:/carpal-backups/` from a cron job. The `upload/` folders are hard-linked, so use `rsync -aH` to keep them small.
 
-Backups between updates: `bash /carpal/backend/src/backend/deploy/0-predeploy.sh --no-stop` (e.g. nightly from cron). `pg_dump` takes a consistent snapshot while the service runs.
+### Nightly backup
+
+`sudo bash backup.sh --install` installs the `carpal-backup` timer: every night at `BACKUP_TIME` (default 03:15 server time, up to 10 minutes later) it runs `0-predeploy.sh --no-stop`. `pg_dump` takes a consistent snapshot while the service runs. Nightly and update backups share the `KEEP_BACKUPS` folders, so 7 keeps about a week. `sudo bash backup.sh` runs one now; `--status` shows the timer, the last run and the newest folders.
+
+**Off the server.** Without an off-server copy, a lost disk loses the backups too. Set both in `/carpal/config/deploy.conf` and run `--install` again:
+
+| Setting                | Value                                                                                                                                                                                                                                          |
+| :--------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BACKUP_AGE_RECIPIENT` | The public key (`age1...`) of an [age](https://age-encryption.org) key pair made on the owner's machine (`age-keygen -o carpal-backup.key`). The private key never comes to the server; keep it with the secrets, without it nothing restores. |
+| `BACKUP_REMOTE`        | An rsync-over-ssh target, e.g. `backup@host:/srv/carpal-backups/`. The ssh key is `BACKUP_SSH_KEY` (default `/carpal/config/backup_ed25519`, mode 600), and the host must already be in `/root/.ssh/known_hosts`.                              |
+
+Each night one file `<timestamp>.tar.age` goes to the target; delete old ones there (retention is the target's job). To restore: `age -d -i carpal-backup.key <timestamp>.tar.age | tar -x`, then proceed as in "Moving to a new server" below. A failed run shows in `systemctl status carpal-backup` and `systemctl --failed`; add that to the daily look ([Observability](#observability)).
 
 ### Rollback
 
@@ -532,7 +547,7 @@ bash /carpal/backend/src/backend/deploy/4-start.sh
 | Live log                | `journalctl -u carpal-backend -f` (JSON lines; pipe through `jq` if installed)                                                          |
 | Errors of the last hour | `journalctl -u carpal-backend --since -1h -p warning`                                                                                   |
 | Restart                 | `bash /carpal/backend/src/backend/deploy/4-start.sh` (or `systemctl restart carpal-backend`)                                            |
-| Health                  | `curl -s http://127.0.0.1:8080/v1/health`                                                                                               |
+| Health                  | `curl -s http://127.0.0.1:8080/v1/health` (uptime monitors: use GET; HEAD answers 405 by design, T2.2 F4)                               |
 | Mail the backend "sent" | `tail -n 5 /carpal/data/outbox-mail.jsonl` (verification links, codes, invitations)                                                     |
 | Database status         | `cd /carpal/backend/src/backend && set -a && . /carpal/config/backend.env && . /carpal/config/db-admin.env && set +a && pnpm db:status` |
 | psql                    | `runuser -u postgres -- psql -d carpal`                                                                                                 |
@@ -541,6 +556,25 @@ bash /carpal/backend/src/backend/deploy/4-start.sh
 | Certificates            | `certbot certificates`, renewal test `certbot renew --dry-run`                                                                          |
 
 Expected startup warnings in the log: `GD-06` (strict auth off), `GD-04` (lite infrastructure) and `GD-05` (501 for unimplemented operations). With `CARPAL_MCP_MODE=stub` you also get `GD-35`.
+
+## Observability
+
+`observability.sh` (T1.12) sets up what a test edition needs to read a load run or an incident afterwards. Run it once after `server-setup.sh`; it is safe to run again. The first run restarts PostgreSQL (to load `pg_stat_statements`) and then the backend, so run it outside a test window.
+
+| What                             | Where to read it                                                                                                                                                                                                                |
+| :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| CPU, memory, swap, disk, network | `sar -u`, `sar -r`, `sar -S`, `sar -d`, `sar -n DEV` (every 15 s, 31 days; another day: `sar -r -f /var/log/sysstat/sa<DD>`)                                                                                                    |
+| Memory and CPU time per service  | `/carpal/logs/metrics/proc-YYYYMMDD.csv` (every 15 s, all `carpal-*` services plus the PostgreSQL connection count, 35 days)                                                                                                    |
+| Backend heap and event-loop lag  | `journalctl -u carpal-backend -o cat \| grep '"msg":"runtime"'` (every `CARPAL_RUNTIME_METRICS_INTERVAL_S` seconds, 15 in the template; 0 turns it off)                                                                         |
+| Requests and latency             | `journalctl -u carpal-backend -o cat \| grep '"msg":"request"'` (`status`, `latency_ms`, `operation` per request)                                                                                                               |
+| Slow and frequent statements     | Statements over 500 ms in `journalctl -u postgresql@16-main`; totals: `runuser -u postgres -- psql -d carpal -c 'SELECT calls, round(mean_exec_time) ms, query FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 20'` |
+| Error-rate alert                 | `journalctl -t carpal-alert` and `/carpal/logs/alerts.log`: every 5 minutes, more than 5 answers 5xx or 10 error lines in the last 5 minutes (`ALERT_5XX`, `ALERT_ERRORS`)                                                      |
+| Log retention                    | journald 30 days (at most 2 GB); nginx logs rotated daily, 30 kept                                                                                                                                                              |
+
+**Owner actions** (outside the server):
+
+1. **Outside uptime check.** Point a free uptime monitor at `https://api.<domain>/v1/health`, `https://pwa.<domain>/` and `https://admin.<domain>/` every 5 minutes, with mail to the admin address. Use **GET**: `/v1/health` answers HEAD with 405 by design (T2.2 F4). Until real SMTP is set this is the only alert that reaches a person.
+2. **Daily look during a test edition.** `journalctl -t carpal-alert --since -1d`, `systemctl status carpal-backup`, `sar -r` (memory and swap), `df -h /carpal`, and the System health page of the admin console.
 
 ## Known limitations
 

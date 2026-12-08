@@ -116,7 +116,7 @@ Main settings of `admin-deploy.conf.example`:
 | `ADMIN_PORT`                                    | `3200`                            | local port of `next start` (127.0.0.1 only)                                                |
 | `BACKEND_ADMIN_API_URL` / `BACKEND_AUTH_URL`    | `http://127.0.0.1:8081` / `:8082` | where the BFF reaches the backend                                                          |
 | `REQUIRE_BACKEND`                               | `1`                               | an update stops when the backend is down or serves an older contract                       |
-| `RUN_TYPECHECK` / `RUN_UNIT_TESTS` / `RUN_LINT` | `1` / `1` / `0`                   | checks before `next build`                                                                 |
+| `RUN_TYPECHECK` / `RUN_UNIT_TESTS` / `RUN_LINT` | `1` / `0` / `0`                   | checks before `next build`; unit tests run on the PC (`pnpm check`) because their drift checks need `backend/` and `Docs/`                                                                 |
 | `BUILD_ATTEMPTS`                                | `2`                               | `next build` sometimes stops after a good compile (Next.js advisory check); a rerun passes |
 | `AUTO_ROLLBACK`                                 | `1`                               | a failed release is replaced by the previous one                                           |
 | `RUN_CERTBOT`                                   | `0`                               | `1` = `admin-setup.sh` requests the certificate itself                                     |

@@ -55,7 +55,7 @@ NODE_INSTALL_ROOT=/opt
 
 # --- admin-update.sh -----------------------------------------------------------------
 RUN_TYPECHECK=1                           # pnpm typecheck (next typegen + tsc)
-RUN_UNIT_TESTS=1                          # pnpm test (unit + DOM; never the E2E or integration suites)
+RUN_UNIT_TESTS=0                          # 1 = pnpm test here; 0 (T2.2 F2): drift tests read backend/ and Docs/, which the kit does not upload: run pnpm check on the PC before the upload
 RUN_LINT=0                                # pnpm lint (slow; run it before uploading)
 BUILD_MEMORY_MB=3072                      # Node heap for next build / tsc / vitest on small servers
 BUILD_ATTEMPTS=2                          # next build sometimes stops after compiling (Next.js advisory check); a rerun passes

@@ -20,6 +20,7 @@ import { apiQueryKey, useApiClient, useApiQuery } from '@/lib/api/query';
 import { currentPath, loginUrl, useSession } from '@/lib/api/session';
 import { goTo } from '@/lib/browser-nav';
 import { useLocale, useT } from '@/lib/i18n/client';
+import { useWorkshopSignup } from '@/lib/config/client';
 import { applySignupChoices, syncTimeZone } from './account';
 import { PermissionsStep, ProblemStep, RoleStep } from './steps';
 import { VehicleStep, type SavedVehicle } from './vehicle-step';
@@ -107,6 +108,7 @@ function Wizard({
   onReload: () => void;
 }) {
   const t = useT();
+  const workshopSignup = useWorkshopSignup();
   const api = useApiClient();
   const router = useRouter();
   const toast = useToast();
@@ -186,7 +188,9 @@ function Wizard({
       <h1 ref={heading} tabIndex={-1} className="pwa-auth-title">
         {t(`onboarding.titles.${step}`)}
       </h1>
-      {step === 'role' ? <RoleStep {...common} portalUrl={portalUrl} onWorkshop={() => void toWorkshop()} /> : null}
+      {step === 'role' ? (
+        <RoleStep {...common} portalUrl={portalUrl} onWorkshop={workshopSignup ? () => void toWorkshop() : undefined} />
+      ) : null}
       {step === 'vehicle' ? <VehicleStep {...common} saved={vehicle} onSaved={setVehicle} /> : null}
       {step === 'problem' ? <ProblemStep {...common} vehicle={vehicle} /> : null}
       {step === 'permissions' ? <PermissionsStep {...common} /> : null}

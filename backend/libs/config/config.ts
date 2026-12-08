@@ -49,6 +49,8 @@ const EnvSchema = z
     /** Enforce DPoP, mTLS, attestation and PoW (GD-06). Off: logged deviations. */
     CARPAL_STRICT_AUTH: bool.default(false),
     CARPAL_LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+    /** Seconds between 'runtime' log lines (memory, heap, event-loop lag; T1.12). 0 = off. */
+    CARPAL_RUNTIME_METRICS_INTERVAL_S: z.coerce.number().int().min(0).max(3600).default(0),
     CARPAL_REGION: z
       .string()
       .regex(/^[a-z0-9-]{2,40}$/)
@@ -352,6 +354,7 @@ export interface CarpalConfig {
   infra: InfraMode;
   strictAuth: boolean;
   logLevel: RawEnv['CARPAL_LOG_LEVEL'];
+  runtimeMetricsIntervalS: number;
   region: string;
   http: {
     bind: string;
@@ -483,6 +486,7 @@ export function loadConfig(overrides: Record<string, string | undefined> = {}): 
     infra: e.CARPAL_INFRA,
     strictAuth: e.CARPAL_STRICT_AUTH,
     logLevel: e.CARPAL_LOG_LEVEL,
+    runtimeMetricsIntervalS: e.CARPAL_RUNTIME_METRICS_INTERVAL_S,
     region: e.CARPAL_REGION,
     http: {
       bind: e.CARPAL_HTTP_BIND,

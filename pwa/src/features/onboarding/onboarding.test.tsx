@@ -122,6 +122,18 @@ describe('Service provider (provider plan PW2.T1)', () => {
       ifMatch: '"v1"',
     });
   });
+
+  it('offers the business portal instead while the Workshop sign-up is closed (T1.08)', async () => {
+    renderApp(<Onboarding next={NEXT} portalUrl="https://portal.test/signup" />, {
+      locale: 'en',
+      session: signedIn(),
+      workshopSignup: false,
+      handlers: { 'onboarding.list': () => ({ items: [progress()], next_cursor: null }) },
+    });
+    fireEvent.click(await screen.findByLabelText(/I run a repair or service business/));
+    expect(screen.queryByRole('button', { name: 'Set up your workshop' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Open the business portal/ })).toHaveAttribute('href', 'https://portal.test/signup');
+  });
 });
 
 describe('the stepper (P4.T6)', () => {

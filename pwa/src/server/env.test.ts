@@ -17,7 +17,14 @@ describe('server env', () => {
       CARPAL_PWA_SUPPORT_EMAIL: 'support@carpals.ir',
       CARPAL_PWA_PORTAL_SIGNUP_URL: 'https://web.carpals.ir/signup',
       CARPAL_PWA_PORTAL_URL: 'https://web.carpals.ir',
+      CARPAL_PWA_WORKSHOP_SIGNUP: true,
     });
+  });
+
+  it('closes the open Workshop sign-up with CARPAL_PWA_WORKSHOP_SIGNUP=0 (T1.08) and refuses other values', () => {
+    expect(parseServerEnv({ CARPAL_PWA_WORKSHOP_SIGNUP: '0' }).CARPAL_PWA_WORKSHOP_SIGNUP).toBe(false);
+    expect(parseServerEnv({ CARPAL_PWA_WORKSHOP_SIGNUP: '1' }).CARPAL_PWA_WORKSHOP_SIGNUP).toBe(true);
+    expect(() => parseServerEnv({ CARPAL_PWA_WORKSHOP_SIGNUP: 'no' })).toThrow(/CARPAL_PWA_WORKSHOP_SIGNUP/);
   });
 
   it('takes the support address of the deployment (OQ-18) and refuses one that is not an email address', () => {

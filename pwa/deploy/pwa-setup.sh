@@ -135,7 +135,7 @@ step "TLS for $WEB_HOST"
 # The bare domain only when it points here: certbot fails the whole request on a name it cannot verify.
 cert_hosts=(-d "$WEB_HOST")
 if [[ "$BARE_DOMAIN_HERE" == "1" ]]; then cert_hosts+=(-d "$DOMAIN"); fi
-if grep -rqsE "ssl_certificate[^;]*/live/[^/]*/" /etc/nginx/sites-enabled/ && certbot certificates 2>/dev/null | grep -qE "Domains:.*[[:space:]]$WEB_HOST([[:space:]]|$)"; then
+if grep -RqsE "ssl_certificate[^;]*/live/[^/]*/" /etc/nginx/sites-enabled/ && certbot certificates 2>/dev/null | grep -qE "Domains:.*[[:space:]]$WEB_HOST([[:space:]]|$)"; then
   ok "a certificate for $WEB_HOST exists (certbot renews it automatically)"
 elif [[ "$RUN_CERTBOT" == "1" ]]; then
   certbot --nginx --non-interactive --agree-tos --redirect --email "$LETSENCRYPT_EMAIL" "${cert_hosts[@]}"

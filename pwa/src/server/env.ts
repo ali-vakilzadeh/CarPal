@@ -57,6 +57,14 @@ const schema = z
     CARPAL_PWA_REDIS_URL: optionalUrl,
     /** Maintenance mode (W-SYS-01): empty/off = live, "on" = no estimate, an ISO time = until then. Every page answers 503. */
     CARPAL_PWA_MAINTENANCE: z.string().max(40).optional(),
+    /**
+     * The open CarPal Workshop sign-up (/<locale>/provider/start and its entry links), BE-Integration-plan T1.08: 0 for
+     * Test Edition 1, so testers do not create businesses before TE2 (the demo providers stand in); 1 = open.
+     */
+    CARPAL_PWA_WORKSHOP_SIGNUP: z
+      .enum(['0', '1'])
+      .default('1')
+      .transform((v) => v === '1'),
     /** Test and demo pages (/<locale>/dev-kit, status rewrites): 1 in development and E2E only; refused in prod. */
     CARPAL_PWA_DEMO: z
       .enum(['0', '1'])

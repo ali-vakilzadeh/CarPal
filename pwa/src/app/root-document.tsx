@@ -62,6 +62,7 @@ export async function RootDocument({
       supportEmail: serverEnv().CARPAL_PWA_SUPPORT_EMAIL,
       regionTimeZone: serverEnv().CARPAL_PWA_DEFAULT_TIME_ZONE,
       strictAuth: serverEnv().CARPAL_STRICT_AUTH,
+      workshopSignup: serverEnv().CARPAL_PWA_WORKSHOP_SIGNUP,
     },
   };
   preload(DS_FONT_BY_LOCALE[locale], { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' });

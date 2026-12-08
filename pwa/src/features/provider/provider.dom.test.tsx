@@ -103,7 +103,7 @@ function handlers(memberships: Membership[], extra: Handlers = {}): Handlers {
   };
 }
 
-function renderWorkshop(memberships: Membership[], extra: Handlers = {}) {
+function renderWorkshop(memberships: Membership[], extra: Handlers = {}, workshopSignup?: boolean) {
   return renderApp(
     <WorkshopProvider>
       <WorkshopFrame>
@@ -112,7 +112,12 @@ function renderWorkshop(memberships: Membership[], extra: Handlers = {}) {
         </WorkshopGate>
       </WorkshopFrame>
     </WorkshopProvider>,
-    { locale: 'en', session: signedIn('Reza'), handlers: handlers(memberships, extra) },
+    {
+      locale: 'en',
+      session: signedIn('Reza'),
+      handlers: handlers(memberships, extra),
+      ...(workshopSignup === undefined ? {} : { workshopSignup }),
+    },
   );
 }
 
@@ -179,6 +184,13 @@ describe('business context (PW1.T3)', () => {
     expect(screen.queryByRole('navigation', { name: EN.tabs.label })).toBeNull();
   });
 
+  it('offers no way to start a business while the Workshop sign-up is closed (T1.08)', async () => {
+    renderWorkshop([membership('fleet_driver')], {}, false);
+    expect(await screen.findByRole('heading', { name: EN.gate.noBusinessTitle })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: EN.gate.start })).toBeNull();
+    expect(screen.getByRole('link', { name: EN.business.personal })).toBeTruthy();
+  });
+
   it('opens the business named in the address and switches from the top bar', async () => {
     navigation.reset(`/en/provider/today?org=${ORG_B}`);
     renderWorkshop([membership('provider_owner'), membership('provider_staff', ORG_B, 'Second Shop')]);
@@ -234,6 +246,15 @@ describe('consumer account menu (PW1.T3)', () => {
     expect(first.getAttribute('href')).toBe(`/en/provider/today?org=${ORG_A}`);
     expect(screen.getByRole('link', { name: 'CarPal Workshop: Second Shop' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: /CarPal Workshop: Parts/ })).toBeNull();
+    expect(screen.getByRole('link', { name: BUNDLED.en.shell.menu.createBusiness }).getAttribute('href')).toBe('/en/provider/start');
+  });
+
+  it('hides Create a business while the Workshop sign-up is closed (T1.08)', async () => {
+    const session = signedIn('Reza');
+    renderApp(<AccountMenu user={session.user!} />, { locale: 'en', session, handlers: handlers([]), workshopSignup: false });
+    fireEvent.click(screen.getByRole('button', { name: /Account menu|account/i }));
+    expect(await screen.findByRole('link', { name: BUNDLED.en.shell.menu.settings })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: BUNDLED.en.shell.menu.createBusiness })).toBeNull();
   });
 });
 
@@ -285,6 +306,13 @@ describe('entry (PW-AUTH-01)', () => {
     // Straight back into the Workshop: not through the car owner's onboarding (PW2).
     expect(returnTo(EN.entry.signIn)).toBe('/en/provider/today');
     expect(returnTo(BUNDLED.en.shell.header.signUp)).toBe('/en/provider/start');
+  });
+
+  it('hides sign-up for new businesses while the Workshop sign-up is closed (T1.08)', () => {
+    renderApp(<WorkshopEntry />, { locale: 'en', session: guest, workshopSignup: false });
+    expect(screen.getByRole('link', { name: EN.entry.signIn })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: BUNDLED.en.shell.header.signUp })).toBeNull();
+    expect(screen.queryByText(EN.entry.newBusiness, { exact: false })).toBeNull();
   });
 
   it('sends a signed-in user straight to Today', async () => {

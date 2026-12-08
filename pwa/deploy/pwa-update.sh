@@ -114,7 +114,7 @@ wait_healthy() {
 # ----------------------------------------------------------------------------- build
 build() {
   step "pnpm install (frozen lockfile)"
-  run_clean pnpm install --frozen-lockfile || return 1
+  run_clean pnpm install --frozen-lockfile --config.package-import-method=copy || return 1
   if [[ "$RUN_LINT" == "1" ]]; then
     step "pnpm lint"
     run_clean pnpm lint || return 1

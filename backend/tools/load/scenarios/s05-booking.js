@@ -12,13 +12,16 @@ import { summary } from '../lib/summary.js';
 
 requirePwa();
 
+// A service term the rules interpreter maps to a category ("brake noise" reads as a shop name and finds no provider).
+const QUERY = __ENV.QUERY || 'brake';
+
 export const options = profile(['search.run', 'triage.start', 'appointments.create', 'appointments.transition', 'appointments.list']);
 
 function provider() {
   const run = api(
     'POST',
     '/v1/search',
-    { query_text: 'brake noise', search_mode: 'providers', entry_point: 'search_box', location: { mode: 'chosen_city', city_key: CITY } },
+    { query_text: QUERY, search_mode: 'providers', entry_point: 'search_box', location: { mode: 'chosen_city', city_key: CITY } },
     { name: 'search.run' },
   );
   if (run.status !== 200) return null;

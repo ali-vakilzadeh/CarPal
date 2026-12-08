@@ -4,6 +4,7 @@
 // so spans and metrics are no-ops until an SDK is installed (full mode).
 import { metrics, SpanStatusCode, trace, type Span } from '@opentelemetry/api';
 import { isIP } from 'node:net';
+import { monitorEventLoopDelay, performance } from 'node:perf_hooks';
 import pino, { type Logger, type LoggerOptions } from 'pino';
 import { ID_PATTERN, uuidv7 } from '#libs/crypto/index.js';
 
@@ -144,6 +145,46 @@ export const appMetrics = {
   consumerFailures: meter.createCounter('carpal.consumer.failures'),
   jobDuration: meter.createHistogram('carpal.job.duration', { unit: 'ms' }),
 };
+
+const MB = 1024 * 1024;
+
+/**
+ * T1.12: logs one 'runtime' line every `intervalS` seconds (resident memory, heap, event-loop utilization and lag
+ * percentiles over the interval), so a load run can be read afterwards from the journal. Returns a stop function;
+ * the timer never keeps the process alive. intervalS 0 = off.
+ */
+export function startRuntimeSampler(logger: Logger, intervalS: number): () => void {
+  if (intervalS <= 0) return () => {};
+  const lag = monitorEventLoopDelay({ resolution: 10 });
+  lag.enable();
+  let elu = performance.eventLoopUtilization();
+  const timer = setInterval(() => {
+    const now = performance.eventLoopUtilization();
+    const used = performance.eventLoopUtilization(now, elu);
+    elu = now;
+    const m = process.memoryUsage();
+    const ms = (ns: number) => Math.round(ns / 1e4) / 100;
+    logger.info(
+      {
+        rss_mb: Math.round(m.rss / MB),
+        heap_used_mb: Math.round(m.heapUsed / MB),
+        heap_total_mb: Math.round(m.heapTotal / MB),
+        external_mb: Math.round(m.external / MB),
+        elu_pct: Math.round(used.utilization * 1000) / 10,
+        loop_lag_p50_ms: ms(lag.percentile(50)),
+        loop_lag_p99_ms: ms(lag.percentile(99)),
+        loop_lag_max_ms: ms(lag.max),
+      },
+      'runtime',
+    );
+    lag.reset();
+  }, intervalS * 1000);
+  timer.unref();
+  return () => {
+    clearInterval(timer);
+    lag.disable();
+  };
+}
 
 /** Runs `fn` inside an active span; marks the span as failed on error. */
 export async function withSpan<T>(

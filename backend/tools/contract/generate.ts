@@ -72,7 +72,9 @@ interface OperationSchemas {
 }
 
 export function generate(): { files: GeneratedFile[]; summary: string[] } {
-  const doc = readFileSync(CONTRACT_DOC, 'utf8');
+  // LF before hashing (T2.2 F1): with core.autocrlf the checkout's line endings differ between Windows and Linux,
+  // and sourceSha256 must not depend on them (the Linux CI and the server compare it with the committed value).
+  const doc = readFileSync(CONTRACT_DOC, 'utf8').replace(/\r\n/g, '\n');
   const sha = createHash('sha256').update(doc).digest('hex');
   const version = parseContractVersion(doc);
   const all = lines(doc);

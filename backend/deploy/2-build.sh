@@ -37,7 +37,7 @@ ok "node $have, $(run_clean pnpm --version | sed 's/^/pnpm /')"
 
 # --------------------------------------------------------------- install + build
 step "pnpm install --frozen-lockfile"
-run_clean pnpm install --frozen-lockfile --reporter=append-only
+run_clean pnpm install --frozen-lockfile --reporter=append-only --config.package-import-method=copy
 ok "dependencies match pnpm-lock.yaml"
 
 step "pnpm build (clean dist/)"

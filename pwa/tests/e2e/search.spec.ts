@@ -192,25 +192,20 @@ test('map with the built-in style: pins and clusters, Search this area after +, 
   expect(errors.filter((e) => !/Failed to load resource/.test(e))).toEqual([]);
 });
 
-test('map with a real style URL (the region’s style, served by the test)', async ({ page }) => {
+test('map without the region’s style: built-in basemap, no request to the style host (TE-DQ-04 (c), PB-10)', async ({ page }) => {
   test.setTimeout(90_000); // WebGL and axe under parallel workers (P3 precedent)
-  await page.route(`${STYLE_HOST}/**`, (r) =>
-    r.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      headers: { 'access-control-allow-origin': '*' },
-      body: JSON.stringify({
-        version: 8,
-        name: 'e2e',
-        sources: {},
-        layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#dfe7ef' } }],
-      }),
-    }),
-  );
+  // Test Edition 1 shows no basemap of its own: the region's style_url is never fetched unless the operator sets
+  // CARPAL_PWA_MAP_STYLE_URL (src/server/map-config.ts), which this server does not.
+  const styleRequests: string[] = [];
+  await page.route(`${STYLE_HOST}/**`, (r) => {
+    styleRequests.push(r.request().url());
+    return r.abort();
+  });
   await gotoReady(page, '/fa/map');
   const map = page.locator('.pwa-map');
   await expect(map).toHaveAttribute('data-map-status', 'ready', { timeout: 20_000 });
-  await expect(map).toHaveAttribute('data-basemap', 'remote');
+  await expect(map).toHaveAttribute('data-basemap', 'fallback');
+  expect(styleRequests).toEqual([]);
   await expect(page.locator('.pwa-pin:not(.is-static)').first()).toBeVisible({ timeout: 20_000 });
   await expectNoHorizontalScroll(page);
 });
