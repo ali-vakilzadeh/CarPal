@@ -172,7 +172,9 @@
     {
       "id": "G2",
       "after": "P2",
-      "check": "The whole-plan strict test run (PD-03) green; a fresh-install rehearsal and a backup/restore rehearsal done with measured times; release candidate tagged."
+      "check": "The whole-plan strict test run (PD-03) green; a fresh-install rehearsal and a backup/restore rehearsal done with measured times; release candidate tagged.",
+      "status": "ready_for_owner",
+      "result": "2026-12-11: ready, waiting for the owner's confirmation. T2.1 strict run green on 2026-12-08 (failures under load passed alone, see T2.1); T2.2 and T2.3 rehearsed with measured times; release candidates te1-rc1 and te1-rc2. Remaining exception for full server loss: no off-server backup copy until production (R-05). Still open before testers are invited: T1.11 S-08, the final legal and consent texts (R-04)."
     },
     {
       "id": "G3",
@@ -538,7 +540,8 @@
             "2026-12-02 deferred to TE2 (README 'Not covered yet'): the mobile client's direct DPoP path to api. and provider-side load; Test Edition 1 has neither.",
             "2026-12-07/08 staging runs (load from the owner's PC, NordVPN off, Iraq link; scenarios never call Neshan; result files kept on the owner's PC, summary here). Smoke: S-01, S-02, S-03, S-04, S-06, S-07 pass. Limits profile S-01 (scale 1): 429s fire as designed. Load at scale 1: S-01 VUS=5 801x429 (search/map per-visitor limits; all VUs share one address), S-04 p95 133 ms 0.2 % errors, S-03 3169x429; spike 940x429. Rerun with CARPAL_RATE_LIMIT_SCALE=50 (test window, reverted by a timer): S-01 load VUS=5 5 min: 2197 requests, 0x429, errors 0.1 % (3 connection failures on the owner's link), p50 220 ms p95 949 ms p99 1881 ms. S-03 load VUS=3 3 min: the backend sent no 429 (every sign-in that reached it answered 200); the 82x429 came from nginx's per-IP edge zone carpal_signin (2 r/m + burst), see T2.2 F9. Spike VUS=2 (5x for 2 min): 2070 requests, 0x429, 6 connection failures on the owner's link, p95 705 ms at the client. Backend view of the three windows (journal): 0 5xx, 0 429, 0 errors logged, 0 restarts; server latency p95 19-21 ms (S-03 434 ms: the Argon2id sign-in with its fixed minimum latency); 1 vCPU peaked at 83 % us+sy in the spike, min free RAM 81 MB, swap at most 88 MB. The client-side p95 (0.7-0.95 s) is the owner's link plus PWA rendering, not the backend. S-05 and S-08 still open (S-05 needs the T1.08 demo providers on staging; S-08 a staff session).",
             "2026-12-08: T1.11 stays in_progress only for S-08; every other scenario has run on staging (see notes and T1.12).",
-            "2026-12-08: S-05 ran on staging (VUS=2, 2 min, 376 requests, 100 % checks, 0x429; backend 0x5xx, p95 57 ms; 90 appointments to the Brakes demo, notifications dispatched); its result file is on the owner's PC."
+            "2026-12-08: S-05 ran on staging (VUS=2, 2 min, 376 requests, 100 % checks, 0x429; backend 0x5xx, p95 57 ms; 90 appointments to the Brakes demo, notifications dispatched); its result file is on the owner's PC.",
+            "2026-12-11: S-08 can run on the reinstalled staging as soon as the owner has signed in to the console with a security key."
           ],
           "report": "Harness built 2026-12-02 (uncommitted), k6 kept (no owner preference recorded). backend/tools/load: README.md (rules, install, seeding, profiles, scenario table, local smoke recipe, gaps); lib/ (env.js: PWA_URL/CONSOLE_URL required, no default target; browser.js: per-VU cookie jar, /bff/csrf, Origin + Sec-Fetch-Site, Idempotency-Key, 429 counter rate_limited, DEBUG=1; pow.js: the PWA's PoW (SHA-256(prefix+decimal nonce), header challenge_id.nonce) via /id/oauth/challenge; auth.js: hosted sign-in /bff/login → authorize → /id/v1/auth/signin with PoW → resume → /bff/oauth/callback; profiles.js: smoke, load, soak (S-09), spike (S-10), limits; summary.js: handleSummary writes results/<scenario>-<profile>-<time>.json with p50/p95/p99, max, per-call latencies (by_name), throughput, error rate, 429 count, failed checks and thresholds; users.js; garage.js); scenarios/ s01-discovery (SSR home, city directory, search page, search.run with facets, search.page, map.pins only, public.org_get, shop page), s02-signup (PoW, texts in force; SEND_CODES opt-in, .test domain), s03-signin (full hosted sign-in per iteration, session, logout), s04-garage (vehicles list/get, mileage_add, reminders, documents), s05-booking (search → appointments.create submit → cancel → list; TRIAGE=1 opt-in only with a local AI mock), s06-media (upload_init → signed PUT → upload_complete → media.get until scanned), s07-scheduler (S-01 load tagged S-07, run during the sweep), s08-admin (console queues and admin.orgs_search incl. possible_duplicate=true, with a hand-made staff cookie), mixed.js (S-09/S-10: discovery 50 %, garage 25 %, sign-in 10 %, booking 10 %, sign-up 5 %). Data generator: pnpm load:seed-users <n> (tools/load/seed-users.ts): active, verified load-NNNN@load.carpal.test accounts with the terms and privacy versions in force accepted, one shared password, plus a brand/model pair for vehicles.create; refuses outside dev without --allow-non-dev. tools/load/data and tools/load/results are git- and prettier-ignored; eslint knows the k6 globals and dependency-cruiser skips the k6 scripts. Local smoke 2026-12-02 (k6 v1.4.2 in backend/.tools/k6; strict backend; built PWA behind a local TLS proxy because the BFF cookies are __Host-/Secure): S-01, S-02, S-03, S-04, S-06, S-07 and the mixed script passed; S-05 stops at 'a provider was found' (no provider in Tehran in the dev data: needs T1.08's demo providers); S-08 not executed (needs a staff cookie); the limits profile gave no 429 locally because int:env scales every limit 100x. Backend lint, typecheck and prettier green.",
           "open_for_done": [
@@ -621,7 +624,7 @@
         {
           "id": "T2.2",
           "title": "Fresh-install rehearsal",
-          "status": "in_progress",
+          "status": "done",
           "work": [
             "On a clean server (or the target server before DNS points at it): server-setup.sh, gen-client-keys.mjs, backend.env, update.sh with migrations 0100-0117 (\"Migrations: 18 applied\" and \"Baseline: up to date\"), preflight, pwa-setup.sh, admin-setup.sh; follow deploy.md and runbook.md literally and fix every gap in the documents."
           ],
@@ -650,12 +653,22 @@
             "Before testers: consent and policy texts (staging still shows placeholder v1.0 texts; owner, OWN-05 and OWN-07), the exchange rate (OWN-04; 1 USD = 3,000,000 IRR per the owner), Neshan Search (F12), LETSENCRYPT_EMAIL=admin@carpals.ir at the reinstall.",
             "Done 2026-12-07/11: sign-up is invite-only and tester@carpals.ir is on the list; the owner has copies of /carpal/config (secrets/env-base-1, newer: secrets/restore-base-2).",
             "Done 2026-12-11: real mail. CARPAL_MAIL_TRANSPORT=smtp as noreply@carpals.ir through mail.carpals.ir:465; mail-test.sh delivered a message. smtp.carpals.ir shows a self-signed certificate, so it is not used."
+          ],
+          "report_second_run": "2026-12-11 second run on the reinstalled VPS (Ubuntu 24.04.5, 1 vCPU, 1.9 GB RAM, 2 GB swap as documented), by the restore path (server-setup.sh, restored configuration and data, steps 1 to 4, certbot, pwa-setup.sh, admin-setup.sh), so it also is the T2.3 restore drill; the path with new secrets was run 1 (2026-12-07). Start 15:37:23 UTC, last kit finished 15:58:34 (21 min, of which about 9.5 min was an error in the operator's wait loop, not the kits). Parts: upload 88 s, server-setup.sh 39 s, restore 4 s, steps 1 to 4 153 s (375 unit tests, 18 applied / 0 pending, baseline up to date, preflight ok), certificates 6 s (saved ones, --reinstall), PWA 191 s, console 163 s. Outside checks: health 200, OIDC 200, PWA 200, headers present, console sign-in page, nginx carpal_signin 10 r/m. R-18 verified on staging: /en/shop/<unknown> answers 404 with a visible page. Each of the five services restarted separately and came back (F7 holds: no file shared between the apps).",
+          "findings_2026_12_11": [
+            "F11 (kit, fixed): pwa-setup.sh gave Redis a new password although the restored pwa.env carried the old one; it now takes it from pwa.env.",
+            "F12 (kit, fixed): pwa-update.sh and admin-update.sh printed 'ERROR ... command failed' at 'Old releases' on a first release (no old release to list); harmless, now silent.",
+            "F13 (document, fixed): 'Moving to a new server' was one sentence without commands, certificates, the two web apps or the timers; now a tested list of commands.",
+            "F14 (document, high, fixed): the Rollback database commands dropped the database and pg_restore then failed, because the postgres user cannot read /carpal/backups (700 root). The dumps now come in on stdin, and each is checked before the drop.",
+            "F15 (backup, fixed): /etc/letsencrypt was in no backup; 0-predeploy.sh now writes letsencrypt.tar.gz.",
+            "F16 (document, fixed): the client key steps left out admin.env and printed the private keys; the database role passwords had no commands. Both are now blocks that show no value.",
+            "F17 (setting, fixed on staging): admin.env had CARPAL_ADMIN_ENV=prod, so the staging console warned that changes affect real users; now staging, also in admin-deploy.conf."
           ]
         },
         {
           "id": "T2.3",
           "title": "Backups, restore and rollback rehearsal",
-          "status": "in_progress",
+          "status": "done",
           "work": [
             "Add a scheduled nightly backup (PostgreSQL dump of both databases and roles, /carpal/upload snapshot, /carpal/config) with retention, copied off the server (encrypted) - today backups are taken only by 0-predeploy.sh at each update.",
             "Restore onto a clean server and measure RTO and RPO; rollback with deploy.md Rollback; dry run of the key-rotation procedure for the client keys and database role passwords (master-secret rotation itself is NP-13).",
@@ -666,11 +679,9 @@
           ],
           "carried_items": [],
           "report": "2026-12-08: backend/deploy/backup.sh built. --install writes carpal-backup.service/.timer (nightly BACKUP_TIME 03:15 server time, RandomizedDelaySec 10m, Persistent, Nice 10, idle I/O) that runs the deployed copy; a run takes a flock, calls 0-predeploy.sh --no-stop (both databases, globals, config, data, uploads with hard links, code, SHA256SUMS, KEEP_BACKUPS pruning) and, when BACKUP_AGE_RECIPIENT and BACKUP_REMOTE are set in deploy.conf, sends one age-encrypted <timestamp>.tar.age by rsync over ssh (3 tries). deploy.conf.example and deploy.md ('Nightly backup', scripts table, daily look) updated. Staging: installed, first scheduled run 2026-12-08 03:17 UTC; a manual run made a 12 MB backup in 2 s with the service running; an age round trip with a throwaway key (encrypt the newest folder, decrypt, sha256sum -c SHA256SUMS) passed. Not yet: the off-server rsync leg (no target yet).",
-          "open_for_done": [
-            "Restore drill on the reinstalled VPS from secrets/restore-base-2 (backup 20261211-143940, checksums verified on the owner's PC), as in deploy.md \"Moving to a new server\"; smoke test; measure the RTO. RPO is at most 24 h with the nightly timer.",
-            "Rollback rehearsal with deploy.md Rollback, and the key-rotation dry run (client keys, database role passwords).",
-            "Production only: off-server target (BACKUP_REMOTE with its ssh key) and an age key pair (public key into BACKUP_AGE_RECIPIENT), then backup.sh --install and one manual run."
-          ]
+          "report_2026_12_11": "Restore drill from backup 20261211-143940 onto the reinstalled VPS: RTO 28 min 28 s from the first command (15:37:23 UTC) to the last smoke check (16:05:51), including about 9.5 min of operator idle time; limit 4 h. Smoke test passed: tester@ signed in with the old password, demo shop visible, the encrypted upload (original, thumb, display) decrypts with matching SHA-256, the one media row matches its three objects, 9735 outbox events all published, mail-test.sh sent. Rollback with deploy.md: first attempt stopped at F14 (staging database dropped, then restored from the same backup with stdin); repeated in one go with the commands taken from the corrected document: 54 s, 9735 events and 34 accounts before and after, old code confirmed, then updated forward again. Key rotation, commands taken from the document: client keys of cp-web-bff, cp-ssr and cp-web-admin and nine database role passwords, 11 s; afterwards PWA sign-in works, no authentication errors in the journal, no password in pg_stat_statements. Not checked: a full staff sign-in with the new console key (needs the owner's security key; comes with S-08). Nightly timer and observability.sh installed again. New backup after the rotation copied to the owner's PC (secrets/restore-base-3); restore-base-2 holds the old secrets.",
+          "rpo": "At most 24 h with the nightly timer, as long as the server's disk survives. For the loss of the whole server the RPO is the age of the last copy made by hand, until the off-server copy is switched on (owner decision 2026-12-11: with the production server; R-05).",
+          "moved_to_production": "Off-server target (BACKUP_REMOTE with its ssh key) and an age key pair (public key into BACKUP_AGE_RECIPIENT), then backup.sh --install and one manual run."
         },
         {
           "id": "T2.4",
@@ -683,7 +694,7 @@
             "Tag exists; release notes list every new backend.env and pwa.env setting."
           ],
           "carried_items": [],
-          "report": "2026-12-11. Release notes: Docs/release-notes/te1-rc1.md (contract 1.5.0, migrations 0100-0117, every backend.env, pwa.env and deploy.conf setting added or removed since the plan began). Pre-commit audit by the advisor (owner decision 2026-12-11; the project audit agent is not available). Tag te1-rc1 is local, not pushed. T2.2 and T2.3 are not finished: fixes from the reinstall rehearsal go into te1-rc2."
+          "report": "2026-12-11. Release notes: Docs/release-notes/te1-rc1.md (contract 1.5.0, migrations 0100-0117, every backend.env, pwa.env and deploy.conf setting added or removed since the plan began). Pre-commit audit by the advisor (owner decision 2026-12-11; the project audit agent is not available). Tag te1-rc1 is local, not pushed. T2.2 and T2.3 are not finished: fixes from the reinstall rehearsal go into te1-rc2. 2026-12-11 later: both are done; their fixes (deploy kits and documents only) are te1-rc2, Docs/release-notes/te1-rc2.md."
         }
       ]
     },

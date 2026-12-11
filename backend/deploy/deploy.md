@@ -306,19 +306,42 @@ After changing `backend.env`, restart: `bash /carpal/backend/src/backend/deploy/
 
 ### Client keys
 
-To replace the keys, from the staging copy as root:
+To replace the keys (rehearsed on 2026-12-11), as root. The block writes all three environment files and shows no key:
 
 ```bash
-cd /carpal/config
-node /home/root/staging/backend/deploy/gen-client-keys.mjs >oauth-client-keys.json && chmod 600 oauth-client-keys.json
-node /home/root/staging/backend/deploy/gen-client-keys.mjs --public oauth-client-keys.json    # CARPAL_OAUTH_CLIENT_JWKS in backend.env, in single quotes
-node /home/root/staging/backend/deploy/gen-client-keys.mjs --private oauth-client-keys.json   # CARPAL_PWA_CLIENT_PRIVATE_JWKS in pwa.env, in single quotes
-# The admin console's key (S12) lives in its own file:
-node /home/root/staging/backend/deploy/gen-client-keys.mjs --admin >oauth-admin-client-keys.json && chmod 600 oauth-admin-client-keys.json
-node /home/root/staging/backend/deploy/gen-client-keys.mjs --public oauth-client-keys.json oauth-admin-client-keys.json   # CARPAL_OAUTH_CLIENT_JWKS with all three clients
+cp -a /carpal/config /carpal/config.before-rotation && cd /carpal/config && umask 077
+GEN=/home/root/staging/backend/deploy/gen-client-keys.mjs
+put() { { grep -v "^$2=" "$1"; printf "%s='%s'\n" "$2" "$3"; } >"$1.new" && cat "$1.new" >"$1" && rm "$1.new"; }   # keeps owner and mode
+node $GEN >oauth-client-keys.json                  # cp-web-bff and cp-ssr (the PWA)
+node $GEN --admin >oauth-admin-client-keys.json    # cp-web-admin (the console, S12)
+put backend.env CARPAL_OAUTH_CLIENT_JWKS "$(node $GEN --public oauth-client-keys.json oauth-admin-client-keys.json)"
+put pwa.env CARPAL_PWA_CLIENT_PRIVATE_JWKS "$(node $GEN --private oauth-client-keys.json)"
+put admin.env CARPAL_ADMIN_CLIENT_PRIVATE_JWKS "$(node $GEN --private oauth-admin-client-keys.json)"
+systemctl restart carpal-backend carpal-pwa carpal-admin
 ```
 
-Then restart the backend and run `pwa-update.sh`. Token requests fail between the two restarts.
+No rebuild is needed. Token requests fail until all three services run with the new keys, and everyone signs in again. To go back, copy the files from `/carpal/config.before-rotation` and restart the three services; once sign-in works, delete that folder.
+
+### Database role passwords
+
+To replace the passwords of the nine login roles (rehearsed on 2026-12-11), as root, after the `cp -a`, `cd`, `umask` and `put` lines above:
+
+```bash
+systemctl stop carpal-backend
+{ echo "SET pg_stat_statements.track_utility = off;"       # keeps the passwords out of the statement statistics
+  for role in migrator auth api admin_api worker ai readonly analytics_writer analytics_reader; do
+    pw="$(openssl rand -hex 24)"
+    put backend.env "CARPAL_DB_PASSWORD_${role^^}" "$pw"
+    echo "ALTER ROLE carpal_$role PASSWORD '$pw';"
+  done; } | (cd /tmp && runuser -u postgres -- psql -q -d carpal -v ON_ERROR_STOP=1 --single-transaction)
+bash /carpal/backend/src/backend/deploy/4-start.sh
+```
+
+The superuser password is in `db-admin.env`: change it there and run `server-setup.sh` again, which sets it (this part was not rehearsed).
+
+If `psql` reports an error, no password in the database has changed: copy `backend.env` back from `/carpal/config.before-rotation` and run `4-start.sh`.
+
+A backup holds the keys and passwords of its own time. After a rotation, take a new backup (`backup.sh`) and treat the older ones as holding the old secrets; a restored database needs the `globals.sql` and `backend.env` of the same backup.
 
 ### Startup checks (S26c, NI-18)
 
@@ -333,7 +356,7 @@ Outside dev the backend refuses to start on a development shortcut, and the mess
 | A second backend process                                | `CARPAL_INFRA=lite`                                          | Stop the other one (`systemctl status carpal-backend`); one backend process per server.                                               |
 | Raw uploads stored before S26c in plain text            | (none: migrated)                                             | The backend encrypts them once at start (log `raw uploads encrypted at rest`); new uploads are encrypted as they arrive.              |
 
-**Key rotation.** `CARPAL_MASTER_SECRET` derives the token signing keys, the storage URL signing key and the encryption key of private media and raw uploads. It cannot be rotated in place yet: a new value signs everybody out, breaks every signed media URL in flight and makes every encrypted object unreadable. Rotate it only after a compromise, and then plan the re-encryption of `/carpal/upload` with the old and new secret side by side (not built; NP-13 in `backend/BE-Integration-plan.json`). The client keys rotate as in [Client keys](#client-keys); database role passwords rotate with `ALTER ROLE` plus the same value in `backend.env` and a restart; the SMTP and Neshan keys rotate in their panels plus `backend.env` and a restart. Keep the old `backend.env` in the backups (`config.tar.gz`) until the new one has worked for a day.
+**Key rotation.** `CARPAL_MASTER_SECRET` derives the token signing keys, the storage URL signing key and the encryption key of private media and raw uploads. It cannot be rotated in place yet: a new value signs everybody out, breaks every signed media URL in flight and makes every encrypted object unreadable. Rotate it only after a compromise, and then plan the re-encryption of `/carpal/upload` with the old and new secret side by side (not built; NP-13 in `backend/BE-Integration-plan.json`). The client keys rotate as in [Client keys](#client-keys); database role passwords as in [Database role passwords](#database-role-passwords); the SMTP and Neshan keys rotate in their panels plus `backend.env` and a restart. Keep the old `backend.env` in the backups (`config.tar.gz`) until the new one has worked for a day.
 
 ### Client addresses and the auth host (S26c, NI-19)
 
@@ -477,7 +500,7 @@ sudo bash /carpal/backend/src/backend/deploy/staff-break-glass.sh <staff email> 
 
 It disables every security key and the open recovery codes of that account, writes an audit entry as actor `system` with your reason (action `staff.break_glass`), and the running backend then ends the account's sessions and emails the account and every other active ADM (event `staff.break_glass`; if the backend is stopped, at its next start). The next console sign-in asks for the password, a code sent to the account's email and a new device-bound key, and shows a new sheet of recovery codes. Check the person's identity out of band first (a call to a known number, in person), because the command trusts whoever can reach the account's email and password. It refuses unknown accounts and accounts without an active platform role (a disabled staff member is enabled in the console first, four eyes). This replaces the earlier "SQL on the server" fallback (R-08).
 
-The baseline also seeds a bootstrap admin (`CARPAL_ADMIN_EMAIL`) without a password. Either leave it unused, or give it a password with a password reset (the reset link goes to the PWA's `/l/pr` page) and it enrols a passkey on its first console sign-in like the others. Listing its address in `staff-bootstrap.json` only reports it as existing.
+The baseline also seeds a bootstrap admin (`CARPAL_ADMIN_EMAIL`) without a password. Either leave it unused, or give it a password with a password reset (the reset link goes to the PWA's `/l/pr` page) and it enrols a passkey on its first console sign-in like the others. Listing its address in `staff-bootstrap.json` adopts it: while it has no sign-in method yet it gets the role and the initial password like a new account (printed as `adopted`).
 
 ## Backups, restore and rollback
 
@@ -487,6 +510,7 @@ The baseline also seeds a bootstrap admin (`CARPAL_ADMIN_EMAIL`) without a passw
 | :------------------------------------- | :------------------------------------------------------------------------------------------------------ |
 | `code.tar.gz`                          | `/carpal/backend/src`, including `dist/`. `node_modules` is included only with `BACKUP_NODE_MODULES=1`. |
 | `config.tar.gz`                        | `/carpal/config` (secrets: keep backups private)                                                        |
+| `letsencrypt.tar.gz`                   | `/etc/letsencrypt` (certificates, their private keys and the Let's Encrypt account; since te1-rc2)      |
 | `carpal.dump`, `carpal_analytics.dump` | `pg_dump -Fc` of both databases                                                                         |
 | `globals.sql`                          | Roles and their password hashes (`pg_dumpall --globals-only`)                                           |
 | `data.tar.gz`                          | `/carpal/data` (outbox files, dead letters)                                                             |
@@ -522,10 +546,13 @@ mkdir -p /carpal/backend/src && tar -xzf $B/code.tar.gz -C /carpal/backend/src
 ln -sfn /carpal/data /carpal/backend/src/backend/.data
 bash /carpal/backend/src/backend/deploy/2-build.sh --quick --skip-db      # node_modules + dist for that code
 
-# 2. Databases: only if the failed update migrated them
+# 2. Databases: only if the failed update migrated them. Everything written since the backup is lost.
+#    The dumps are read by root (<): the postgres user cannot open files in /carpal/backups.
+cd /tmp
 for db in carpal carpal_analytics; do
+  runuser -u postgres -- pg_restore --list <"$B/$db.dump" >/dev/null || break     # an unreadable dump: nothing is dropped
   runuser -u postgres -- dropdb --if-exists "$db"
-  runuser -u postgres -- pg_restore --create -d postgres "$B/$db.dump"
+  runuser -u postgres -- pg_restore --create -d postgres <"$B/$db.dump"
 done
 
 # 3. Uploads: rarely needed (updates never change them)
@@ -535,9 +562,35 @@ bash /carpal/backend/src/backend/deploy/3-permissions.sh
 bash /carpal/backend/src/backend/deploy/4-start.sh
 ```
 
-`pg_restore --create` recreates each database with its owner, locale and per-database role settings. The roles themselves are cluster-wide and survive an update. `globals.sql` restores them on a new server (`runuser -u postgres -- psql -f globals.sql`) before the dumps.
+`pg_restore --create` recreates each database with its owner, locale and per-database role settings. The roles themselves are cluster-wide and survive an update. `globals.sql` restores them on a new server (`runuser -u postgres -- psql -d postgres <globals.sql`) before the dumps. Once the rollback works, delete `/carpal/backend/src.failed-*`.
 
-**Moving to a new server:** run `server-setup.sh`, then restore `config.tar.gz` into `/carpal`, then `globals.sql`, the two dumps, `data.tar.gz` into `/carpal/data` and `upload/` into `/carpal/upload`. Then run steps 1 to 4. Use the old `backend.env` (same master secret), or the encrypted uploads and existing sessions are lost.
+### Moving to a new server
+
+Also the recovery after a lost server. Rehearsed on 2026-12-11: 28 minutes from an empty Ubuntu 24.04 to a checked system (limit: 4 hours). The old `backend.env` comes back with the configuration; with another `CARPAL_MASTER_SECRET` the encrypted uploads cannot be read.
+
+1. Point DNS at the new server, add swap, and upload the repository to the staging folder, as for a [first deployment](#first-deployment). Copy the backup folder to the server too, outside `/carpal` (mode 700).
+2. Run `server-setup.sh` twice (the first run writes `deploy.conf`; set `DOMAIN` and `LETSENCRYPT_EMAIL` before the second).
+3. Restore, as root:
+
+   ```bash
+   B=/home/root/restore/20261211-143940         # the backup folder
+   (cd $B && sha256sum -c SHA256SUMS)
+   cd /tmp
+   tar -xzf $B/config.tar.gz -C /carpal          # replaces the configuration server-setup.sh made
+   runuser -u postgres -- psql -d postgres <$B/globals.sql     # "role already exists" errors are expected
+   for db in carpal carpal_analytics; do
+     runuser -u postgres -- dropdb --if-exists "$db"
+     runuser -u postgres -- pg_restore --create -d postgres <"$B/$db.dump"
+   done
+   tar -xzf $B/data.tar.gz -C /carpal/data
+   rsync -a $B/upload/ /carpal/upload/
+   ```
+
+4. Run steps 1 to 4 (`1-sync.sh` to `4-start.sh`). `2-build.sh` must print `0 pending`.
+5. Certificates: with `letsencrypt.tar.gz` in the backup, `tar -xzf $B/letsencrypt.tar.gz -C /etc`. Then run the `certbot --nginx` command of the first deployment with `--reinstall` added. Without the file, leave `--reinstall` out: certbot requests new certificates (Let's Encrypt allows 5 per week for the same names).
+6. Run `pwa-setup.sh`, then `admin-setup.sh` (both keep the restored `pwa.env` and `admin.env`), then `certbot --nginx --reinstall -d admin.<domain>`.
+7. The timers and the PostgreSQL tuning are not in the backup: run `observability.sh` and `backup.sh --install`.
+8. Check: sign in with an existing account, open a stored photo, and run `mail-test.sh`. Then delete the copied backup folder.
 
 ## Operations
 

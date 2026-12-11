@@ -64,6 +64,10 @@ REDIS_PASSWORD=""
 if [[ -f /etc/redis/carpal-pwa.conf ]]; then
   REDIS_PASSWORD="$(sed -n 's/^requirepass //p' /etc/redis/carpal-pwa.conf | tail -n 1)"
 fi
+# A restored pwa.env (new server, T2.3) already carries the password: use it, or the sessions cannot connect.
+if [[ -z "$REDIS_PASSWORD" && -f "$PWA_ENV_FILE" ]]; then
+  REDIS_PASSWORD="$(env_value CARPAL_PWA_REDIS_URL | sed -n 's#^redis://[^:@/]*:\([^@]*\)@.*#\1#p')"
+fi
 [[ -n "$REDIS_PASSWORD" ]] || REDIS_PASSWORD="$(openssl rand -hex 24)"
 render "$DEPLOY_DIR/templates/redis-carpal-pwa.conf" /etc/redis/carpal-pwa.conf REDIS_PASSWORD
 chown root:redis /etc/redis/carpal-pwa.conf

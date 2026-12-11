@@ -55,6 +55,13 @@ if [[ -d "$CONFIG_DIR" ]]; then
   ok "config saved"
 fi
 
+# ------------------------------------------------------------------ certificates
+if [[ -d /etc/letsencrypt/live ]]; then
+  step "TLS certificates -> letsencrypt.tar.gz (private keys: keep this backup private)"
+  (umask 077 && tar -czf "$DEST/letsencrypt.tar.gz" -C /etc letsencrypt)
+  ok "certificates saved"
+fi
+
 # --------------------------------------------------------------------- databases
 if pg_active; then
   step "Databases -> $DB_NAME.dump, $ANALYTICS_DB_NAME.dump, globals.sql"

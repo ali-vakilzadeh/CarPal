@@ -174,7 +174,7 @@ ok "a session was written to and read back from Redis"
 
 # ------------------------------------------------------------------------- clean up
 step "Old releases"
-mapfile -t old < <(ls -1dt "$BACKUP_DIR"/pwa-* 2>/dev/null | tail -n +"$((KEEP_BACKUPS + 1))")
+mapfile -t old < <({ ls -1dt "$BACKUP_DIR"/pwa-* 2>/dev/null || true; } | tail -n +"$((KEEP_BACKUPS + 1))")
 for d in "${old[@]}"; do rm -rf "$d"; done
 ok "kept the newest $KEEP_BACKUPS in $BACKUP_DIR (${#old[@]} removed)"
 
