@@ -17,7 +17,7 @@ mail.carpals.ir (your cPanel host, 89.44.243.175, Exim)
 the person's inbox (Gmail, Yahoo, …)
 ```
 
-- The backend **logs in to one mailbox** (default `no-reply@carpals.ir`) and hands each message to the cPanel mail server, the same way a phone mail app sends mail.
+- The backend **logs in to one mailbox** (default `noreply@carpals.ir`) and hands each message to the cPanel mail server, the same way a phone mail app sends mail.
 - The API server must **never send mail on its own**. Your SPF record ends in `-all` and lists only the mail hosts, so mail coming straight from the API server would be rejected or marked as spam.
 - **Roundcube is only the web reader** of a mailbox. The backend does not use it. You use it to read replies, bounces and the administrators' sign-in codes.
 
@@ -31,7 +31,7 @@ What the backend sends: sign-in codes, email verification links, password-reset 
 2. Open **Email → Email Accounts → + Create**.
 3. Fill in:
    - **Domain:** `carpals.ir`
-   - **Username:** `no-reply` (the address becomes `no-reply@carpals.ir`)
+   - **Username:** `noreply` (the address becomes `noreply@carpals.ir`)
    - **Password:** click **Generate**. Use a long random password (20+ characters) and save it in your password manager. This password is used **only** by the backend.
    - **Storage:** 250 MB is enough. Bounces and stray replies land here.
    - Leave "Send a welcome email" unticked.
@@ -43,14 +43,22 @@ What the backend sends: sign-in codes, email verification links, password-reset 
 
 ## 3. Read the SMTP settings from cPanel
 
-1. In **Email Accounts**, find `no-reply@carpals.ir` and click **Connect Devices**.
+1. In **Email Accounts**, find `noreply@carpals.ir` and click **Connect Devices**.
 2. Under **Mail Client Manual Settings → Secure SSL/TLS Settings (Recommended)**, write down:
    - **Outgoing Server:** `mail.carpals.ir`
    - **SMTP Port:** `465` (SSL/TLS)
-   - **Username:** `no-reply@carpals.ir`
+   - **Username:** `noreply@carpals.ir`
    - "Authentication is required for IMAP, POP3, and SMTP."
 
-These were checked from outside on 2026-11-16: port 465 has a valid certificate for `mail.carpals.ir` and accepts login, and port 587 accepts STARTTLS. Use 465 unless the API server cannot reach it (section 8).
+The same server also answers as `smtp.carpals.ir`, `imap.carpals.ir` and `pop3.carpals.ir`, but **use `mail.carpals.ir` in every setting**: checked on 2026-12-11, `smtp.carpals.ir` shows the host's own self-signed certificate (`s444.bitcommand.com`), and the backend refuses a certificate that does not match. cPanel's AutoSSL can only add the other names if the host includes them.
+
+| Use                         | Server            | Port (TLS) | Do not use         |
+| --------------------------- | ----------------- | ---------- | ------------------ |
+| Sending (SMTP), the backend | `mail.carpals.ir` | 465        | 25 (not encrypted) |
+| Reading (IMAP), mail apps   | `mail.carpals.ir` | 993        | 143                |
+| Reading (POP3)              | `mail.carpals.ir` | 995        | 110                |
+
+Staging has sent through this mailbox since 2026-12-11 (test message delivered). Earlier check from outside, 2026-11-16: port 465 has a valid certificate for `mail.carpals.ir` and accepts login, and port 587 accepts STARTTLS. Use 465 unless the API server cannot reach it (section 8).
 
 ---
 
@@ -95,17 +103,17 @@ Rules:
 
 Open `https://mail.carpals.ir/` (or **cPanel → Email Accounts → Check Email** next to the mailbox) and log in with the mailbox address and its password.
 
-**`no-reply@carpals.ir`: look in once a week.**
+**`noreply@carpals.ir`: look in once a week.**
 
 - **Bounces** (`Mail Delivery System` / `Undelivered Mail`) mean a person's address does not work or their server refused the message. A few are normal. Many in a short time mean something is wrong: check **cPanel → Email → Track Delivery** and the backend's Delivery health page in the admin console.
 - **Replies:** people sometimes answer an automatic email. Choose one of these:
-  - **Autoresponder** (recommended): **cPanel → Email → Autoresponders → Add Autoresponder** for `no-reply@carpals.ir`. Body: "This mailbox is not read. For help, use Support in the CarPal app." (Write it in Persian and English.) Set the interval to 24 hours so a person gets it at most once a day.
+  - **Autoresponder** (recommended): **cPanel → Email → Autoresponders → Add Autoresponder** for `noreply@carpals.ir`. Body: "This mailbox is not read. For help, use Support in the CarPal app." (Write it in Persian and English.) Set the interval to 24 hours so a person gets it at most once a day.
   - **Reply-To:** create `support@carpals.ir` and set `CARPAL_MAIL_REPLY_TO='support@carpals.ir'` in `backend.env`. Replies then go to support, and someone must read that mailbox.
 - **Do not delete the mailbox** and do not let it fill up. A full mailbox does not stop sending, but you lose the bounces. Roundcube → **Settings → Folders** shows the size. Empty **Trash** now and then.
 
 **The administrators' mailboxes:** each holder logs in here to read their sign-in code during the console sign-in. Codes are valid for a few minutes. If a code does not arrive within a minute, look in **Spam/Junk** first.
 
-**Optional Roundcube filters:** **Settings → Filters → Create** can move bounces in `no-reply` into a "Bounces" folder (rule: _From contains_ `mailer-daemon`).
+**Optional Roundcube filters:** **Settings → Filters → Create** can move bounces in `noreply` into a "Bounces" folder (rule: _From contains_ `mailer-daemon`).
 
 ---
 
@@ -115,8 +123,8 @@ On the API server, edit `/carpal/config/backend.env` (as root):
 
 ```bash
 CARPAL_MAIL_TRANSPORT=smtp
-CARPAL_SMTP_URL='smtps://no-reply%40carpals.ir:THE_PASSWORD@mail.carpals.ir:465'
-CARPAL_MAIL_FROM='CarPal <no-reply@carpals.ir>'
+CARPAL_SMTP_URL='smtps://noreply%40carpals.ir:THE_PASSWORD@mail.carpals.ir:465'
+CARPAL_MAIL_FROM='CarPal <noreply@carpals.ir>'
 CARPAL_MAIL_MAX_PER_HOUR=300
 # CARPAL_MAIL_REPLY_TO='support@carpals.ir'     # only if you chose the Reply-To option
 ```
@@ -134,7 +142,7 @@ CARPAL_MAIL_MAX_PER_HOUR=300
 
   Keep the whole URL in single quotes, and do not use a single quote inside the password.
 
-- To use port 587 instead: `CARPAL_SMTP_URL='smtp://no-reply%40carpals.ir:THE_PASSWORD@mail.carpals.ir:587'`. The backend then requires STARTTLS and never sends unencrypted.
+- To use port 587 instead: `CARPAL_SMTP_URL='smtp://noreply%40carpals.ir:THE_PASSWORD@mail.carpals.ir:587'`. The backend then requires STARTTLS and never sends unencrypted.
 - **Hourly limit.** Shared hosting caps how many messages a domain may send per hour. Ask the host for your plan's number (cPanel does not show it to you) and set `CARPAL_MAIL_MAX_PER_HOUR` below it (default 300). Above the cap, ordinary notifications wait for the next hour, while sign-in codes and security notices always go out.
 
 Then test and restart:
@@ -171,7 +179,7 @@ Last, sign in to the admin console with an administrator account. The sign-in co
 
 ## 9. Changing the mailbox password later
 
-1. In cPanel, **Email Accounts → no-reply → Manage**, set a new password.
+1. In cPanel, **Email Accounts → noreply → Manage**, set a new password.
 2. Put it into `CARPAL_SMTP_URL` in `/carpal/config/backend.env` (percent-encoded).
 3. Run `mail:test` (section 7), then `4-start.sh`.
 

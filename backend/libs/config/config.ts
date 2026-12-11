@@ -105,7 +105,7 @@ const EnvSchema = z
     // --- Email (backend S26a, NI-07): the carpals.ir mailbox on the cPanel host, through authenticated SMTP submission.
     /** file: backend/.data/outbox-mail.jsonl (dev, tests); smtp: CARPAL_SMTP_URL. Default: file in lite mode, smtp in full mode. */
     CARPAL_MAIL_TRANSPORT: z.enum(['file', 'smtp']).optional(),
-    CARPAL_MAIL_FROM: z.string().min(3).max(200).default('CarPal <no-reply@carpals.ir>'),
+    CARPAL_MAIL_FROM: z.string().min(3).max(200).default('CarPal <noreply@carpals.ir>'),
     CARPAL_MAIL_REPLY_TO: z.string().min(3).max(200).optional(),
     /** Messages per hour through SMTP (shared hosting quota): above it non-critical mail waits; codes and security notices go. */
     CARPAL_MAIL_MAX_PER_HOUR: z.coerce.number().int().min(1).max(100_000).default(300),

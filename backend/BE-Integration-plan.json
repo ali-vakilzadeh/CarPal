@@ -3,7 +3,7 @@
     "title": "CarPal backend integration plan: release and deploy the test editions",
     "file": "backend/BE-Integration-plan.json",
     "created": "2026-11-26",
-    "last_updated": "2026-12-08",
+    "last_updated": "2026-12-11",
     "status": "in_progress",
     "owner_request_2026_11_26": "Review backend/dev_plan.json, pwa/BR-update-plan.json and backend/BR-update-plan.json; give an end-to-end plan to release and deploy the backend as a limited test edition for the key user journeys: car owner PWA and admin console first, the provider portal second. Part vendors and fleets are postponed. The product is not released to the public: testers only, for stress testing, fault tolerance and security, which are the main targets. Move all remaining actions of the three plans into this file and move the old plans to docs/dev-history/backend/.",
     "purpose": "The one integrated plan for the backend and the client work the backend release depends on, from the frozen contract 1.5.0 to Test Edition 1 (car owner PWA + admin console) and Test Edition 2 (provider journeys). It replaces backend/dev_plan.json, backend/BR-update-plan.json and pwa/BR-update-plan.json, which are kept unchanged as history.",
@@ -583,7 +583,10 @@
             "DP:OQ-05",
             "BR:S26b.open[2]"
           ],
-          "report": "2026-12-08. Register written: backend/deploy/security-register.md (R-01..R-17, severity, bucket, mitigation, status, owner sign-off column; T4.5 continues it). Checks on staging: strict auth with private_key_jwt and DPoP through both BFFs; the PWA's only cookie is __Host-cp_sid (Secure, HttpOnly, SameSite=Strict); api. sends HSTS preload, nosniff, CSP default-src 'none' with sandbox, no-store; pwa. nonce CSP with strict-dynamic and Trusted Types, X-Frame-Options DENY; TLS 1.1 refused, certificates to 2027-02/03; only 22/80/443 listen publicly; /carpal/config 750 and each env file readable only by its own service group, keys 600; 2 days of journal (load runs included) hold no token, password field or email address; media answers nosniff + CSP sandbox + explicit disposition; pnpm audit --prod clean for backend and PWA; unattended-upgrades on. Acceptance: no open high or critical finding in fix-before-TE1. Fix-before-TE1 items are configuration or owner actions, not vulnerabilities: R-01 edge sign-in limit (F9, owner picks the numbers), R-05 off-server backup destination, R-08 /root leftovers (cleanup), R-09 Neshan Search (F12); R-02 (F10) is fixed and verified. Accepted-for-test: R-03 admin gate none (owner decision), R-04 single ADM (no second four-eyes approver), R-06 SMTP file mode, R-10 seed tool's in-process STRICT_AUTH=0, R-12 no malware scan (TE-DQ-07), R-14 no breached-password check (OQ-05, DI-13). Before public launch: R-07 host firewall and root SSH, R-11 secrets unencrypted on the owner's PC, R-13 media domain (TE-DQ-08), R-15 AAL2 (DI-11), R-16 master-secret rotation (NP-13), R-17 risk-based sign-in and abuse signals (NI-01, NI-05). Sign-offs are pending with the owner (column in the register)."
+          "report": "2026-12-08. Register written: backend/deploy/security-register.md (R-01..R-17, severity, bucket, mitigation, status, owner sign-off column; T4.5 continues it). Checks on staging: strict auth with private_key_jwt and DPoP through both BFFs; the PWA's only cookie is __Host-cp_sid (Secure, HttpOnly, SameSite=Strict); api. sends HSTS preload, nosniff, CSP default-src 'none' with sandbox, no-store; pwa. nonce CSP with strict-dynamic and Trusted Types, X-Frame-Options DENY; TLS 1.1 refused, certificates to 2027-02/03; only 22/80/443 listen publicly; /carpal/config 750 and each env file readable only by its own service group, keys 600; 2 days of journal (load runs included) hold no token, password field or email address; media answers nosniff + CSP sandbox + explicit disposition; pnpm audit --prod clean for backend and PWA; unattended-upgrades on. Acceptance: no open high or critical finding in fix-before-TE1. Fix-before-TE1 items are configuration or owner actions, not vulnerabilities: R-01 edge sign-in limit (F9, owner picks the numbers), R-05 off-server backup destination, R-08 /root leftovers (cleanup), R-09 Neshan Search (F12); R-02 (F10) is fixed and verified. Accepted-for-test: R-03 admin gate none (owner decision), R-04 single ADM (no second four-eyes approver), R-06 SMTP file mode, R-10 seed tool's in-process STRICT_AUTH=0, R-12 no malware scan (TE-DQ-07), R-14 no breached-password check (OQ-05, DI-13). Before public launch: R-07 host firewall and root SSH, R-11 secrets unencrypted on the owner's PC, R-13 media domain (TE-DQ-08), R-15 AAL2 (DI-11), R-16 master-secret rotation (NP-13), R-17 risk-based sign-in and abuse signals (NI-01, NI-05). Sign-offs are pending with the owner (column in the register).",
+          "notes": [
+            "2026-12-11 (owner): every sign-off still pending in the register moves to after the tests, before the production launch (T4.5). R-01 and R-06 fixed, R-05 accepted for the test."
+          ]
         }
       ]
     },
@@ -636,17 +639,17 @@
             "F6 (docs): deploy.md says 'Upload with WinSCP'; a scripted upload must use the working copy (CRLF) until F1 is fixed. backend/deploy/deploy.md step 2 also asks for DNS of admin-api, which is never published. STATUS: Docs 2026-12-08: deploy.md step 4 documents the scripted tar/scp upload; step 2 already marks admin-api DNS optional.",
             "F7 (kit bug, fixed by hand on staging 2026-12-07): backend, PWA and console are installed by root with one pnpm store (/root/.local/share/pnpm/store), so node_modules files are hard links to the same inodes; each kit's chown -R then changes the group for all three apps. After admin-update.sh ran, the backend files were root:carpal-admin 0640, and the next backend restart crash-looped (ERR_INVALID_PACKAGE_CONFIG, permission denied on zod/package.json; 53 restarts in about 4 minutes). The PWA tree was in the same state. Repair: copied every multi-linked file in /carpal/{backend,pwa,admin}/src to its own inode, reran 3-permissions.sh and the PWA and console chown/chmod, then restarted all three (health 200, 0 errors). Fix in the kits: install with --config.package-import-method=copy (or a separate --store-dir per app) in 2-build.sh, pwa-update.sh and admin-update.sh; rollback backups under /carpal/backups still share inodes. Staging workaround (reversible, no kit change): 'pnpm config set --global package-import-method copy' as root; confirmed in all three app folders (no project .npmrc overrides it). Lesson: the 19:4x 'all services active' check missed this because the backend still had its modules loaded; verify by restarting each service after any app update. All six services are enabled at boot and /swapfile is in fstab; a full reboot test is not done yet. STATUS: Fixed 2026-12-07: 2-build.sh, pwa-update.sh and admin-update.sh install with --config.package-import-method=copy.",
             "F8 (kit bug, fixed 2026-12-07): server-setup leaves CARPAL_ADMIN_EMAIL as an account in pending_verification without a sign-in method, and staff-bootstrap skipped it as 'exists', so the first admin could never sign in. tools/db/staff.ts now adopts exactly that state (pending_verification and no authentication method of any type); every other existing account is left as it is. Test in s26a.int.test.ts.",
-            "F9 (tuning, owner call before testers): nginx's per-IP sign-in zone carpal_signin allows 2 requests a minute plus a burst. Behind mobile CGNAT (common in Iran) many users share one address, so a busy carrier address can lock real users out of sign-in for minutes; the backend already limits per account (5/15 min) and per IP (30/15 min). Proposal: raise the edge zone (for example 10 r/m, burst 30) and keep the backend limits as the brute-force guard. Measured in T1.11 S-03, where it produced every 429.",
+            "F9 (tuning, owner call before testers): nginx's per-IP sign-in zone carpal_signin allows 2 requests a minute plus a burst. Behind mobile CGNAT (common in Iran) many users share one address, so a busy carrier address can lock real users out of sign-in for minutes; the backend already limits per account (5/15 min) and per IP (30/15 min). Proposal: raise the edge zone (for example 10 r/m, burst 30) and keep the backend limits as the brute-force guard. Measured in T1.11 S-03, where it produced every 429. STATUS: fixed 2026-12-11 (owner approved 10 r/m, burst 30): templates/nginx-carpal.conf and the live staging site, nginx -t ok and reloaded.",
             "F10 (fixed in code 2026-12-08, deploy pending): a PostgreSQL restart (observability.sh loading pg_stat_statements) terminated the backend's idle pool connections; pg emits 'error' on the pool, nothing listened, so the backend process exited with status 1 and systemd restarted it (NRestarts=1). Any server-side end of an idle connection (restart, pg_terminate_backend, a network cut) did the same. libs/db/database.ts: idleConnectionLost listener on the app and analytics pools; libs/db/database.int.test.ts. observability.sh now stops the backend around the restart. STATUS: fixed, verify on the next staging update. Also libs/outbox/relay.ts: the LISTEN client is dropped on 'error' and LISTEN runs again after 5 s (polling continues meanwhile); tests libs/db/database.int.test.ts and libs/outbox/relay.int.test.ts. STATUS: deployed and verified on staging 2026-12-08: pg_terminate_backend of every carpal_* session (both carpal_worker sessions; the API pools had no idle client) left NRestarts 0 and /v1/health 200, logged 'database idle connection lost' and the relay warning, and a new LISTEN carpal_outbox session appeared within 12 s.",
             "F11 (fixed 2026-12-08): observability.sh first pointed the sysstat-collect override at /usr/lib/sysstat/debian-sa1, the cron wrapper, which exits at once when systemd runs, so sar collected nothing. Now sa1 15 4; verified 15 s samples on staging. STATUS: fixed and verified.",
-            "F12 (owner action, 2026-12-08 Neshan live check from staging, three single calls, no load): the service key is set (CARPAL_GEOCODER=neshan, key in backend.env, backup /root/backend.env.bak-neshan; the backend restarted clean). /v4/geocoding and /v5/reverse answer 200 OK; /v1/search answers 485 'Api Key services not match': the key lacks the Search service, so the PWA and console address search would answer 503 UNAVAILABLE, and each such failure counts towards the geocoder's circuit breaker, which then pauses geocoding and reverse too. Owner: enable Search (and keep Geocoding and Reverse) on the service key in the Neshan panel, then repeat the one search call. STATUS: open, owner."
+            "F12 (owner action, 2026-12-08 Neshan live check from staging, three single calls, no load): the service key is set (CARPAL_GEOCODER=neshan, key in backend.env, backup /root/backend.env.bak-neshan; the backend restarted clean). /v4/geocoding and /v5/reverse answer 200 OK; /v1/search answers 485 'Api Key services not match': the key lacks the Search service, so the PWA and console address search would answer 503 UNAVAILABLE, and each such failure counts towards the geocoder's circuit breaker, which then pauses geocoding and reverse too. Owner: enable Search (and keep Geocoding and Reverse) on the service key in the Neshan panel, then repeat the one search call. STATUS: open, owner. 2026-12-11: the owner reports that the key has every permission in the Neshan panel. Checked: staging uses exactly that key; one search call still answers 485. STATUS: open, owner (ask Neshan support why /v1/search refuses the key)."
           ],
           "open_for_done": [
-            "Staff accounts: /carpal/config/staff-bootstrap.json and CARPAL_STAFF_INITIAL_PASSWORD from the owner, then staff-bootstrap.sh (runbook.md 'First staff accounts').",
-            "Done 2026-12-07: CARPAL_SIGNUP_INVITE_FILE=/carpal/config/signup-invites.txt (comment-only, root:carpal 640), so sign-up is closed for everyone until tester addresses are added.",
-            "Owner: copy backend.env, db-admin.env, oauth-client-keys.json, oauth-admin-client-keys.json, pwa.env and admin.env from /carpal/config into the password manager (CARPAL_MASTER_SECRET also encrypts uploads).",
-            "Before testers: add tester addresses to signup-invites.txt (T1.09), then real SMTP (CARPAL_MAIL_TRANSPORT is file), Neshan keys (address search answers 503 without them), consent texts (seed-consent-texts.sh), the exchange rate, LETSENCRYPT_EMAIL / certbot account email.",
-            "Acceptance: a second install from the documents alone, with F1-F3 fixed, and the install time recorded."
+            "Second install from the documents alone after the owner reinstalls the VPS (Docs/vps-ssh-setup.md; wait for the owner's flag), with the install time recorded. It also brings the R-18 PWA fix to staging: check that /en/shop/<unknown> answers 404 with a visible page.",
+            "Staff accounts: admin@carpals.ir is in staff-bootstrap.json and CARPAL_STAFF_INITIAL_PASSWORD is set, but the account still has no password on staging. Run staff-bootstrap.sh after the reinstall, because the initial password is valid for 7 days only. The owner adds admin-2@carpals.ir as the second ADM.",
+            "Before testers: consent and policy texts (staging still shows placeholder v1.0 texts; owner, OWN-05 and OWN-07), the exchange rate (OWN-04; 1 USD = 3,000,000 IRR per the owner), Neshan Search (F12), LETSENCRYPT_EMAIL=admin@carpals.ir at the reinstall.",
+            "Done 2026-12-07/11: sign-up is invite-only and tester@carpals.ir is on the list; the owner has copies of /carpal/config (secrets/env-base-1, newer: secrets/restore-base-2).",
+            "Done 2026-12-11: real mail. CARPAL_MAIL_TRANSPORT=smtp as noreply@carpals.ir through mail.carpals.ir:465; mail-test.sh delivered a message. smtp.carpals.ir shows a self-signed certificate, so it is not used."
           ]
         },
         {
@@ -655,7 +658,8 @@
           "status": "in_progress",
           "work": [
             "Add a scheduled nightly backup (PostgreSQL dump of both databases and roles, /carpal/upload snapshot, /carpal/config) with retention, copied off the server (encrypted) - today backups are taken only by 0-predeploy.sh at each update.",
-            "Restore onto a clean server and measure RTO and RPO; rollback with deploy.md Rollback; dry run of the key-rotation procedure for the client keys and database role passwords (master-secret rotation itself is NP-13)."
+            "Restore onto a clean server and measure RTO and RPO; rollback with deploy.md Rollback; dry run of the key-rotation procedure for the client keys and database role passwords (master-secret rotation itself is NP-13).",
+            "2026-12-11 (owner): no off-server copy during the tests; it is switched on with the production server (age key pair and target then)."
           ],
           "acceptance": [
             "Restored server passes the smoke test; measured RTO and RPO within exit_criteria.fault_tolerance."
@@ -663,22 +667,23 @@
           "carried_items": [],
           "report": "2026-12-08: backend/deploy/backup.sh built. --install writes carpal-backup.service/.timer (nightly BACKUP_TIME 03:15 server time, RandomizedDelaySec 10m, Persistent, Nice 10, idle I/O) that runs the deployed copy; a run takes a flock, calls 0-predeploy.sh --no-stop (both databases, globals, config, data, uploads with hard links, code, SHA256SUMS, KEEP_BACKUPS pruning) and, when BACKUP_AGE_RECIPIENT and BACKUP_REMOTE are set in deploy.conf, sends one age-encrypted <timestamp>.tar.age by rsync over ssh (3 tries). deploy.conf.example and deploy.md ('Nightly backup', scripts table, daily look) updated. Staging: installed, first scheduled run 2026-12-08 03:17 UTC; a manual run made a 12 MB backup in 2 s with the service running; an age round trip with a throwaway key (encrypt the newest folder, decrypt, sha256sum -c SHA256SUMS) passed. Not yet: the off-server rsync leg (no target yet).",
           "open_for_done": [
-            "Owner: an off-server target (BACKUP_REMOTE + an ssh key for it) and an age key pair made on the owner's machine (public key into BACKUP_AGE_RECIPIENT); then backup.sh --install again and one manual run.",
-            "Restore drill on a clean server (the VPS reinstall the owner runs when asked): restore the newest backup as in deploy.md 'Moving to a new server', smoke test, measure RTO; RPO is at most 24 h with the nightly timer.",
-            "Rollback rehearsal with deploy.md Rollback, and the key-rotation dry run (client keys, database role passwords)."
+            "Restore drill on the reinstalled VPS from secrets/restore-base-2 (backup 20261211-143940, checksums verified on the owner's PC), as in deploy.md \"Moving to a new server\"; smoke test; measure the RTO. RPO is at most 24 h with the nightly timer.",
+            "Rollback rehearsal with deploy.md Rollback, and the key-rotation dry run (client keys, database role passwords).",
+            "Production only: off-server target (BACKUP_REMOTE with its ssh key) and an age key pair (public key into BACKUP_AGE_RECIPIENT), then backup.sh --install and one manual run."
           ]
         },
         {
           "id": "T2.4",
           "title": "Release candidate",
-          "status": "not_started",
+          "status": "done",
           "work": [
             "Commit, run the audit snapshot and the audit agent per CLAUDE.md, tag te1-rc1 (backend, PWA, console in one commit or matching tags), and write the release notes (contract 1.5.0, migrations, settings that changed)."
           ],
           "acceptance": [
             "Tag exists; release notes list every new backend.env and pwa.env setting."
           ],
-          "carried_items": []
+          "carried_items": [],
+          "report": "2026-12-11. Release notes: Docs/release-notes/te1-rc1.md (contract 1.5.0, migrations 0100-0117, every backend.env, pwa.env and deploy.conf setting added or removed since the plan began). Pre-commit audit by the advisor (owner decision 2026-12-11; the project audit agent is not available). Tag te1-rc1 is local, not pushed. T2.2 and T2.3 are not finished: fixes from the reinstall rehearsal go into te1-rc2."
         }
       ]
     },
@@ -728,11 +733,13 @@
             {
               "id": "OWN-09",
               "item": "Neshan: service key (backend) and web map key restricted to the app hosts; one live check; quota and price (DQ-29).",
-              "status_2026_12_08": "Service key set on staging; geocoding and reverse OK; search refused (485, service not enabled on the key: T2.2 F12). Web map key not used in TE1 (TE-DQ-04 (c), no basemap). Quota and price still owner."
+              "status_2026_12_08": "Service key set on staging; geocoding and reverse OK; search refused (485, service not enabled on the key: T2.2 F12). Web map key not used in TE1 (TE-DQ-04 (c), no basemap). Quota and price still owner.",
+              "status_2026_12_11": "Search still refused (485) with the key the owner opened for every service: T2.2 F12."
             },
             {
               "id": "OWN-10",
-              "item": "cPanel mailboxes (no-reply@ and the staff mailboxes), SMTP login in backend.env, the hourly sending limit, mail-test.sh from the API server."
+              "item": "cPanel mailboxes (noreply@ and the staff mailboxes), SMTP login in backend.env, the hourly sending limit, mail-test.sh from the API server.",
+              "status_2026_12_11": "noreply@, admin@, admin-2@ and tester@carpals.ir exist; SMTP works from staging. Open: the hourly sending limit of the hosting plan (default 300 in use)."
             },
             {
               "id": "OWN-11",
@@ -4658,5 +4665,5 @@
       }
     }
   ],
-  "last_updated": "2026-12-08"
+  "last_updated": "2026-12-11"
 }

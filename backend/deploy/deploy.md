@@ -361,7 +361,7 @@ This skips the audit entry and the second approver of the staff operation, so us
 
 Since backend S26a the backend sends mail through the **carpals.ir mailbox on the cPanel host** (authenticated SMTP submission to `mail.carpals.ir`), never from the API server itself: the domain's SPF record ends in `-all` and lists only the mail hosts, so mail sent directly from this server would be rejected or marked as spam. Roundcube (webmail) is only the reader of that mailbox; the backend does not use it. Step by step for cPanel: [email_setup_guide.md](email_setup_guide.md).
 
-1. In cPanel → **Email Accounts**, create the sending mailbox (default `no-reply@carpals.ir`) with a long random password. Ask the host for the plan's **hourly sending limit**.
+1. In cPanel → **Email Accounts**, create the sending mailbox (default `noreply@carpals.ir`) with a long random password. Ask the host for the plan's **hourly sending limit**.
 2. From this server, check that the mail server answers on 465 (or 587):
 
    ```bash
@@ -370,7 +370,7 @@ Since backend S26a the backend sends mail through the **carpals.ir mailbox on th
 
    It must print `Verification: OK` and the mail server's banner. If it hangs, the hosting firewall blocks this server: ask the host to allow outgoing SMTP from `185.110.190.201`, or try 587 (`openssl s_client -starttls smtp -connect mail.carpals.ir:587`).
 
-3. In `/carpal/config/backend.env` set `CARPAL_MAIL_TRANSPORT=smtp` and `CARPAL_SMTP_URL='smtps://no-reply%40carpals.ir:<password>@mail.carpals.ir:465'` (percent-encode `@ : / %` in the password: `%40 %3A %2F %25`), keep `CARPAL_MAIL_FROM='CarPal <no-reply@carpals.ir>'`, and set `CARPAL_MAIL_MAX_PER_HOUR` below the host's limit (default 300). Outside dev the backend refuses plain SMTP and a certificate that does not verify.
+3. In `/carpal/config/backend.env` set `CARPAL_MAIL_TRANSPORT=smtp` and `CARPAL_SMTP_URL='smtps://noreply%40carpals.ir:<password>@mail.carpals.ir:465'` (percent-encode `@ : / %` in the password: `%40 %3A %2F %25`), keep `CARPAL_MAIL_FROM='CarPal <noreply@carpals.ir>'`, and set `CARPAL_MAIL_MAX_PER_HOUR` below the host's limit (default 300). Outside dev the backend refuses plain SMTP and a certificate that does not verify.
 4. Send a test message from this server, then restart:
 
    ```bash
