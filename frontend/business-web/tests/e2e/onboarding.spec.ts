@@ -76,10 +76,10 @@ test('a new owner creates a business, reaches the location step and resumes ther
     await page.getByLabel('City').fill('Tehran');
     await page.getByRole('button', { name: 'Save and continue' }).click();
     const far = page.getByRole('button', { name: 'Save anyway' });
-    const later = page.getByRole('status').getByText('Finish this step in CarPal Workshop');
-    await expect(far.or(later).first()).toBeVisible({ timeout: 30_000 });
+    const services = page.getByRole('heading', { name: 'What do you repair?' });
+    await expect(far.or(services).first()).toBeVisible({ timeout: 30_000 });
     if (await far.isVisible()) await far.click();
-    await expect(later).toBeVisible({ timeout: 30_000 });
+    await expect(services).toBeVisible({ timeout: 30_000 });
     await expect(page).toHaveURL(/step=services/);
     resumeAt = 'services';
   }
@@ -144,7 +144,7 @@ test('steps 5 and 6: a private photo job, then hours that become availability ru
   await page.waitForURL(/\/en\/provider\/start/, { timeout: 60_000 });
   await expect(page.getByRole('heading', { name: 'Start your business' })).toBeVisible({ timeout: 30_000 });
 
-  // Step 1 in the UI; the location, a service and a brand through the BFF (step 2 has its own test; 3 and 4 are PP3b).
+  // Step 1 in the UI; the location, a service and a brand through the BFF (step 2 and steps 3-4 have their own tests).
   await page.getByLabel('Business name').fill(`Onb Photos ${Date.now() % 100_000}`);
   await page.getByLabel('Business phone').fill('0912 345 6789');
   await page.getByLabel('I accept the CarPal terms for my business.').check();
@@ -249,4 +249,78 @@ test('steps 5 and 6: a private photo job, then hours that become availability ru
     expect((await rules()).every((r) => r.max_concurrent_appointments === 2)).toBe(true);
   }
   expect((await rules()).map((r) => r.day_of_week).sort()).toEqual([0, 1, 2, 3, 4]);
+});
+
+test('steps 3 and 4: repairs and brands become self-declared capabilities and coverage, then step 5 @pilot', async ({ page }) => {
+  await signIn(page, '/en/provider/start');
+  await page.waitForURL(/\/en\/provider\/start/, { timeout: 60_000 });
+  await expect(page.getByRole('heading', { name: 'Start your business' })).toBeVisible({ timeout: 30_000 });
+  await page.getByLabel('Business name').fill(`Onb Repairs ${Date.now() % 100_000}`);
+  await page.getByLabel('Business phone').fill('0912 345 6789');
+  await page.getByLabel('I accept the CarPal terms for my business.').check();
+  await page.getByRole('button', { name: 'Create the business' }).click();
+  await page.waitForURL(/step=location/, { timeout: 60_000 });
+  const memberships = (await ok(page, 'GET', '/v1/me/memberships')) as {
+    items: { role: string; organization: { id: string; status: string } | null }[];
+  };
+  const orgId = memberships.items.find((m) => m.role === 'provider_owner' && m.organization?.status === 'draft')!.organization!.id;
+  // Step 2 through the BFF (it has its own test).
+  await ok(page, 'POST', `/v1/orgs/${orgId}/locations`, {
+    name: 'Main workshop',
+    address_line_1: '14 Sattarkhan Street',
+    city: 'Tehran',
+    country: 'IR',
+    pin: { lat: 35.7, lng: 51.38 },
+    public_address_visibility: 'exact',
+    timezone: 'Asia/Tehran',
+    is_primary: true,
+  });
+
+  // Step 3: a repair at "Advanced", and one of its single jobs when it has any.
+  await page.goto('/en/provider/start?step=services');
+  await expect(page.getByRole('heading', { name: 'What do you repair?' })).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await expect(page.getByText('Choose at least one kind of repair.')).toBeVisible();
+  await page.getByRole('group', { name: 'Repairs' }).getByRole('button').first().click();
+  const chosen = page.getByRole('list', { name: 'Repairs you chose' });
+  await chosen.getByRole('button', { name: 'Advanced' }).click();
+  await chosen.getByRole('button', { name: 'Add single jobs' }).click();
+  const tasks = chosen.getByRole('group', { name: 'Single jobs (optional)' }).getByRole('button');
+  const noTasks = chosen.getByText('This repair has no single jobs to choose.');
+  await expect(tasks.first().or(noTasks)).toBeVisible({ timeout: 30_000 });
+  const withTask = !(await noTasks.isVisible());
+  if (withTask) await tasks.first().click();
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+
+  // Step 4: a brand, and one of its models when it has any.
+  await page.waitForURL(/step=brands/, { timeout: 60_000 });
+  await expect(page.getByRole('heading', { name: 'Which brands do you work on?' })).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('group', { name: 'Car brands' }).getByRole('button').first().click();
+  const brands = page.getByRole('list', { name: 'Brands you chose' });
+  await brands.getByRole('button', { name: 'Choose models' }).click();
+  const models = brands.getByRole('group', { name: 'Models (optional)' }).getByRole('button');
+  const noModels = brands.getByText('This brand has no models to choose.');
+  await expect(models.first().or(noModels)).toBeVisible({ timeout: 30_000 });
+  const withModel = !(await noModels.isVisible());
+  if (withModel) await models.first().click();
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await page.waitForURL(/step=portfolio/, { timeout: 60_000 });
+  await expect(page.getByText('Add a job')).toBeVisible({ timeout: 30_000 });
+
+  // What the owner declared is self-declared and active: "Offered", confidence 0 (acceptance).
+  const caps = ((await ok(page, 'GET', `/v1/orgs/${orgId}/provider/capabilities?limit=50`)) as { items: Json[] }).items;
+  expect(caps).toHaveLength(withTask ? 2 : 1);
+  for (const c of caps)
+    expect(c).toMatchObject({ source: 'self_declared', status: 'active', confidence_level: 'self_declared', experience_level: 'advanced' });
+  const cats = ((await ok(page, 'GET', `/v1/orgs/${orgId}/provider/service-categories?limit=50`)) as { items: Json[] }).items;
+  expect(cats).toEqual([expect.objectContaining({ experience_level: 'advanced', status: 'active' })]);
+  const cov = ((await ok(page, 'GET', `/v1/orgs/${orgId}/provider/coverage?limit=50`)) as { items: Json[] }).items;
+  // Only the most specific choice is written: the model when one was chosen, else the whole brand.
+  expect(cov).toHaveLength(1);
+  expect(cov[0]).toMatchObject({ status: 'active', coverage_level: 'standard' });
+  expect(!!cov[0]!.model_node_id).toBe(withModel);
+
+  // Back on step 3, the saved repair stays chosen and greyed, labelled "Offered".
+  await page.goto('/en/provider/start?step=services');
+  await expect(page.getByRole('list', { name: 'Repairs you chose' }).getByText('Offered').first()).toBeVisible({ timeout: 30_000 });
 });

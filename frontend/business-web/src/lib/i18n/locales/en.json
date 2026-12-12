@@ -206,6 +206,55 @@
         "refusedText": "Nothing was changed. Save with one appointment at a time and no break, and change it later when your plan allows.",
         "saveSimple": "Save with one at a time",
         "changed": "Your hours changed in another window. Reload the page and try again."
+      },
+      "services": {
+        "intro": "Choose the kinds of repair you do and how experienced you are in each. Customers find you by these. Each choice shows as \"Offered\" until jobs and reviews prove it.",
+        "missing": "Choose at least one kind of repair.",
+        "chosen": "Repairs you chose",
+        "savedNote": "Greyed choices are saved. You change them later in your catalog.",
+        "offered": "Offered",
+        "level": "Your experience",
+        "levelSaved": "Experience: {{level}}",
+        "levels": {
+          "beginner": "Beginner",
+          "intermediate": "Intermediate",
+          "advanced": "Advanced",
+          "specialist": "Specialist"
+        },
+        "tasks": "Single jobs (optional)",
+        "addTasks": "Add single jobs",
+        "tasksError": "Could not load the jobs for this repair.",
+        "noTasks": "This repair has no single jobs to choose."
+      },
+      "brands": {
+        "intro": "Choose the car brands you work on. You can narrow a brand down to models and series, or leave it as the whole brand.",
+        "missing": "Choose at least one brand.",
+        "chosen": "Brands you chose",
+        "savedNote": "Greyed choices are saved. You change them later in your catalog.",
+        "models": "Models (optional)",
+        "addModels": "Choose models",
+        "modelsError": "Could not load the models of this brand.",
+        "noModels": "This brand has no models to choose.",
+        "series": "Series of {{model}} (optional)",
+        "someSkipped": "Some choices were not saved. Check them and try again."
+      },
+      "suggestions": {
+        "title": "Suggestions from CarPal AI",
+        "intro": "Suggestions are not shown to customers until you approve them.",
+        "listLabel": "Suggestions waiting for you",
+        "ask": "Suggest from my profile",
+        "pending": "Waiting for you",
+        "approve": "Approve",
+        "reject": "Reject",
+        "decideFailed": "Could not save your answer. Try again.",
+        "unknown": "Unknown item",
+        "needConsent": "Suggestions need your consent to AI analysis, and this business has not given it yet.",
+        "needPlan": "Suggestions are not part of your plan.",
+        "tooMany": "Too many requests. Try again in a few minutes.",
+        "unavailable": "Suggestions are not available right now.",
+        "failed": "Could not make suggestions. Try again later.",
+        "slow": "Suggestions are taking longer than usual. Come back to this step later to see them.",
+        "none": "No new suggestions."
       }
     },
     "map": {

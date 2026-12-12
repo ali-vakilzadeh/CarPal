@@ -5,10 +5,17 @@
 // so an owner can start in one app and go on in the other. Neither app trusts a saved step past missing data.
 import type {
   AppointmentType,
+  ApprovalGatedStatus,
   AvailabilityRule,
   AvailabilityRuleWrite,
+  Capability,
+  CapabilityWrite,
   ContactChannel,
+  Coverage,
+  CoverageWrite,
+  ExperienceLevel,
   HoursSpec,
+  ServiceCategoryWrite,
   PriceTier,
   ProviderProfile,
   ProviderProfileWrite,
@@ -21,8 +28,8 @@ import type { Business } from '@/features/shell';
 export const WEB_STEPS = ['business', 'location', 'services', 'brands', 'portfolio', 'hours', 'verification', 'preview'] as const;
 export type WebStep = (typeof WEB_STEPS)[number];
 
-/** The steps this version builds; the others show where to finish meanwhile (PP3b, PP4b). */
-export const BUILT_STEPS: readonly WebStep[] = ['business', 'location', 'portfolio', 'hours'];
+/** The steps this version builds; the others show where to finish meanwhile (PP4b). */
+export const BUILT_STEPS: readonly WebStep[] = ['business', 'location', 'services', 'brands', 'portfolio', 'hours'];
 
 export const isWebStep = (v: unknown): v is WebStep => typeof v === 'string' && (WEB_STEPS as readonly string[]).includes(v);
 export const stepIndex = (s: WebStep) => WEB_STEPS.indexOf(s);
@@ -195,6 +202,134 @@ export function profileWithModes(p: ProviderProfile, modes: readonly ServiceMode
 
 /** Whether two lists of service modes hold the same modes. */
 export const sameModes = (a: readonly ServiceMode[], b: readonly ServiceMode[]) => a.length === b.length && a.every((m) => b.includes(m));
+
+// ---------------------------------------------------------------- 3. what you repair, 4. brands (PP3b)
+
+/** Experience levels (ExperienceLevel), lowest first. */
+export const EXPERIENCE_LEVELS = ['beginner', 'intermediate', 'advanced', 'specialist'] as const satisfies readonly ExperienceLevel[];
+/** The level of a newly chosen repair until the owner picks another (as the Workshop app). */
+export const DEFAULT_EXPERIENCE: ExperienceLevel = 'intermediate';
+
+/** Rows of the approval-gated collections (service categories, coverage, capabilities). */
+interface Gated {
+  status: ApprovalGatedStatus;
+}
+/** What the owner offers: active rows. A pending AI suggestion is never shown or counted as offered. */
+export const offeredRows = <R extends Gated>(rows: readonly R[]) => rows.filter((r) => r.status === 'active');
+/** AI suggestions waiting for the owner's decision (provider.gated_decide). */
+export const pendingRows = <R extends Gated>(rows: readonly R[]) => rows.filter((r) => r.status === 'pending_provider_approval');
+/**
+ * Rows that block creating the same combination again: active and pending ones (the backend answers DUPLICATE). A
+ * rejected or inactive row is created again as self-declared.
+ */
+const blocking = <R extends Gated>(rows: readonly R[]) =>
+  rows.filter((r) => r.status === 'active' || r.status === 'pending_provider_approval');
+
+/** One repair the owner chose in step 3: a service system, its level and optional single tasks. */
+export interface RepairChoice {
+  systemId: string;
+  level: ExperienceLevel;
+  taskIds: readonly string[];
+}
+
+/**
+ * Step 3's writes. A service category per system not yet in the catalog (what the profile and resume read), and a
+ * self-declared capability per system and per chosen task without a brand (54 §2.1: confidence 0, "Offered"). Brands
+ * are not multiplied into capabilities: the brands of step 4 are coverage. Combinations already saved or waiting as a
+ * suggestion are left out; a suggestion is accepted through its Approve button, not by declaring it again.
+ */
+export function repairWrites(
+  choices: readonly RepairChoice[],
+  categories: readonly (Gated & { taxonomy_node_id: string })[],
+  capabilities: readonly Capability[],
+): { categories: ServiceCategoryWrite[]; capabilities: CapabilityWrite[] } {
+  const hasCategory = new Set(blocking(categories).map((c) => c.taxonomy_node_id));
+  const capKey = (system: string, task: string | null) => `${system}/${task ?? ''}`;
+  const hasCap = new Set(
+    blocking(capabilities)
+      .filter((c) => !c.brand_node_id && !c.model_node_id && !c.series_node_id)
+      .map((c) => capKey(c.service_system_node_id, c.service_task_node_id ?? null)),
+  );
+  const out = { categories: [] as ServiceCategoryWrite[], capabilities: [] as CapabilityWrite[] };
+  for (const ch of choices) {
+    if (!hasCategory.has(ch.systemId))
+      out.categories.push({ taxonomy_node_id: ch.systemId, experience_level: ch.level, visibility: 'public' });
+    for (const task of [null, ...ch.taskIds]) {
+      if (hasCap.has(capKey(ch.systemId, task))) continue;
+      out.capabilities.push({
+        service_system_node_id: ch.systemId,
+        ...(task ? { service_task_node_id: task } : {}),
+        experience_level: ch.level,
+        public_visibility: true,
+      });
+    }
+  }
+  return out;
+}
+
+/** A vehicle the business works on: a brand, optionally one model of it, optionally one series of that model. */
+export interface VehicleKey {
+  brand: string;
+  model?: string;
+  series?: string;
+}
+
+export const vehicleKey = (v: VehicleKey) => [v.brand, v.model ?? '', v.series ?? ''].join('/');
+export const coverageVehicle = (c: Coverage): VehicleKey => ({
+  brand: c.brand_node_id,
+  ...(c.model_node_id ? { model: c.model_node_id } : {}),
+  ...(c.series_node_id ? { series: c.series_node_id } : {}),
+});
+
+/** The level of coverage the web set-up writes (as the Workshop app's set-up). */
+export const COVERAGE_LEVEL = 'standard' as const;
+/** Rows per provider.coverage_create request (the contract's limit). */
+export const COVERAGE_BATCH = 200;
+
+/**
+ * Step 4's coverage rows: the chosen vehicles not already saved or waiting as a suggestion (engine and fuel are not
+ * asked here). Only the most specific choices are written (Docs/11 Ch.2 step 4: BMW → 3 Series → E90 covers the E90,
+ * not every BMW): a brand with a chosen model under it, or a model with a chosen series, is not written on its own. A
+ * series without its model is refused by the backend, so such a choice is dropped.
+ */
+export function coverageWrites(chosen: readonly VehicleKey[], existing: readonly Coverage[]): CoverageWrite[] {
+  const have = new Set(blocking(existing).map((c) => vehicleKey(coverageVehicle(c))));
+  const seen = new Set<string>();
+  const out: CoverageWrite[] = [];
+  const narrower = (v: VehicleKey) =>
+    chosen.some((w) => w.brand === v.brand && (v.model ? !v.series && w.model === v.model && !!w.series : !!w.model));
+  for (const v of chosen) {
+    if (v.series && !v.model) continue;
+    if (narrower(v)) continue;
+    const k = vehicleKey(v);
+    if (have.has(k) || seen.has(k)) continue;
+    seen.add(k);
+    out.push({
+      brand_node_id: v.brand,
+      ...(v.model ? { model_node_id: v.model } : {}),
+      ...(v.series ? { series_node_id: v.series } : {}),
+      coverage_level: COVERAGE_LEVEL,
+    });
+  }
+  return out;
+}
+
+/** Skipped coverage rows that are a real problem: 'not_unique' only means the row is already there. */
+export const coverageProblems = (skipped: readonly { index: number; code: string }[]) => skipped.filter((s) => s.code !== 'not_unique');
+
+/** Items in groups of `size` (coverage_create takes up to 200 rows). */
+export function chunks<T>(items: readonly T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+  return out;
+}
+
+/** Brands whose name contains the search text (case and Persian/Arabic letter forms ignored). */
+export function matchName(name: string, search: string): boolean {
+  const fold = (s: string) => s.toLocaleLowerCase().replace(/ي/g, 'ی').replace(/ك/g, 'ک').trim();
+  const q = fold(search);
+  return q === '' || fold(name).includes(q);
+}
 
 // ---------------------------------------------------------------- 5. photos of your work (PP4.T1)
 

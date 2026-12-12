@@ -1,11 +1,15 @@
 'use client';
 // Business set-up in the Web UI (provider plan PP3.T1-T3; Docs/11 Ch.2 P-ONB-01..08) at /<locale>/provider/start.
-// Eight steps; this version builds steps 1, 2, 5 and 6 and shows the rest as "finish in CarPal Workshop":
+// Eight steps; this version builds steps 1 to 6 and shows the rest as "finish in CarPal Workshop":
 //   1 Your business  name, type, contact, descriptions per language, languages spoken, price level, preferred channel,
 //                    terms and the optional AI analysis consent (a new business only)
 //                    → org.create or org.update, provider.profile_put, org.consents_grant, onboarding.accept_terms
 //   2 Where          pin map, typed address, pin check that warns, exact address or area, how the shop works (also
 //                    at the customer, pick-up), radius, directions (location-step.tsx, loaded only on this step)
+//   3 What you repair  service systems, experience level, optional single tasks → provider.service_category_create
+//                    and self-declared capabilities (services-step.tsx, PP3b)
+//   4 Brands         brand, optional model and series → provider.coverage_create (brands-step.tsx, PP3b); steps 3
+//                    and 4 also list AI suggestions that stay pending until the owner approves them (suggestions.tsx)
 //   5 Photos         past jobs with Before/After photos, kept private (PRV-OQ-06) → provider.portfolio_create,
 //                    media.attach (portfolio-step.tsx, PP4.T1)
 //   6 Hours          the week, slot length, appointment types, buffer, how many at a time → availability rules, one a
@@ -14,7 +18,7 @@
 // app), so the owner can leave and continue in either app. The step is also in the address (?step=), because creating
 // the first business swaps the shell around this page: the page then opens again on the step it was on. A returning
 // owner resumes at the asked or saved step but never past missing data (resumeStep). "AI help with the description"
-// waits for a backend job that writes text (PRV-BR-19); ai.profile_helper suggests capabilities and comes with PP3b.
+// waits for a backend job that writes text (PRV-BR-19).
 import type { Location, OnboardingProgress, Organization, PriceTier, ProviderProfile, ProviderType } from '@carpal/api-contracts';
 import { StateBlock } from '@carpal/business-ui';
 import { useQueryClient } from '@tanstack/react-query';
@@ -53,6 +57,8 @@ import {
 
 // The map and its step load only when the owner reaches step 2; steps 5 and 6 likewise.
 const LocationStep = lazy(() => import('./location-step'));
+const ServicesStep = lazy(() => import('./services-step'));
+const BrandsStep = lazy(() => import('./brands-step'));
 const PortfolioStep = lazy(() => import('./portfolio-step'));
 const HoursStep = lazy(() => import('./hours-step'));
 
@@ -275,7 +281,7 @@ function Wizard({ init }: { init: WizardInit }) {
           <LocationStep orgId={orgId} data={data} onDone={done} />
         </Suspense>
       ) : null}
-      {(step === 'portfolio' || step === 'hours') && orgId ? (
+      {(step === 'services' || step === 'brands' || step === 'portfolio' || step === 'hours') && orgId ? (
         <Suspense
           fallback={
             <p className="cpw-text-caption" role="status">
@@ -283,11 +289,10 @@ function Wizard({ init }: { init: WizardInit }) {
             </p>
           }
         >
-          {step === 'portfolio' ? (
-            <PortfolioStep orgId={orgId} data={data} onDone={done} />
-          ) : (
-            <HoursStep orgId={orgId} data={data} onDone={done} />
-          )}
+          {step === 'services' ? <ServicesStep orgId={orgId} data={data} onDone={done} /> : null}
+          {step === 'brands' ? <BrandsStep orgId={orgId} data={data} onDone={done} /> : null}
+          {step === 'portfolio' ? <PortfolioStep orgId={orgId} data={data} onDone={done} /> : null}
+          {step === 'hours' ? <HoursStep orgId={orgId} data={data} onDone={done} /> : null}
         </Suspense>
       ) : null}
       {!BUILT_STEPS.includes(step) ? <LaterPanel /> : null}

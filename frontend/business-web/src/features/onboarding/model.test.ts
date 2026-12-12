@@ -1,8 +1,17 @@
-import type { AvailabilityRule, ProviderProfile } from '@carpal/api-contracts';
+import type { AvailabilityRule, Capability, Coverage, ProviderProfile } from '@carpal/api-contracts';
 import { describe, expect, it } from 'vitest';
 import type { Business } from '@/features/shell/model';
 import {
+  BUILT_STEPS,
+  COVERAGE_BATCH,
   DEFAULT_CAPACITY,
+  chunks,
+  coverageProblems,
+  coverageWrites,
+  matchName,
+  offeredRows,
+  pendingRows,
+  repairWrites,
   badDays,
   capacityFrom,
   hoursFromRules,
@@ -194,6 +203,97 @@ const rule = (id: string, day: number, over: Partial<AvailabilityRule> = {}): Av
     status: 'active',
     ...over,
   }) as AvailabilityRule;
+
+describe('steps 3 and 4: what you repair and brands (PP3b)', () => {
+  const cap = (o: Partial<Capability>): Capability =>
+    ({ id: 'c', service_system_node_id: 'sys', status: 'active', source: 'self_declared', ...o }) as Capability;
+  const cov = (o: Partial<Coverage>): Coverage => ({ id: 'v', brand_node_id: 'b1', status: 'active', ...o }) as Coverage;
+
+  it('builds every step up to 6 in the web; 7 and 8 stay in the Workshop app', () => {
+    expect(BUILT_STEPS).toEqual(['business', 'location', 'services', 'brands', 'portfolio', 'hours']);
+  });
+
+  it('shows active rows as offered and keeps AI suggestions apart until approved', () => {
+    const rows = [cap({ id: 'a' }), cap({ id: 'p', status: 'pending_provider_approval' }), cap({ id: 'r', status: 'rejected' })];
+    expect(offeredRows(rows).map((r) => r.id)).toEqual(['a']);
+    expect(pendingRows(rows).map((r) => r.id)).toEqual(['p']);
+  });
+
+  it('writes a public category per new system and a self-declared capability per system and task', () => {
+    const w = repairWrites([{ systemId: 's1', level: 'advanced', taskIds: ['t1', 't2'] }], [], []);
+    expect(w.categories).toEqual([{ taxonomy_node_id: 's1', experience_level: 'advanced', visibility: 'public' }]);
+    expect(w.capabilities).toEqual([
+      { service_system_node_id: 's1', experience_level: 'advanced', public_visibility: true },
+      { service_system_node_id: 's1', service_task_node_id: 't1', experience_level: 'advanced', public_visibility: true },
+      { service_system_node_id: 's1', service_task_node_id: 't2', experience_level: 'advanced', public_visibility: true },
+    ]);
+    // No source, status or confidence is sent: the backend makes every one of these self-declared.
+    for (const c of w.capabilities) expect(Object.keys(c)).not.toContain('source');
+  });
+
+  it('skips what is saved or waiting as a suggestion, but declares again what was rejected', () => {
+    const w = repairWrites(
+      [{ systemId: 's1', level: 'beginner', taskIds: ['t1', 't2', 't3'] }],
+      [{ taxonomy_node_id: 's1', status: 'active' }],
+      [
+        cap({ service_system_node_id: 's1' }),
+        cap({ service_system_node_id: 's1', service_task_node_id: 't1', status: 'pending_provider_approval' }),
+        cap({ service_system_node_id: 's1', service_task_node_id: 't2', status: 'rejected' }),
+        // A brand-specific capability is a different combination and does not block the general one.
+        cap({ service_system_node_id: 's1', service_task_node_id: 't3', brand_node_id: 'b1' }),
+      ],
+    );
+    expect(w.categories).toEqual([]);
+    expect(w.capabilities.map((c) => c.service_task_node_id)).toEqual(['t2', 't3']);
+  });
+
+  it('writes standard coverage for the most specific new vehicles only, drops a series without its model and duplicates', () => {
+    const w = coverageWrites(
+      [
+        { brand: 'b1' },
+        { brand: 'b2' },
+        { brand: 'b2' },
+        { brand: 'b2', model: 'm1' },
+        { brand: 'b2', model: 'm1', series: 's1' },
+        { brand: 'b3', series: 'orphan' },
+        { brand: 'b4' },
+        { brand: 'b5' },
+        { brand: 'b5', model: 'm5' },
+      ],
+      [cov({}), cov({ brand_node_id: 'b4', status: 'pending_provider_approval' })],
+    );
+    // b2 → m1 → s1 is written as the series only; b5 → m5 as the model only.
+    expect(w).toEqual([
+      { brand_node_id: 'b2', model_node_id: 'm1', series_node_id: 's1', coverage_level: 'standard' },
+      { brand_node_id: 'b5', model_node_id: 'm5', coverage_level: 'standard' },
+    ]);
+  });
+
+  it('treats a not_unique skip as saved and any other skip as a problem', () => {
+    expect(
+      coverageProblems([
+        { index: 0, code: 'not_unique' },
+        { index: 1, code: 'reference_not_found' },
+      ]),
+    ).toEqual([{ index: 1, code: 'reference_not_found' }]);
+  });
+
+  it('sends coverage in requests of at most 200 rows', () => {
+    const parts = chunks(
+      Array.from({ length: 450 }, (_, i) => i),
+      COVERAGE_BATCH,
+    );
+    expect(parts.map((p) => p.length)).toEqual([200, 200, 50]);
+    expect(chunks([], COVERAGE_BATCH)).toEqual([]);
+  });
+
+  it('finds brands ignoring case and Arabic letter forms', () => {
+    expect(matchName('Peugeot', 'peu')).toBe(true);
+    expect(matchName('کیا', 'كيا')).toBe(true);
+    expect(matchName('BMW', '  ')).toBe(true);
+    expect(matchName('BMW', 'audi')).toBe(false);
+  });
+});
 
 describe('step 5: photos of past jobs (PP4.T1)', () => {
   it('pairs the n-th Before with the n-th After, a lone photo under its own key', () => {
