@@ -137,6 +137,32 @@ describe('upload state machine (P7.T2, SEC-UP-1..3)', () => {
     expect(JSON.parse(s.requests[0]!.body!).mime_type).toBe('image/jpeg');
   });
 
+  it('resizes showcase photos before hashing when asked, and sends the original when resizing fails (PRV-GD-04)', async () => {
+    const s = setup({ gets: [() => json(200, asset({ media_type: 'image', mime_type: 'image/jpeg', scan_status: 'clean' }))] });
+    const big = new File([new Uint8Array(50)], 'big.png', { type: 'image/png' });
+    const small = new File([new Uint8Array(7)], 'big.jpg', { type: 'image/jpeg' });
+    s.deps.resize = vi.fn(async () => small);
+    const states: UploadState[] = [];
+    const final = await runUpload({ file: big, purpose: 'portfolio', ownerId: OWNER, resize: true }, s.deps, (st) => states.push(st));
+    expect(states.map((st) => st.phase)).toContain('resizing');
+    expect(final.phase).toBe('ready');
+    expect(final.file).toBe(small);
+    expect(JSON.parse(s.requests[0]!.body!)).toMatchObject({ mime_type: 'image/jpeg', file_size_bytes: 7, purpose: 'portfolio' });
+
+    const s2 = setup({ gets: [() => json(200, asset({ media_type: 'image', mime_type: 'image/png', scan_status: 'clean' }))] });
+    s2.deps.resize = async () => {
+      throw new Error('no decoder');
+    };
+    const kept = await runUpload({ file: big, purpose: 'portfolio', ownerId: OWNER, resize: true }, s2.deps, () => undefined);
+    expect(kept.phase).toBe('ready');
+    expect(JSON.parse(s2.requests[0]!.body!)).toMatchObject({ mime_type: 'image/png', file_size_bytes: 50 });
+
+    const s3 = setup({ gets: [() => json(200, asset({ media_type: 'image', mime_type: 'image/png', scan_status: 'clean' }))] });
+    s3.deps.resize = vi.fn(async () => small);
+    await runUpload({ file: big, purpose: 'portfolio', ownerId: OWNER }, s3.deps, () => undefined);
+    expect(s3.deps.resize).not.toHaveBeenCalled();
+  });
+
   it('asks for a JPEG when the browser cannot convert HEIC', async () => {
     const s = setup();
     s.deps.convertHeic = async () => {

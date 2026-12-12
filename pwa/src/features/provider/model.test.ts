@@ -15,6 +15,7 @@ import {
   splitMinutes,
   waitingForCustomer,
   workshopPath,
+  workshopDestination,
   workshopTabOf,
 } from './model';
 
@@ -145,5 +146,16 @@ describe('Today rules', () => {
     expect(ready.map((a) => a.id)).toEqual(['b']);
     expect(waitingForCustomer({ customer_consent_status: 'requested', status: 'draft' })).toBe(true);
     expect(waitingForCustomer({ customer_consent_status: 'granted', status: 'published' })).toBe(false);
+  });
+});
+
+describe('business notification destinations (PW8.T2)', () => {
+  it('opens the request, the review, the approval or the photo', () => {
+    const d = (template_key: string, reference: { type: string; id: string } | null) => workshopDestination({ template_key, reference }, 'fa');
+    expect(d('appointment.request_received', { type: 'appointment', id: 'a1' })).toBe('/fa/provider/requests/a1');
+    expect(d('review.received', { type: 'review', id: 'r1' })).toBe('/fa/provider/replies/reviews/r1');
+    expect(d('review.approval_needed', { type: 'review_approval', id: 'p1' })).toBe('/fa/provider/replies/approvals/p1');
+    expect(d('portfolio.consent_answered', { type: 'portfolio_item', id: 'ph 1' })).toBe('/fa/provider/photos/ph%201');
+    expect(d('system.notice', null)).toBeNull();
   });
 });

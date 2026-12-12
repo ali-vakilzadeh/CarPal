@@ -14,7 +14,7 @@ import { ConsentLinkPage } from './consent-link';
 import { InviteLinkPage } from './invite-link';
 import { ReviewPage } from './review-page';
 import { ActivityReviews } from './reviews-tab';
-import { grantFor } from './storage';
+import { carryLink, grantFor } from './storage';
 
 vi.mock('next/navigation', () => import('../../../tests/support/next-navigation'));
 vi.mock('next/link', () => import('../../../tests/support/next-link'));
@@ -286,6 +286,52 @@ describe('/l/cn showcase consent', () => {
       decision: 'grant',
       policy_version: '2026-10',
     });
+  });
+
+  it('back from logging in (token carried in the tab), says Approved, not "incomplete link", after the answer', async () => {
+    window.history.replaceState(null, '', '/l/cn');
+    carryLink('cn', 'tok_consent12345');
+    renderApp(<ConsentLinkPage />, {
+      locale: 'en',
+      session: signedIn(),
+      handlers: {
+        'consents.request_view': () => ({
+          consent_type: 'showcase_publishing',
+          requested_by: {
+            id: ORG,
+            name: 'Reza Auto Suspension',
+            organization_type: 'provider',
+            slug: 'reza-auto',
+            logo_url: null,
+            status: 'active',
+            verification_status: 'verified',
+          },
+          scope: { type: 'portfolio_item', id: ID(6) },
+          purpose_i18n_key: 'consent.purpose.portfolio_showcase',
+          preview_media_urls: [],
+          expires_at: '2026-11-13T10:00:00Z',
+        }),
+        'consents.request_respond': () => ({ consent: null }),
+      },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    expect(await screen.findByText('Approved')).toBeTruthy();
+    expect(screen.queryByText('This link is incomplete. Open it again from the email.')).toBeNull();
+  });
+
+  it('back from logging in, an expired request says so after the carried token is dropped', async () => {
+    window.history.replaceState(null, '', '/l/cn');
+    carryLink('cn', 'tok_consent12345');
+    renderApp(<ConsentLinkPage />, {
+      locale: 'en',
+      session: signedIn(),
+      handlers: {
+        'consents.request_view': () => {
+          throw new ApiProblem(410, { code: 'LINK_EXPIRED' });
+        },
+      },
+    });
+    expect(await screen.findByText('This request has expired')).toBeTruthy();
   });
 
   it('asks a guest to log in before showing anything', async () => {

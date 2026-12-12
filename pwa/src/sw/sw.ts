@@ -10,7 +10,8 @@
 //             cache —, logout (cp:logout), an accepted update (cp:skip-waiting) and version checks;
 //   fetch     the rules of routes.ts; snapshots and private pages are stored only for the user /bff/session names;
 //   push      shows the notification; a click opens or focuses the page it belongs to.
-import { clickTarget, parsePush } from './push';
+import { clickTarget, parsePush, pickClient } from './push';
+import { isWorkshopPath } from './workshop-links';
 import {
   META_CACHE,
   PAGES_CACHE,
@@ -364,14 +365,15 @@ self.addEventListener('push', (e) => {
     (async () => {
       const { locale } = await loadState();
       const p = parsePush(e.data ? e.data.text() : null, locale);
+      const target = clickTarget(p, { locale, portalUrl: config.portalUrl });
       await self.registration.showNotification(p.title, {
         body: p.body,
-        icon: '/icons/icon-192.png',
+        icon: isWorkshopPath(target) ? '/icons/workshop-192.png' : '/icons/icon-192.png',
         badge: '/icons/badge-96.png',
         lang: locale,
         dir: locale === 'fa' ? 'rtl' : 'ltr',
         ...(p.notificationId ? { tag: p.notificationId } : {}),
-        data: { target: clickTarget(p, { locale, portalUrl: config.portalUrl }) },
+        data: { target },
       });
     })(),
   );
@@ -385,7 +387,7 @@ self.addEventListener('notificationclick', (e) => {
       const absolute = new URL(target, self.location.origin);
       if (absolute.origin === self.location.origin) {
         const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-        const same = open.find((c) => new URL(c.url).origin === self.location.origin);
+        const same = pickClient(open, absolute.pathname, self.location.origin);
         if (same) {
           await same.focus();
           await same.navigate(absolute.href).catch(() => self.clients.openWindow(absolute.href));

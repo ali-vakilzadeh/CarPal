@@ -5,10 +5,13 @@ import {
   CounterTile,
   JobStatusBar,
   PartLines,
+  PhotoCheck,
   PreVisitReport,
   ReplyEditor,
   RequestCard,
   ReviewCard,
+  ShowcaseCard,
+  ShowcaseSteps,
   StateBlock,
   StatusChip,
   appointmentTone,
@@ -311,5 +314,62 @@ describe('@carpal/business-ui PW5 components', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(initialsOf('سارا مرادی')).toBe('سم');
     expect(initialsOf('reza')).toBe('R');
+  });
+});
+
+describe('@carpal/business-ui PW7 components', () => {
+  it('shows the showcase steps with the current one marked', () => {
+    render(
+      <ShowcaseSteps
+        label="Showcase steps"
+        steps={[
+          { key: 'photos', label: 'Photos' },
+          { key: 'check', label: 'Check' },
+          { key: 'send', label: 'Send' },
+        ]}
+        current={1}
+      />,
+    );
+    const list = screen.getByRole('list', { name: 'Showcase steps' });
+    expect(list.querySelector('[aria-current="step"]')?.textContent).toBe('Check');
+    expect(list.querySelectorAll('.is-done')).toHaveLength(1);
+  });
+
+  it('renders a showcase card with its cover, status and meta', () => {
+    render(
+      <ShowcaseCard
+        href="/en/provider/photos/p1"
+        title="Brake pads · Peugeot 206"
+        coverUrl="https://cdn.example/t.jpg"
+        status={{ text: 'Waiting for customer', tone: 'signal' }}
+        meta="2 Nov · 4 photos"
+        attention
+      />,
+    );
+    const link = screen.getByRole('link');
+    expect(link.getAttribute('href')).toBe('/en/provider/photos/p1');
+    expect(link.className).toContain('is-attention');
+    expect(link.textContent).toContain('Waiting for customer');
+    expect(link.querySelector('img')?.getAttribute('src')).toBe('https://cdn.example/t.jpg');
+  });
+
+  it('lets a flagged photo be blurred or kept, and picks the cover', () => {
+    const onChoice = vi.fn();
+    const onCover = vi.fn();
+    render(
+      <PhotoCheck
+        src="https://cdn.example/a.jpg"
+        alt="After photo 1"
+        roleLabel="After"
+        flag={{ text: 'Plate or face found', blurLabel: 'Blur', keepLabel: 'Keep', choice: 'blur', onChoice, name: 'flag-a' }}
+        cover={{ label: 'Cover photo', name: 'cover', checked: false, onChange: onCover }}
+      />,
+    );
+    expect(screen.getByRole('img', { name: 'After photo 1' })).toBeTruthy();
+    expect((screen.getByRole('radio', { name: 'Blur' }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: 'Keep' }));
+    expect(onChoice).toHaveBeenCalledWith('keep');
+    fireEvent.click(screen.getByRole('radio', { name: 'Cover photo' }));
+    expect(onCover).toHaveBeenCalled();
   });
 });

@@ -28,6 +28,8 @@ export const PURPOSE_KINDS: Partial<Record<UploadPurpose, readonly UploadKind[]>
   verification_document: ['image', 'pdf'],
   // CarPal Workshop Close job: the invoice photo on the job log of a completed visit (provider plan PW4.T3); private, owned by the organization.
   job_log_photo: ['image'],
+  // CarPal Workshop before/after showcase photos (provider plan PW7); public once published, owned by the organization.
+  portfolio: ['image'],
 };
 
 const BY_MIME: Record<string, UploadMime> = {

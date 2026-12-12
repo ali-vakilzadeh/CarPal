@@ -11,7 +11,7 @@ import type { ApiClient } from '@/lib/api/client';
 import { ApiProblem } from '@/lib/api/problem';
 import { checkFile, isHeic, kindOf, mimeOf, type CheckProblem, type UploadKind, type UploadMime } from './policy';
 
-export type UploadPhase = 'checking' | 'converting' | 'hashing' | 'sending' | 'processing' | 'ready' | 'failed';
+export type UploadPhase = 'checking' | 'converting' | 'resizing' | 'hashing' | 'sending' | 'processing' | 'ready' | 'failed';
 
 export type UploadFailure =
   | CheckProblem
@@ -54,6 +54,8 @@ export interface UploadDeps {
   inspect: (file: File, kind: UploadKind) => Promise<Inspection>;
   /** HEIC/HEIF → JPEG in the browser; throws when it cannot. */
   convertHeic: (file: File) => Promise<File>;
+  /** A smaller JPEG of a photo, or null when it is small enough (only for requests with `resize`). */
+  resize?: (file: File) => Promise<File | null>;
   /** Base64 SHA-256 of the bytes (40 UploadInit.checksum_sha256). */
   sha256: (file: File) => Promise<string>;
   /** The signed PUT with the ticket's headers; resolves with the HTTP status. */
@@ -70,6 +72,8 @@ export interface UploadRequest {
   /** 'organization' for files of an organization the user is a member of, e.g. a fleet driver's issue photos (P12). */
   ownerType?: 'user' | 'organization';
   signal?: AbortSignal;
+  /** Bring photos down to ≤ 2048 px / about 600 KB before sending (public showcase photos, PRV-GD-04). */
+  resize?: boolean;
 }
 
 export const POLL = { firstMs: 1_000, maxMs: 5_000, factor: 1.5, timeoutMs: 120_000 } as const;
@@ -140,9 +144,25 @@ export async function runUpload(req: UploadRequest, deps: UploadDeps, emit: (s: 
     }
     set({ file, converted: true, phase: 'checking' });
   }
-  const mime = mimeOf(file);
-  const kind = mime ? kindOf(mime) : null;
+  let mime = mimeOf(file);
+  let kind = mime ? kindOf(mime) : null;
   set({ mime, kind });
+  // Photos are made smaller first when asked; a photo the browser cannot resize is sent as it is.
+  if (req.resize && kind === 'image' && deps.resize && checkFile(req.purpose, { mime, size: 1 }) !== 'type') {
+    set({ phase: 'resizing' });
+    try {
+      const smaller = await deps.resize(file);
+      if (smaller) {
+        file = smaller;
+        mime = mimeOf(file);
+        kind = mime ? kindOf(mime) : null;
+        set({ file, mime, kind });
+      }
+    } catch {
+      // keep the original
+    }
+    set({ phase: 'checking' });
+  }
   const early = checkFile(req.purpose, { mime, size: file.size });
   if (early) return fail(early);
   if (kind === 'pdf' && !(await looksLikePdf(file))) return fail('type');

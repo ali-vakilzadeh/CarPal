@@ -80,24 +80,9 @@ export function portalHref(portalUrl: string, locale: string, orgId: string | nu
 
 // ---------------------------------------------------------------- notifications
 
-/** Business notifications the Workshop renders in its own words (dictionary provider.notifications.templates.*). */
-export const WORKSHOP_TEMPLATE_KEYS = [
-  'appointment.request_received',
-  'appointment.customer_message',
-  'appointment.delay',
-  'appointment.cancelled',
-  'appointment.status_updated',
-  'review.received',
-  'review.approval_needed',
-  'review.approval_reminder',
-  'organization.verified',
-  'organization.location_corrected',
-  'organization.verification_info_requested',
-  'organization.verification_rejected',
-  'organization.profile_corrected',
-] as const;
-const WORKSHOP_TEMPLATES = new Set<string>(WORKSHOP_TEMPLATE_KEYS);
-export const isWorkshopTemplate = (key: string) => WORKSHOP_TEMPLATES.has(key);
+// Business notifications the Workshop renders in its own words (dictionary provider.notifications.templates.*). The
+// template list lives in src/sw/workshop-links.ts: the worker routes push clicks with it (PW8.T2).
+export { isWorkshopTemplate, WORKSHOP_TEMPLATE_KEYS } from '@/sw/workshop-links';
 
 /**
  * Where a business notification opens inside the Workshop (surfaces.workshop_pwa.push_and_deep_links). Requests and
@@ -117,6 +102,8 @@ export function workshopDestination(
       return workshopPath(locale, id ? `replies/reviews/${id}` : 'replies');
   }
   if (n.reference?.type === 'appointment' && id) return workshopPath(locale, `requests/${id}`);
+  // A showcase consent answer (push_and_deep_links; no template yet, PRV-BR-09) opens the photo.
+  if (n.reference?.type === 'portfolio_item' && id) return workshopPath(locale, `photos/${id}`);
   return null;
 }
 

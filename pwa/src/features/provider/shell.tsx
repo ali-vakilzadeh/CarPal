@@ -1,7 +1,7 @@
 'use client';
 // The CarPal Workshop shell (PW1.T2, T3, T7; surfaces.workshop_pwa.navigation): a top bar with the business name
 // (switch to another business or to the personal app), the business notifications bell and the Workshop menu
-// (Open in Web UI, notification settings, language, theme, sign out), and the bottom tab bar Today · Requests ·
+// (Open in Web UI, Set up this phone and the push switch (PW8.T3), notification settings, language, theme, sign out), and the bottom tab bar Today · Requests ·
 // Replies · Photos. The gate below the session gate: no provider business → the compact-onboarding entry; the
 // memberships could not be read → an error with Retry. The consumer shell (header, left navigation) is not used here.
 import Link from 'next/link';
@@ -22,6 +22,7 @@ import type { MessageKey } from '@/lib/i18n/keys';
 import { useWorkshop } from './context';
 import { portalHref, workshopPath, workshopTabOf, type Business, type WorkshopTab } from './model';
 import { WorkshopBell } from './notifications';
+import { WorkshopPushSwitch } from './setup';
 
 /** Closes an open disclosure panel on Esc (focus back on its button) or on a pointer outside it. */
 function useDismiss(
@@ -182,6 +183,13 @@ function WorkshopMenu() {
                 </span>
               </OpenInWebUi>
             </li>
+            <li>
+              <Link href={workshopPath(locale, 'setup')} className="pwa-menu-item" onClick={() => setOpen(false)}>
+                <Icon name="phone" size={20} />
+                <span>{t('provider.menu.setup')}</span>
+              </Link>
+            </li>
+            <WorkshopPushSwitch />
             <li>
               <Link href={`/${locale}/settings/notifications`} className="pwa-menu-item" onClick={() => setOpen(false)}>
                 <Icon name="bell" size={20} />

@@ -31,11 +31,16 @@ export interface UploadZoneProps {
   className?: string;
   /** Files owned by an organization the user belongs to (a fleet driver's issue photos, P12) instead of the user. */
   organizationId?: string;
+  /** Photos are made smaller (≤ 2048 px) before sending (public showcase photos). */
+  resize?: boolean;
+  /** At most this many uploads in the list; extra files are not started. */
+  max?: number;
 }
 
 const PHASE_TEXT: Record<Exclude<UploadPhase, 'failed'>, MessageKey> = {
   checking: 'media.phase.checking',
   converting: 'media.phase.converting',
+  resizing: 'media.phase.resizing',
   hashing: 'media.phase.preparing',
   sending: 'media.phase.sending',
   processing: 'media.phase.processing',
@@ -73,7 +78,18 @@ const FINAL: ReadonlySet<UploadFailure> = new Set([
   'quarantined',
 ]);
 
-export function UploadZone({ group, purpose, label, hint, multiple = true, paste = true, className, organizationId }: UploadZoneProps) {
+export function UploadZone({
+  group,
+  purpose,
+  label,
+  hint,
+  multiple = true,
+  paste = true,
+  className,
+  organizationId,
+  resize,
+  max,
+}: UploadZoneProps) {
   const t = useT();
   const api = useApiClient();
   const session = useSession();
@@ -85,9 +101,11 @@ export function UploadZone({ group, purpose, label, hint, multiple = true, paste
 
   const add = (files: FileList | File[] | null) => {
     if (!files || !ownerId) return;
-    const list = [...files];
+    let list = [...files];
+    if (!multiple) list = list.slice(0, 1);
+    if (max !== undefined) list = list.slice(0, Math.max(0, max - items.length));
     if (list.length === 0) return;
-    startUploads(multiple ? list : list.slice(0, 1), { group, purpose, ownerId, ownerType: organizationId ? 'organization' : 'user', api });
+    startUploads(list, { group, purpose, ownerId, ownerType: organizationId ? 'organization' : 'user', api, resize });
   };
 
   useEffect(() => {
@@ -132,7 +150,7 @@ export function UploadZone({ group, purpose, label, hint, multiple = true, paste
           variant="secondary"
           icon="plus"
           aria-describedby={hintId}
-          disabled={!ownerId}
+          disabled={!ownerId || (max !== undefined && items.length >= max)}
           onClick={() => input.current?.click()}
         >
           {t('media.choose')}

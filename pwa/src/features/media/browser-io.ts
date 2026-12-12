@@ -16,7 +16,42 @@ const JPEG_QUALITY = 0.9;
 
 async function decodeImage(file: Blob): Promise<ImageBitmap> {
   if (typeof createImageBitmap !== 'function') throw new Error('no image decoder');
-  return createImageBitmap(file);
+  // Re-encoding through a canvas drops EXIF, so the photo's rotation is baked into the pixels here.
+  return createImageBitmap(file, { imageOrientation: 'from-image' });
+}
+
+async function encodeJpeg(bmp: ImageBitmap, width: number, height: number, quality: number): Promise<Blob> {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('no canvas');
+  ctx.drawImage(bmp, 0, 0, width, height);
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+  if (!blob) throw new Error('encode failed');
+  return blob;
+}
+
+/** Long side and size a public showcase photo is brought down to before upload (provider plan PRV-GD-04). */
+export const RESIZE = { maxEdge: 2048, maxBytes: 600 * 1024, quality: 0.85 } as const;
+
+/**
+ * A smaller JPEG of a photo (≤ 2048 px on the long side, rotation baked in), or null when the photo is already small
+ * enough. Throws when the browser cannot decode it; the engine then sends the original.
+ */
+export async function resizeImage(file: File): Promise<File | null> {
+  const bmp = await decodeImage(file);
+  try {
+    const edge = Math.max(bmp.width, bmp.height);
+    if (edge <= RESIZE.maxEdge && file.size <= RESIZE.maxBytes) return null;
+    const scale = Math.min(1, RESIZE.maxEdge / edge);
+    const blob = await encodeJpeg(bmp, Math.round(bmp.width * scale), Math.round(bmp.height * scale), RESIZE.quality);
+    if (scale === 1 && blob.size >= file.size) return null;
+    const name = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+    return new File([blob], name, { type: 'image/jpeg', lastModified: file.lastModified });
+  } finally {
+    bmp.close();
+  }
 }
 
 export async function inspectFile(file: File, kind: UploadKind): Promise<Inspection> {
@@ -55,14 +90,7 @@ function videoSeconds(file: File): Promise<number | null> {
 export async function convertHeicToJpeg(file: File): Promise<File> {
   const bmp = await decodeImage(file);
   try {
-    const canvas = document.createElement('canvas');
-    canvas.width = bmp.width;
-    canvas.height = bmp.height;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('no canvas');
-    ctx.drawImage(bmp, 0, 0);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY));
-    if (!blob) throw new Error('encode failed');
+    const blob = await encodeJpeg(bmp, bmp.width, bmp.height, JPEG_QUALITY);
     const name = file.name.replace(/\.(heic|heif)$/i, '') + '.jpg';
     return new File([blob], name, { type: 'image/jpeg', lastModified: file.lastModified });
   } finally {

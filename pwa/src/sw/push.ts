@@ -2,8 +2,11 @@
 // The backend's push sender (backend libs/infra PushSender) sends { title, body, data: { notification_id,
 // template_key } } with the text rendered in the recipient's locale (BA-18: secret-bearing messages never travel as
 // notifications). The payload has no reference or organization context (DI-71): a click opens the notifications
-// page, which finds the notification by id and goes on to its destination (features/notifications). A payload that
-// names an organization_context_id (business notification, DI-16) opens the business portal instead.
+// page, which finds the notification by id and goes on to its destination (features/notifications).
+// Business pushes (DI-16, provider-dev-plan PW8.T2): a Workshop template (a provider-only one, or any Workshop template
+// with an organization_context_id) opens the CarPal Workshop notifications list instead, which opens the request,
+// review or approval; other business templates (fleet, vendor) still open the business portal.
+import { isProviderOnlyTemplate, isWorkshopPath, isWorkshopTemplate, workshopNotificationsPath } from './workshop-links';
 
 export interface PushPayload {
   title: string;
@@ -53,10 +56,32 @@ export function parsePush(text: string | null, locale: string): PushPayload {
 
 /** Where a click on the notification goes. */
 export function clickTarget(
-  p: Pick<PushPayload, 'notificationId' | 'organizationContextId' | 'url'>,
+  p: Pick<PushPayload, 'notificationId' | 'organizationContextId' | 'url'> & { templateKey?: string | null },
   o: { locale: string; portalUrl: string },
 ) {
+  const key = p.templateKey ?? '';
+  if (isProviderOnlyTemplate(key) || (p.organizationContextId && isWorkshopTemplate(key)))
+    return workshopNotificationsPath(o.locale, p.notificationId, p.organizationContextId);
   if (p.organizationContextId) return o.portalUrl;
   if (p.url) return p.url;
   return p.notificationId ? `/${o.locale}/notifications?open=${encodeURIComponent(p.notificationId)}` : `/${o.locale}/notifications`;
+}
+
+/**
+ * Which open window a click reuses: for a Workshop target, a window already inside the Workshop (the installed app)
+ * first; otherwise, or when there is none, the first same-origin window. Null: open a new window.
+ */
+export function pickClient<C extends { url: string }>(clients: readonly C[], target: string, origin: string): C | null {
+  const same = clients.filter((c) => {
+    try {
+      return new URL(c.url).origin === origin;
+    } catch {
+      return false;
+    }
+  });
+  if (isWorkshopPath(target)) {
+    const workshop = same.find((c) => isWorkshopPath(new URL(c.url).pathname));
+    if (workshop) return workshop;
+  }
+  return same[0] ?? null;
 }

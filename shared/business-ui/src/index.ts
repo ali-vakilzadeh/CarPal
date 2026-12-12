@@ -15,3 +15,12 @@ export { ReviewCard, Stars, starsOf, type ReviewCardProps } from './review-card'
 export { ReplyEditor, type ReplyEditorAction, type ReplyEditorAi, type ReplyEditorProps, type ReplyEditorWords } from './reply-editor';
 export { ApprovalCard, initialsOf, type ApprovalAnswer, type ApprovalCardProps } from './approval-card';
 export { PartLines, emptyPartLine, type PartLine, type PartLinesProps, type PartLinesWords } from './part-lines';
+export {
+  PhotoCheck,
+  ShowcaseCard,
+  ShowcaseSteps,
+  type PhotoCheckProps,
+  type RedactionChoice,
+  type ShowcaseCardProps,
+  type ShowcaseStepsProps,
+} from './showcase';

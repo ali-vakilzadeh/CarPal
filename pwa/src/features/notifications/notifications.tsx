@@ -19,6 +19,7 @@ import { SkeletonList } from '@/components/shell/skeleton';
 import { StateView, stateFromProblem } from '@/components/shell/states';
 import { useToast } from '@/components/shell/toast';
 import { PushOffBanner } from '@/features/pwa';
+import { workshopNotificationsPath } from '@/sw/workshop-links';
 import { useApiClient, useApiInfiniteQuery, useApiQuery } from '@/lib/api/query';
 import { useFormat } from '@/lib/format/client';
 import { useLocale, useT } from '@/lib/i18n/client';
@@ -315,16 +316,26 @@ export function NotificationsScreen() {
   const items = q.clientFilter ? all.filter((n) => q.clientFilter!.includes(n.category)) : all;
 
   // A web push click opens /notifications?open=<id> (the push carries the id only, DI-71): go on to its destination
-  // once the notification is in the list; one that is not (a business notification, DI-16) leaves the list open.
+  // once the notification is in the list. One that is not is most likely a business notification (DI-16; the
+  // personal list has no organization rows): a member of a provider business goes on to the CarPal Workshop list,
+  // which opens it (provider-dev-plan PW8.T2); anyone else stays on this list. The memberships query is the one the
+  // header and the Workshop already share (same key, cached).
   const openId = search.get('open');
   const opened = useRef<string | null>(null);
+  const memberships = useApiQuery('me.memberships_list', { query: { status: 'active', limit: 50 } }, { staleTime: 5 * 60_000, enabled: !!openId });
   useEffect(() => {
     if (!openId || opened.current === openId || list.status !== 'success') return;
-    opened.current = openId;
     const n = all.find((x) => x.id === openId);
-    if (n) void open(n);
-    else router.replace(pathname, { scroll: false });
-  }, [openId, list.status, all, open, router, pathname]);
+    if (n) {
+      opened.current = openId;
+      void open(n);
+      return;
+    }
+    if (memberships.status === 'pending') return;
+    opened.current = openId;
+    const provider = memberships.data?.items.some((m) => m.status === 'active' && m.organization && m.role.startsWith('provider_'));
+    router.replace(provider ? workshopNotificationsPath(locale, openId) : pathname, { scroll: false });
+  }, [openId, list.status, all, open, router, pathname, memberships.status, memberships.data, locale]);
 
   return (
     <div className="pwa-notifications">

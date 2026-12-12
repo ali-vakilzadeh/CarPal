@@ -154,16 +154,18 @@ export function InviteLinkPage() {
   );
 
   if (token === undefined) return page(<div className="pwa-state" role="status" aria-busy="true" />);
-  if (token === null)
-    return page(
-      <StateView kind="removed" t={t} title={t('reviews.invite.title')} text={t('reviews.invite.missing')} action={fromProfile} />,
-    );
+  // An expired or used link drops the carried token (dropLink), so the token reads null after it: say why first, not
+  // "incomplete".
   if (problem === 'expired')
     return page(
       <StateView kind="removed" t={t} title={t('reviews.invite.expired')} text={t('reviews.invite.expiredText')} action={fromProfile} />,
     );
   if (problem === 'used')
     return page(<StateView kind="removed" t={t} title={t('reviews.invite.used')} text={t('reviews.invite.usedText')} action={activity} />);
+  if (token === null)
+    return page(
+      <StateView kind="removed" t={t} title={t('reviews.invite.title')} text={t('reviews.invite.missing')} action={fromProfile} />,
+    );
   if (problem === 'mismatch')
     return page(
       <StateView

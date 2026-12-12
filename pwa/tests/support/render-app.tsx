@@ -79,6 +79,8 @@ export function renderApp(
     phoneSignin?: boolean;
     /** CARPAL_PWA_WORKSHOP_SIGNUP (T1.08); absent = open, as in development. */
     workshopSignup?: boolean;
+    /** CARPAL_PWA_VAPID_PUBLIC_KEY; absent = none (web push controls hidden). */
+    vapidPublicKey?: string;
   } = {},
 ) {
   const locale = o.locale ?? 'fa';
@@ -97,15 +99,15 @@ export function renderApp(
         i18nVersion: 'bundled',
         source: 'live',
         phoneSigninAvailable: o.phoneSignin ?? true,
-        ...(o.workshopSignup === undefined
+        ...(o.workshopSignup === undefined && o.vapidPublicKey === undefined
           ? {}
           : {
               pwa: {
-                vapidPublicKey: null,
+                vapidPublicKey: o.vapidPublicKey ?? null,
                 portalUrl: 'https://web.carpals.ir',
                 supportEmail: 'support@carpals.ir',
                 regionTimeZone: 'Asia/Tehran',
-                workshopSignup: o.workshopSignup,
+                ...(o.workshopSignup === undefined ? {} : { workshopSignup: o.workshopSignup }),
               },
             }),
       }}

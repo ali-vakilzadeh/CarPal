@@ -69,6 +69,23 @@ describe('web push click', () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/fa/notifications', { scroll: false }));
     expect(router.push).not.toHaveBeenCalled();
   });
+
+  it('hands an id it does not list to CarPal Workshop for a provider member (PW8.T2)', async () => {
+    navigation.reset('/fa/notifications?open=other');
+    renderApp(<NotificationsScreen />, {
+      session: signedIn(),
+      handlers: {
+        'notifications.list': () => ({ items: [notification()], next_cursor: null }),
+        'notifications.unread_count': () => ({ count: 1 }),
+        'me.memberships_list': () => ({
+          items: [{ id: 'm1', role: 'provider_staff', status: 'active', organization: { id: 'org-1', name: 'Shop' } }],
+          next_cursor: null,
+        }),
+      },
+    });
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/fa/provider/notifications?open=other', { scroll: false }));
+    expect(router.push).not.toHaveBeenCalled();
+  });
 });
 
 function renderWithKey(ui: ReactNode, vapidPublicKey: string | null) {

@@ -300,24 +300,62 @@ describe('business notifications (PW1.T6)', () => {
 
 describe('entry (PW-AUTH-01)', () => {
   it('offers the hosted sign-in to guests and returns them to Today, sign-up to the compact onboarding', () => {
-    renderApp(<WorkshopEntry />, { locale: 'en', session: guest });
+    renderApp(
+      <WorkshopProvider>
+        <WorkshopEntry />
+      </WorkshopProvider>,
+      { locale: 'en', session: guest },
+    );
     const returnTo = (name: string) =>
       new URL(screen.getByRole('link', { name }).getAttribute('href')!, 'http://x').searchParams.get('return_to');
     // Straight back into the Workshop: not through the car owner's onboarding (PW2).
-    expect(returnTo(EN.entry.signIn)).toBe('/en/provider/today');
+    // Back to this entry page, which opens Set up this phone on a first run, else Today (PW8.T1).
+    expect(returnTo(EN.entry.signIn)).toBe('/en/provider');
     expect(returnTo(BUNDLED.en.shell.header.signUp)).toBe('/en/provider/start');
   });
 
   it('hides sign-up for new businesses while the Workshop sign-up is closed (T1.08)', () => {
-    renderApp(<WorkshopEntry />, { locale: 'en', session: guest, workshopSignup: false });
+    renderApp(
+      <WorkshopProvider>
+        <WorkshopEntry />
+      </WorkshopProvider>,
+      { locale: 'en', session: guest, workshopSignup: false },
+    );
     expect(screen.getByRole('link', { name: EN.entry.signIn })).toBeTruthy();
     expect(screen.queryByRole('link', { name: BUNDLED.en.shell.header.signUp })).toBeNull();
     expect(screen.queryByText(EN.entry.newBusiness, { exact: false })).toBeNull();
   });
 
-  it('sends a signed-in user straight to Today', async () => {
+  it('sends a signed-in member to Today once this device is set up (PW8)', async () => {
     navigation.reset('/en/provider');
-    renderApp(<WorkshopEntry />, { locale: 'en', session: signedIn('Reza') });
+    localStorage.setItem('cp:ws:setup', 'done');
+    renderApp(
+      <WorkshopProvider>
+        <WorkshopEntry />
+      </WorkshopProvider>,
+      { locale: 'en', session: signedIn('Reza'), handlers: handlers([membership('provider_owner')]) },
+    );
     await waitFor(() => expect(navigation.pathname).toBe('/en/provider/today'));
+  });
+
+  it('opens Set up this phone on the first run of a device, and the onboarding without a business (PW8.T1)', async () => {
+    navigation.reset('/en/provider');
+    const first = renderApp(
+      <WorkshopProvider>
+        <WorkshopEntry />
+      </WorkshopProvider>,
+      { locale: 'en', session: signedIn('Reza'), handlers: handlers([membership('provider_owner')]) },
+    );
+    await waitFor(() => expect(navigation.pathname).toBe('/en/provider/setup'));
+    first.unmount();
+
+    navigation.reset('/en/provider');
+    renderApp(
+      <WorkshopProvider>
+        <WorkshopEntry />
+      </WorkshopProvider>,
+      { locale: 'en', session: signedIn('Reza'), handlers: handlers([]) },
+    );
+    await waitFor(() => expect(navigation.pathname).toBe('/en/provider/start'));
   });
 });

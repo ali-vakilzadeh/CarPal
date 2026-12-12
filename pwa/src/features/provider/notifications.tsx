@@ -4,12 +4,14 @@
 // The personal bell and list of the consumer shell stay personal (no organization_id). Rows open the Workshop page of
 // the request or review; marking read goes by id, because mark_read's up_to has no organization filter and would
 // also mark personal notifications (provider plan PRV-BR-13).
+// PW8.T2: a web push click opens /provider/notifications?open=<id>[&org=<business>] (the push carries the id only,
+// DI-71); once ?org= has been applied, the list opens that notification's page and marks it read.
 import type { Notification } from '@carpal/api-contracts';
 import { StateBlock } from '@carpal/business-ui';
 import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useRef } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useRef } from 'react';
 import { Button } from '@/components/ds/button';
 import { cx } from '@/components/ds/cx';
 import { Icon } from '@/components/ds/icon';
@@ -86,6 +88,8 @@ export function WorkshopNotifications() {
   const api = useApiClient();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const pathname = usePathname();
+  const search = useSearchParams();
   const list = useApiInfiniteQuery('notifications.list', { query: { limit: 30, organization_id: business.orgId } });
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const unread = items.filter((n) => !n.read_at).map((n) => n.id);
@@ -98,6 +102,23 @@ export function WorkshopNotifications() {
       queryClient.invalidateQueries({ queryKey: ['notifications.list'] }),
     ]);
   };
+  const markReadRef = useRef(markRead);
+  useEffect(() => {
+    markReadRef.current = markRead;
+  });
+
+  const openId = search.get('open');
+  const orgPending = search.get('org') !== null;
+  const opened = useRef<string | null>(null);
+  useEffect(() => {
+    if (!openId || orgPending || opened.current === openId || list.status !== 'success') return;
+    opened.current = openId;
+    const n = list.data.pages.flatMap((p) => p.items).find((x) => x.id === openId);
+    const href = n ? workshopDestination(n, locale) : null;
+    if (n && !n.read_at) void markReadRef.current([n.id]).catch(() => undefined);
+    // A notification with no Workshop page, or not in this business's first page: stay on the list.
+    router.replace(href ?? pathname, { scroll: false });
+  }, [openId, orgPending, list.status, list.data, locale, router, pathname]);
 
   return (
     <div className="pwa-ws-page">

@@ -4,6 +4,8 @@
 //   maskable-512.png              full-bleed ground, the mark inside the 80 % safe zone (maskable)
 //   apple-touch-icon.png (180)    iOS home screen (square; iOS rounds it)
 //   badge-96.png                  notification badge: white mark on transparent (Android tints it)
+//   workshop-*.png                CarPal Workshop (provider-dev-plan PW8.T1): the same sizes, inverted (Metal_black
+//                                 mark on White) with a "Workshop" line, so the two home-screen icons differ
 // Run `pnpm icons:build` after a logo change and commit the files (CARPAL_E2E_CHROMIUM may name a Chromium binary).
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -35,6 +37,10 @@ const ICONS = [
   { file: 'maskable-512.png', size: 512, radius: 0, safe: 0.66, ground: INK, ink: WHITE },
   { file: 'apple-touch-icon.png', size: 180, radius: 0, safe: 0.8, ground: INK, ink: WHITE },
   { file: 'badge-96.png', size: 96, radius: 0, safe: 0.9, ground: 'transparent', ink: WHITE, short: true },
+  { file: 'workshop-192.png', size: 192, radius: 0.22, safe: 0.86, ground: WHITE, ink: INK, sub: 'Workshop' },
+  { file: 'workshop-512.png', size: 512, radius: 0.22, safe: 0.86, ground: WHITE, ink: INK, sub: 'Workshop' },
+  { file: 'workshop-maskable-512.png', size: 512, radius: 0, safe: 0.66, ground: WHITE, ink: INK, sub: 'Workshop' },
+  { file: 'workshop-apple-touch-icon.png', size: 180, radius: 0, safe: 0.8, ground: WHITE, ink: INK, sub: 'Workshop' },
 ];
 
 function html(i) {
@@ -43,9 +49,10 @@ function html(i) {
 @font-face { font-family: Atkinson; src: url(data:font/woff2;base64,${font}) format('woff2'); font-weight: 200 800; }
 html, body { margin: 0; background: transparent; }
 .ground { width: ${i.size}px; height: ${i.size}px; border-radius: ${i.radius * i.size}px; background: ${i.ground};
-  display: flex; align-items: center; justify-content: center; }
+  display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.sub { font-family: Atkinson; font-weight: 700; color: ${i.ink}; white-space: nowrap; line-height: 1; margin-top: ${0.04 * i.size}px; }
 .mark { font-family: Atkinson; font-weight: 800; color: ${i.ink}; white-space: nowrap; line-height: 1; letter-spacing: -0.01em; }
-</style></head><body><div class="ground"><span class="mark" id="m">${word}</span></div></body></html>`;
+</style></head><body><div class="ground"><span class="mark" id="m">${word}</span>${i.sub ? `<span class="sub" id="s">${i.sub}</span>` : ''}</div></body></html>`;
 }
 
 mkdirSync(out, { recursive: true });
@@ -62,6 +69,8 @@ try {
       let px = o.size;
       m.style.fontSize = `${px}px`;
       while (m.getBoundingClientRect().width > o.size * o.safe && px > 4) m.style.fontSize = `${--px}px`;
+      const s = document.getElementById('s');
+      if (s) s.style.fontSize = `${Math.round(px * 0.42)}px`;
     }, i);
     await page.locator('.ground').screenshot({ path: join(out, i.file), omitBackground: i.ground === 'transparent' });
     console.log(`wrote public/icons/${i.file}`);

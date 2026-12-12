@@ -12,7 +12,7 @@ import {
   withInstalled,
   withVisit,
 } from './install';
-import { MANIFEST_ICONS, manifestFor } from './manifest';
+import { MANIFEST_ICONS, manifestFor, WORKSHOP_ICONS, workshopManifestFor, workshopManifestPath } from './manifest';
 import {
   parsePushRecord,
   pushStatusOf,
@@ -68,6 +68,18 @@ describe('web app manifest', () => {
     expect(sizes).toContain('512x512');
     expect(MANIFEST_ICONS.some((i) => i.purpose === 'maskable')).toBe(true);
     expect(fa.theme_color).toMatch(/^#[0-9a-f]{6}$/);
+  });
+
+  it('gives CarPal Workshop its own id, a scope nested under the consumer app and Today as start (PW8.T1)', () => {
+    const fa = workshopManifestFor('fa');
+    expect(fa).toMatchObject({ id: '/fa/provider', name: 'کارپال تعمیرگاه', scope: '/fa/provider', dir: 'rtl', display: 'standalone' });
+    expect(fa.start_url.startsWith(fa.scope)).toBe(true);
+    expect(fa.start_url).toBe('/fa/provider/today?source=pwa');
+    expect(fa.id).not.toBe(manifestFor('fa').id);
+    expect(workshopManifestFor('en')).toMatchObject({ id: '/en/provider', name: 'CarPal Workshop', lang: 'en' });
+    expect(workshopManifestPath('en')).toBe('/manifests/workshop-en.webmanifest');
+    expect(WORKSHOP_ICONS.map((i) => i.sizes)).toEqual(expect.arrayContaining(['192x192', '512x512']));
+    expect(WORKSHOP_ICONS.some((i) => i.purpose === 'maskable')).toBe(true);
   });
 });
 

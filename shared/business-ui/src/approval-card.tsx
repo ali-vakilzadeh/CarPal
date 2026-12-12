@@ -40,7 +40,10 @@ export interface ApprovalCardProps {
 
 /** Up to two initials of a display name ("Hossein A." → "HA"), for the avatar. */
 export function initialsOf(name: string): string {
-  const parts = name.replace(/[.\u200c]/g, ' ').split(/\s+/).filter(Boolean);
+  const parts = name
+    .replace(/[.\u200c]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
   return parts
     .slice(0, 2)
     .map((p) => [...p][0]!.toUpperCase())

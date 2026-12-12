@@ -2,9 +2,9 @@
   "meta": {
     "title": "CarPal for repair mechanics: provider Web UI and the compact Workshop PWA — development plan",
     "created": "2026-11-15",
-    "last_updated": "2026-11-30",
+    "last_updated": "2026-12-12",
     "status": "in_development",
-    "status_note": "The proposal of 2026-11-15 was reviewed against Docs/11 and converted into this development plan on 2026-11-16 with the owner's decisions (decisions_2026_11_16). Stages PW1, PW2 and PW3 were built on 2026-11-26 (committed in 4954ec3), PW4 on 2026-11-26 (committed in e19ea09) and PW5 on 2026-11-30 (uncommitted; see progress_log, open_questions PRV-OQ-12..16, all answered, PRV-OQ-17, and recommendations_2026_11_26); all other stages are not started. frontend/provider-portal/ holds only the mockup, which still shows the old /workshop paths; mockup_coverage maps every mockup screen to a stage.",
+    "status_note": "The proposal of 2026-11-15 was reviewed against Docs/11 and converted into this development plan on 2026-11-16 with the owner's decisions (decisions_2026_11_16). Stages PW1, PW2 and PW3 were built on 2026-11-26 (committed in 4954ec3), PW4 on 2026-11-26 (committed in e19ea09) and PW5 on 2026-11-30 (committed in dca4fb8), PW7 on 2026-12-11 and PW8 on 2026-12-12 (both uncommitted; see progress_log, open_questions PRV-OQ-12..17 and recommendations_2026_11_26); On 2026-12-12 every open item of PW1-PW8, PW6 included, was consolidated into stage PW-Closing (after PP13, before FT1a), and PP1 was started; all other stages are not started. frontend/provider-portal/ holds only the mockup, which still shows the old /workshop paths; mockup_coverage maps every mockup screen to a stage.",
     "owner": "project owner",
     "deliverables": [
       {
@@ -19,11 +19,11 @@
         "name": "CarPal Workshop / «کارپال تعمیرگاه» (compact PWA)",
         "where": "pwa.<DOMAIN>/<locale>/provider/... — a route group of the consumer PWA in pwa/, OAuth client cp-web-consumer",
         "users": "Small workshops without a computer; any member of a provider organization",
-        "stages": "PW1-PW8"
+        "stages": "PW1-PW8 (PW6 merged into PW-Closing), PW-Closing"
       }
     ],
     "delivery_phases": {
-      "fast_delivery": "Pilot: backend, admin console, consumer PWA, provider Web UI (D1) and Workshop PWA (D2). Stages PW1-PW8, PP1-PP13, FT1a, FT1b of this plan.",
+      "fast_delivery": "Pilot: backend, admin console, consumer PWA, provider Web UI (D1) and Workshop PWA (D2). Stages PW1-PW8, PP1-PP13, PW-Closing, FT1a, FT1b of this plan.",
       "slow_delivery": "Starts right after the pilot launch: public Web UI, vendor UI, the full admin console and other interfaces. From this plan: PX1 and next_phase_plan."
     },
     "mockup": "frontend/provider-portal/mockup.html (compact screens in phone frames, two desktop frames, theme and RTL switches). Paths in the mockup say /workshop; the built paths are /provider (PRV-GD-01).",
@@ -264,13 +264,13 @@
     "note": "Every screen and scope row of frontend/provider-portal/mockup.html and the stage of this plan that builds it. Result: every recommended page is in the plan; two were missing as screen entries and were added (PW-AUTH-01, the 'Your business' step of PW-SYS-01). Items of the mockup that later decisions superseded are listed under outdated_in_mockup; the mockup itself is updated in FT1b.T4.",
     "phone_frames": [
       { "mockup": "PW-AUTH-01 · Sign in (Workshop PWA — start)", "plan": "PW-AUTH-01: entry page built in PW1; manifest start and install advice in PW8", "status": "built (PW1)" },
-      { "mockup": "PW-SYS-01 · Install and notifications ('Set up this phone', step 2 of 2 with 'Your business', Sunlight offer, Add to Home Screen, Get new requests on this phone)", "plan": "PW-SYS-01 in PW8 (business step added to its content)", "status": "planned" },
-      { "mockup": "Web push on the lock screen ('New appointment request', opens /workshop/requests/<id>)", "plan": "PW8.T2 with PRV-BR-06 and PRV-BR-09; deep link /provider/requests/<id>", "status": "planned; the route exists as a PW1 placeholder" },
+      { "mockup": "PW-SYS-01 · Install and notifications ('Set up this phone', step 2 of 2 with 'Your business', Sunlight offer, Add to Home Screen, Get new requests on this phone)", "plan": "PW-SYS-01 in PW8 (business step added to its content)", "status": "built (PW8): /provider/setup with four steps (business, Add to Home Screen, notifications, Sunlight)" },
+      { "mockup": "Web push on the lock screen ('New appointment request', opens /workshop/requests/<id>)", "plan": "PW8.T2 with PRV-BR-06 and PRV-BR-09; deep link /provider/requests/<id>", "status": "built (PW8) up to the worker: the push opens the business notifications list, which opens the request; no push is sent until PRV-BR-06" },
       { "mockup": "PW-HOME-01 · Today", "plan": "PW1.T5", "status": "built (PW1); the comments count waits for PRV-BR-02 (PW6)" },
       { "mockup": "PW-REQ-01 · Requests, PW-REQ-02 · Request detail, PW-REQ-03 · Accept / Propose time / Decline or ask", "plan": "PW3", "status": "planned" },
       { "mockup": "PW-RPL-01 · Replies, PW-RPL-02 · Reply to a review, PW-RPL-04 · Approval request", "plan": "PW5", "status": "built (PW5); the Comments tab comes with PW6; the mockup's 'Not sure — ask CarPal' is not in the contract (RF-14, R-21)" },
       { "mockup": "PW-RPL-03 · Reply to a comment", "plan": "PW6 (PRV-BR-01..03)", "status": "planned" },
-      { "mockup": "PW-PHO-01 · Photos, PW-PHO-02 · New before/after, PW-PHO-03 · Check and caption, PW-PHO-04 · Send for customer approval", "plan": "PW7", "status": "planned" },
+      { "mockup": "PW-PHO-01 · Photos, PW-PHO-02 · New before/after, PW-PHO-03 · Check and caption, PW-PHO-04 · Send for customer approval", "plan": "PW7", "status": "built (PW7); the optional share to the feed stays in the Web UI (PP8)" },
       { "mockup": "PW-JOB-01 · Update job / Close job ('Proposed addition')", "plan": "PW4 (decided PRV-OQ-02)", "status": "built (PW4)" }
     ],
     "desktop_frames": [
@@ -422,6 +422,7 @@
         "why": "Docs/11 Ch.6: Reza sets Awaiting parts \"with the expected cost range\"; the contract has one cost_estimate amount only, and a range written into the note freezes the shop's language and the exchange rate of that moment.",
         "fallback": "The range in words in parts_availability_note and its upper end as cost_estimate (provider.appointments_update with If-Match)."
       },
+      {"id": "PRV-BR-18", "group": "F — found in PW7", "priority": "P2", "status": "handed_over 2026-12-11", "needed_by": "PW7 (fallback built), PP8", "request": "The customer's showcase consent answer on the business's view of the portfolio item: customer_consent_status (or a new field) moves to granted, declined or expired when the customer answers or the request runs out, so provider.portfolio_list shows it. The notification to the business is PRV-BR-04.", "why": "MediaConsentStatus has no 'declined', the item does not change when the customer answers, and CONSENT_REQUIRED carries no answer to the client (problem detail is kept in the server's logs, SEC-OUT-5). The Workshop cannot tell 'not yet' from 'declined' or 'expired'.", "fallback": "One neutral line after a refused Publish with Ask again beside Publish; a request still open answers DUPLICATE ('still open')."},
       {
         "id": "PRV-BR-12", "group": "E — found in PW1", "priority": "P2", "status": "handed_over 2026-11-26", "needed_by": "PW1 (fallback built), PP5",
         "request": "Counts for Today and P-DASH-01 without reading lists, e.g. GET {prv}/summary (ORG(P*); P+ fields null for staff): new requests, safety-critical new requests, oldest waiting request time, today's jobs, reviews without a reply, open approval requests, unreplied comments (after PRV-BR-02), completed appointments without a showcase, showcases waiting for the customer.",
@@ -440,7 +441,8 @@
   },
 
   "build_order": {
-    "recommended": ["PW1", "PW2", "PW3", "PW4", "PW5", "PW7", "PW6", "PW8", "PP1", "PP2", "PP3", "PP4", "PP5", "PP6", "PP7", "PP8", "PP9", "PP10", "PP11", "PP12", "PP13", "FT1a", "FT1b"],
+    "recommended": ["PW1", "PW2", "PW3", "PW4", "PW5", "PW7", "PW8", "PP1", "PP2", "PP3", "PP4", "PP5", "PP6", "PP7", "PP8", "PP9", "PP10", "PP11", "PP12", "PP13", "PW-Closing", "FT1a", "FT1b"],
+    "change_2026_12_12": "PW6 merged into PW-Closing (owner), which runs after PP13 and before FT1a: every open Workshop item, the backend-dependent ones included, in one stage.",
     "why": "The Workshop PWA sits on finished PWA infrastructure and needs only PRV-BR-08, so phone-only workshops can be shown a working app early; its stages also create the shared components. The Web UI then starts with its own foundation and reuses them. PW6 comes after PW7 because it waits for the comment requests. The two tracks are independent, so PP1-PP2 may be run earlier if PRV-BR-08 is late.",
     "not_in_pilot": ["PX1 (slow delivery, after the vendor plan is settled, VND-BLK-01); its layout places are greyed out in the pilot (PRV-GD-11)"],
     "backend_order": "Group A before PW1 and PP1; group D before PW3 and PP12 if possible; group B before PW8; group C before PW6; group E (2026-11-26): PRV-BR-11 before PW3, PRV-BR-15 before PW5, PRV-BR-14 before PW7, PRV-BR-13 before PW8, PRV-BR-12 when convenient (fallback built)."
@@ -748,7 +750,9 @@
       "id": "PW6",
       "deliverable": "D2",
       "title": "Replies to comments as the shop",
-      "status": "not_started",
+      "status": "merged_into_PW-Closing",
+      "note_2026_12_12": "Merged into PW-Closing as tasks B1-B3 (owner 2026-12-12). The entry stays for its screens, operations and context; the work is tracked in PW-Closing.",
+      "note_2026_12_11": "Reviewed 2026-12-11: nothing built. Blocked on backend T5.3 group C (PRV-BR-01 comments as the organization, PRV-BR-02 organization comment inbox, PRV-BR-03 one reply level), all not_started in backend/BE-Integration-plan.json and needing a migration and contract 1.6.0 (TE2). The owner chose to build PW7 first and keep PW6 waiting for them.",
       "load": "small",
       "depends_on": ["PW5"],
       "needs_backend": ["PRV-BR-01", "PRV-BR-02", "PRV-BR-03 (fallback: reply names the customer)", "PRV-BR-04 (fallback: no push)"],
@@ -764,7 +768,40 @@
       "id": "PW7",
       "deliverable": "D2",
       "title": "Before/after photos: pick a job, capture, upload, AI compose, blur, customer consent, publish",
-      "status": "not_started",
+      "status": "built",
+      "result_2026_12_11": {
+        "summary": "T1-T6 built in one session (no PW7b split), uncommitted. Stage checks green: pwa `pnpm check` (96 test files / 900 tests, i18n 3937 keys, contract, design system, service worker, legal) and `pnpm build` (passes, on the rerun after F-1 when it stops). Strict-backend smoke tests/e2e/workshop-photos.spec.ts at 360 px, EN and FA, 2 passed (66 s): a seeded shop with a completed visit for Sara; Photos lists the job as ready; New before/after uploads a Before (800x600) and an After (3000x2000, EXIF orientation 6) which reaches the server as 1365x2048 portrait; the dev AI flagged both photos, Blur was preselected, the AI caption was saved as ai_approved; 'Ask Sara to approve' was enabled only after the blurs finished on the server; Publish before Sara answered was refused and offered Ask again, which said the request is still open; Sara opened the emailed /l/cn link in her own browser, logged in, saw both photos load on the consent page (W-REV-02) and tapped Approve ('Approved'), and the next Publish sent the showcase to CarPal's check (status pending_review). Axe clean, no horizontal scroll.",
+        "built": [
+          "T1 upload kit (pwa/src/features/media): in-browser resize before upload (≤ 2048 px long side, EXIF orientation applied, JPEG), phase 'resizing', `max` and `resize` props on UploadZone; progress and retry per photo stay as they were.",
+          "T2 shared/business-ui/src/showcase.tsx: ShowcaseSteps (1 Check, 2 Send), ShowcaseCard (cover, title, status chip, date) and PhotoCheck (photo with its plate-and-face flag and a Blur | Keep choice), showcaseTone; words as props, logical CSS.",
+          "T3 photos.tsx (PW-PHO-01) at /<locale>/provider/photos: showcases by state (Draft, Waiting for customer, Being reviewed, Live, Declined; ?f=), 'Jobs ready for photos' (completed CarPal visits without a showcase, PRV-OQ-06, the same reads as Today's tile), New before/after. Today's Photos tile no longer says 'coming soon'.",
+          "T4 photo-new.tsx (PW-PHO-02) at /photos/new (?appointment= preselects): visit, Before and After photos (up to 10), Next creates the draft (title and service from the visit), attaches Before/After pairs (pair_group_key) and starts ai.showcase_compose once, then opens the check (?job=, or ?ai=off).",
+          "T5 showcase.tsx CheckStep (PW-PHO-03) at /photos/<id>: the item is found in provider.portfolio_list (PRV-BR-14 fallback); each photo with its flag (redaction_status 'suggested'), Blur preselected, Keep explicit; the AI caption fills an empty box only, otherwise waits as a labelled draft with 'Use this draft'; saving it is the approval (caption_source ai_approved with the insight id); tags as taxonomy chips; cover radio (media.attach role 'cover'); Next = portfolio_update (If-Match) + cover + media.redaction_decide per flagged photo. With the AI off a line says the photos were not checked, and the 'Check with AI' button asks again.",
+          "T6 SendStep and AfterSend (PW-PHO-04): preview; 'Ask <customer> to approve' only when every flagged photo's blur is done on the server (redactionGate); provider.portfolio_consent_request with the visit (DUPLICATE counts as sent). Waiting for customer: P+ Publish; a refused Publish says the customer has not approved and offers Ask again (DUPLICATE → 'still open, wait for their answer'); PUBLISH_REQUIREMENTS_UNMET, MEDIA_NOT_READY, 403, 409/412 and offline in words; Being reviewed, Live, Rejected, Withdrawn; staff prepare and are told to ask the owner or a manager to publish.",
+          "i18n: provider.photos.* (EN and FA), media.phase.resizing; provider.soon.photos removed.",
+        "Fix in the customer link pages (P11, found by the smoke): after logging in the token is carried in the tab, and answering or an expired/used link drops it, so /l/cn said 'This link is incomplete' instead of 'Approved' (the answer was saved). consent-link.tsx now shows the answer and expired/used states before the missing-link state; invite-link.tsx shows expired/used before it. Two regression tests in reviews.dom.test.tsx."
+        ],
+        "tests_added": [
+          "pwa/src/features/provider/photos-model.test.ts (10: states and filters, jobs ready, pairing and order, cover, caption step, tag matching, redaction gate, publish outcomes)",
+          "pwa/src/features/provider/photos.dom.test.tsx (9: a staff member's refused AI caption waits for the owner, an owner's says changed; Blur by default and an ai_approved caption with If-Match; Keep explicit and own words kept over the AI draft; AI off note; Ask disabled while a blur is pending; consent request with the visit and DUPLICATE; refused Publish → Ask again → still open; staff without Publish)",
+          "pwa/src/features/media/engine.test.ts (resize cases); shared/business-ui/src/business-ui.test.tsx (showcase steps, card, photo check)",
+          "pwa/tests/e2e/workshop-photos.spec.ts (strict smoke, kept: needs CARPAL_E2E_STRICT=1 and the int:env backend)"
+        ],
+        "deviations": [
+          "The customer's answer is not shown. A refused Publish (CONSENT_REQUIRED) does not say whether the customer has not answered, declined or let the request expire: the backend keeps problem detail in its logs (SEC-OUT-5) and PortfolioItem.customer_consent_status has no 'declined' and does not change when the customer answers. The Workshop shows one neutral line with Publish and Ask again beside it. PRV-BR-18 asks for the answer on the item; the notification half is PRV-BR-04.",
+          "A staff member's AI caption that waits for the owner's approval is told apart from other INVALID_TRANSITION refusals by who saved what (staff and an insight id sent), for the same reason (no detail sent).",
+          "The optional share to the feed (posts.create/publish) is not in the Workshop: it stays in the Web UI (PP8).",
+          "Smoke stops at Being reviewed: CarPal's moderation (pending_review → published) was not run, so 'live after moderation' is not smoked; the smoke checks that the consent page loads both photos, not that a flagged one looks blurred; the staff path is covered by DOM tests only (R-12)."
+        ],
+        "backend_requests": {
+          "PRV-BR-14": "still open; fallback built: the item is found in provider.portfolio_list (one page of 50)",
+          "PRV-BR-18": "new (handed over 2026-12-11): the customer's consent answer on the portfolio item"
+        },
+        "notes_for_next_stage": [
+          "PW6 stays blocked on T5.3 group C (PRV-BR-01..03). Next buildable: PW8.",
+          "Smoke recipe for showcases: shopCompletes gives a completed visit; the consent mail is 'identity.consent_request' with variables.link …/cn#<token>; grant with POST /v1/consent-requests/respond {token, decision, policy_version from GET /v1/policies/showcase_publishing}. The backend never sends problem `detail` to clients: do not build on it."
+        ]
+      },
       "load": "full",
       "depends_on": ["PW1"],
       "needs_backend": ["PRV-BR-14 (fallback: find the item in provider.portfolio_list pages)"],
@@ -788,7 +825,44 @@
       "id": "PW8",
       "deliverable": "D2",
       "title": "Workshop install, web push and deep links, states and budgets",
-      "status": "not_started",
+      "status": "built",
+      "result_2026_12_12": {
+        "summary": "T1-T5 and PW-SYS-01 built in one session, uncommitted (on top of the uncommitted PW7). Stage checks green: pwa `pnpm check` (98 test files / 919 tests, i18n 3970 keys, contract, design system, service worker, legal) and `pnpm build`. Production check on next start: /<locale>/provider links only /manifests/workshop-<locale>.webmanifest (id and scope /<locale>/provider, start_url /<locale>/provider/today?source=pwa), Chromium reports no manifest or installability errors, consumer pages keep the consumer manifest. Strict-backend smoke tests/e2e/workshop-setup.spec.ts at 360 px, EN and FA, 2 passed: a new shop's owner signs in from the entry page and lands on Set up this phone with the four steps and the business preselected; Notification.requestPermission is never called (counted from the first script); axe clean (after one fix, below), no horizontal scroll; Done opens Today and the entry page then goes straight to Today. The PW7 smoke passed again in the same run.",
+        "built": [
+          "T1 Workshop manifest per locale (pwa/src/features/pwa/manifest.ts workshopManifestFor, served by /manifests/workshop-<locale>.webmanifest): own id /<locale>/provider, scope /<locale>/provider, start_url Today, names 'CarPal Workshop'/«کارپال تعمیرگاه», own icons (CarPal over Workshop, dark on white: make-icons.mjs, public/icons/workshop-*.png); linked from the /provider layout only (with the Workshop apple-touch-icon and apple-web-app title). The entry page opens Set up this phone on the first run of a device, Today afterwards, the compact onboarding without a business; Sign in now returns to the entry page.",
+          "T2 Service worker (src/sw/workshop-links.ts, push.ts, sw.ts): a push whose template only a business receives (appointment.request_received, appointment.delay), or a Workshop template with organization_context_id, opens /<locale>/provider/notifications?open=<id>[&org=<org>] instead of the portal; a Workshop window is preferred for it, and the notification shows the Workshop icon. The Workshop list switches to ?org=, then opens the row's page (workshopDestination; a portfolio_item reference opens /photos/<id>) and marks it read; an id it does not have leaves the list open. The consumer list hands an id it does not list to the Workshop list when the user has a provider membership (DI-16), else stays as before. The template list moved from model.ts to src/sw/workshop-links.ts (one list for worker and app).",
+          "T3 PW-SYS-01 /<locale>/provider/setup (setup.tsx, setup-model.ts): 1 Your business (radio group of the memberships with role and verification; arrow keys, one tab stop), 2 Add to Home Screen (the browser's prompt captured on a Workshop page only; iOS Safari Share → Add to Home Screen; other iOS browsers and in-app browsers 'open this page in Safari' first; iPadOS told apart by touch), 3 Get new requests on this phone (only after a tap: push.turnOn, then notification_prefs.put with push on for appointments and reviews; on iOS only in the installed app; 'later' text without a VAPID key), 4 Sunlight theme offer; Done records the device (localStorage cp:ws:setup) and opens Today. The Workshop menu has 'Set up this phone' and a push switch (role=switch; hidden without Push API or VAPID key, disabled when denied).",
+          "T4 States: offline bar on every page (the saved-pages link is hidden under /provider, PRV-GD-05: nothing of the Workshop is saved); sign-in returns to the same screen (SessionGate, unchanged); failed upload retry (PW7 upload kit) and AI unavailable (PW3/PW5/PW7) confirmed; membership removed: a 403 on a business query (provider.* or an organization in the key) reads the memberships again (at most every 30 s) and, when the active business is gone, a notice names it and the next business or the no-business state takes over.",
+          "T5 Budgets (PRV-GD-04), measured from .next/diagnostics/route-bundle-stats.json, gzip: every /provider route adds 67 KB over the app-shell chunks the consumer pages share (24 chunks) — within the 120 KB budget; over the 6 chunks shared by every route (incl. sign-in and legal pages) it is 147 KB. Largest item fixed: the consumer account menu imported the provider index and so loaded all Workshop screens on 47 of 57 routes; it now imports businesses.ts and model.ts, and /<locale>/home lost 46.5 KB gzip (304.9 → 258.4 KB over the 6 shared chunks). Remaining largest: the Workshop screens chunk (45.6 KB, all tabs in one) and the media kit (13.7 KB) on every /provider route. LCP not measured (FT1b)."
+        ],
+        "tests_added": [
+          "pwa/src/features/provider/setup-model.test.ts (6: install paths for iPhone Safari, Chrome on iOS, an in-app browser, iPadOS by touch, Android with and without a prompt, installed; push needs install on iOS; setup record; business push rows)",
+          "pwa/src/features/provider/setup.dom.test.tsx (7: four steps and no permission request on load with a VAPID key, business radio with arrow keys, Done records the device and opens Today; 'later' without a VAPID key; ?open= opens the request and marks it read; ?org= switches the business first; an unknown id stays on the list; refusedBusinessCall; a refused call rechecks memberships and names the removed business)",
+          "pwa/src/sw/sw.test.ts (business pushes open CarPal Workshop: click targets, window choice, Workshop paths); pwa/src/features/pwa/pwa.test.ts (Workshop manifest); pwa.dom.test.tsx (the consumer list hands an unknown id to the Workshop for a provider member); model.test.ts (destinations incl. portfolio_item); provider.dom.test.tsx (entry: Today once set up, Set up this phone on the first run, onboarding without a business; Sign in returns to the entry page)",
+          "pwa/tests/e2e/workshop-setup.spec.ts (strict smoke, kept: needs CARPAL_E2E_STRICT=1 and the int:env backend, with the int:env variables in the shell of the strict proxy and of Playwright)"
+        ],
+        "deviations": [
+          "Install beside the consumer app not checked on devices: Chromium accepts the nested scope (no installability errors), but real Android Chrome and iOS Safari installs are left for FT1b; the consumer-manifest shortcut fallback of T1 was not needed so far.",
+          "The push switch is per browser and shared with personal pushes: one web push subscription per browser serves both (DI-71) and there is no business-only device switch until PRV-BR-09; turning it on also switches push on for the appointments and reviews categories of the account.",
+          "Push cannot be checked end to end: there is no web push sender or VAPID key yet (PRV-BR-06, pwa DI-72), so the push controls stay hidden in deployments without CARPAL_PWA_VAPID_PUBLIC_KEY and the setup step says notifications come later.",
+          "Shared templates without organization context (cancelled, status_updated, customer_message, review.received) cannot be told apart in the worker (DI-71) and go through the consumer list, which hands an id it does not list to the Workshop list for provider members.",
+          "No showcase consent answer template exists yet: the portfolio_item destination is ready for it (PRV-BR-04, PRV-BR-18).",
+          "The setup record is per device, not per user (no user data in storage); a second member on the same phone sees Today directly and can open Set up this phone from the menu.",
+          "Fix from the strict smoke: role=radiogroup on a <ul> orphaned its list items (axe 'listitem'); the group is a <div> now.",
+          "Route JS 147 KB over the strictest shared base is recorded for FT1b (67 KB over the app shell is within budget)."
+        ],
+        "backend_requests": {
+          "PRV-BR-06": "still open; push controls hidden without a VAPID key",
+          "PRV-BR-09": "still open; fallback built: business pushes open the business notifications list, which opens the row",
+          "PRV-BR-04": "still open; the photo destination is ready for the consent answer",
+          "PRV-BR-13": "still open; mark read by ids (PW1)"
+        },
+        "notes_for_next_stage": [
+          "PW6 stays blocked on T5.3 group C (PRV-BR-01..03). All other Workshop stages are built; FT1a/FT1b (Playwright, axe, performance, devices) are next for D2.",
+          "For FT1b: measure LCP; install on Android Chrome and iOS Safari beside the consumer app; split the Workshop screens chunk per tab (all tabs load with each page today) and load the media kit only on Photos.",
+          "When PRV-BR-06/09 land: set CARPAL_PWA_VAPID_PUBLIC_KEY, send a test push for appointment.request_received and check it opens /provider/requests/<id>; with an org field in the payload, drop the consumer-list hand-off."
+        ]
+      },
       "load": "medium",
       "depends_on": ["PW3", "PW4", "PW5", "PW7"],
       "needs_backend": ["PRV-BR-06 (fallback: polling, email, SMS)", "PRV-BR-09 (fallback: push opens the business notifications list)", "PRV-BR-04", "PRV-BR-13 (fallback: mark read by ids, built in PW1)"],
@@ -805,6 +879,62 @@
       ],
       "acceptance": ["Push permission is never asked on load", "A business notification row opens the right /provider page", "Route JavaScript within the budget, or the gap is recorded for FT1b"],
       "out_of_scope": ["Playwright, axe and performance runs (FT1a, FT1b)"]
+    },
+    {
+      "id": "PW-Closing",
+      "deliverable": "D2",
+      "title": "Workshop closing: every open item left by PW1-PW8, PW6 included, in one stage",
+      "status": "not_started",
+      "created": "2026-12-12",
+      "note": "Consolidated on 2026-12-12 from the results, deviations and notes of PW1-PW8, open_questions, doc_issues, recommendations_2026_11_26 and backend_requests. PW6 is merged here. Only open items are carried: each task cites its source, and the source records keep the detail. R-04, R-06, R-08 and R-17 are done and are not carried. R-05 belongs to PP1. Device installs, LCP, axe and the mockup and document corrections stay in FT1b (FT1b.T1, T2, T4; R-07); this stage does not repeat them. To be performed later, after PP13 and before FT1a (build_order); groups A, D, E, F and G need no backend and may be run earlier.",
+      "load": "full",
+      "depends_on": ["PW8"],
+      "needs_backend": [
+        "PRV-BR-01, PRV-BR-02, PRV-BR-03, PRV-BR-04 (group B; backend T5.3 group C, contract 1.6.0)",
+        "PRV-BR-05, PRV-BR-06, PRV-BR-09, PRV-BR-11, PRV-BR-12, PRV-BR-13, PRV-BR-14, PRV-BR-15, PRV-BR-16, PRV-BR-17, PRV-BR-18 (group C; each task runs when its request is done, otherwise its fallback stays)"
+      ],
+      "goal": "The Workshop PWA (D2) has no loose ends before the final test: PW7 and PW8 committed, comments answered as the shop, every backend fallback swapped for the real operation once it lands, the consumer-side faults found while building the Workshop fixed, staff journeys smoke-tested, and the owner decisions that affect the pilot taken.",
+      "context_to_read": [
+        "this stage, then only the result_* record of the PW stage a task cites",
+        "backend/BE-Integration-plan.json: the status of each PRV-BR item named in groups B and C",
+        "pwa/src/features/provider and pwa/src/server/bff/allowlist.ts"
+      ],
+      "tasks": [
+        "A1 Commit PW7 and PW8 (uncommitted since 2026-12-11/12): refresh the audit diff snapshot, run the audit, fix or report its findings, then commit. The project agents named in CLAUDE.md are still missing (R-09); add them or run the audit by hand.",
+        "B1 (was PW6.T1) shared/business-ui: a comment thread with the shop's reply. Needs PRV-BR-01 and PRV-BR-03 (fallback: the reply names the customer).",
+        "B2 (was PW6.T2) Comments tab in REPLY_TABS (replies-model.ts) with the unreplied filter and its count, and the count on Today. Needs PRV-BR-02; add the organization comment inbox to WORKSHOP_OPERATIONS (PRV-BR-08 list).",
+        "B3 (was PW6.T3) Reply page at /replies/comments/<id>, replacing WorkshopSoon('comments'); show author_organization as the Shop badge on the PWA's public comment lists too. Push for comment.created needs PRV-BR-04 (fallback: no push). Acceptance: the reply shows on W-PUB-05 with the Shop badge.",
+        "C1 PRV-BR-05: send decline_reason_code and the note in the transition; stop sending the reason as a customer-visible message (PW3 deviation).",
+        "C2 PRV-BR-11: 'My jobs' uses the participant filter of provider.appointments_list instead of one provider.participants_list read per request (PW3).",
+        "C3 PRV-BR-12: Today's tiles read the summary instead of seven list reads (PW1, PW4, PRV-OQ-15); the 'New requests' tile then counts only requested and provider_reviewing, as the Requests tab's New segment does (PW3 deviation). If PRV-BR-12 is still open, fix that count from the group=new page that Today already reads.",
+        "C4 PRV-BR-13: mark business notifications read with organization_id and up_to instead of by ids (PW1).",
+        "C5 PRV-BR-14: the showcase check opens with provider.portfolio_get instead of searching one page of provider.portfolio_list (PW7).",
+        "C6 PRV-BR-15: the approval page opens with review_approvals.get instead of paging review_approvals.list (PW5).",
+        "C7 PRV-BR-16: send invoice_media_ids with the completion and drop the job-log fallback; then remove provider.job_log_create from the consumer BFF allowlist (PW4, R-16).",
+        "C8 PRV-BR-17: send cost_estimate_min and cost_estimate_max on Awaiting parts instead of the range in words and the upper end as cost_estimate (PW4).",
+        "C9 PRV-BR-18 with PRV-BR-04: show the customer's consent answer (granted, declined, expired) on the showcase and open it from the consent-answer notification; the portfolio_item destination is ready (PW7, PW8).",
+        "C10 PRV-BR-06 and PRV-BR-09: set CARPAL_PWA_VAPID_PUBLIC_KEY, send a test push for appointment.request_received and check that it opens /provider/requests/<id>; with organization_context_id and a target in the payload, drop the consumer list's hand-off of unknown ids; with per-device business preferences, make the Workshop push switch business-only (PW8).",
+        "D1 Route JavaScript: split the Workshop screens chunk per tab (every /provider page loads all tabs today, 45.6 KB gzip) and load the media kit (13.7 KB) only on Photos and the onboarding licence step; record the new numbers against PRV-GD-04 (PW8 T5).",
+        "E1 (R-03) Consumer notifications 'Mark all as read' (features/notifications/notifications.tsx, bell panel and page) sends the ids of the loaded rows instead of up_to, so it no longer clears a business member's unread business notifications; drop the change when PRV-BR-13 lands.",
+        "E2 (R-11) The landing page's business sign-up button (src/app/[locale]/(shell)/(public)/page.tsx, CARPAL_PWA_PORTAL_SIGNUP_URL) also offers /<locale>/provider/start to repair shops, as W-ONB-01 does.",
+        "E3 (R-13) W-APP-01's proposal card shows the latest provider history note of alternative_proposed; then the Workshop stops sending the proposal note a second time as a customer-visible message (PW3 deviation).",
+        "E4 (R-14) Check reminders.list (features/notifications/links.ts) and CONSENTS_ARGS (features/settings/consents.ts), both limit 100, against Docs/40 §3 (limit ≤ 50) and add a test double that refuses limit > 50.",
+        "E5 (R-19) pwa/tests/e2e/flows.ts retire(): send the JSON body that provider.unpublish takes and fail on a 4xx, so smoke shops stop staying published in the shared dev database.",
+        "F1 (R-12) A staff-membership seed helper for the e2e flows (invitation and acceptance), then strict smokes as provider_staff: My jobs with a real technician assignment, status changes on a job, the replies inbox read-only, photos prepared and 'ask the owner to publish'.",
+        "F2 Smokes left open by PW7: a showcase through CarPal's moderation to Live (pending_review → published), and a flagged photo shown blurred on the consent page.",
+        "G1 Owner decisions before the pilot: PRV-OQ-17 / R-18 (amounts typed in USD or in Toman in the Workshop; a shop that types Toman into the USD field records costs about 100 000 times too high); R-16 (confirm that the consumer BFF forwards provider.job_log_create until C7); R-21 (drop 'Not sure — ask CarPal' from Docs/90 P-REV-04 and the mockup, or ask the backend for a third answer).",
+        "G2 Hand-over to the backend and docs, then record the answers: R-01 (PRV-BR-08 wording in Docs/40 SEC-WEB-5 and its integration test), PRV-DI-06 (the rules changed by OQ-01), PRV-DI-08 / R-10 (onboarding.accept_terms for self-serve flows), R-15 (first visit and coverage mismatch on the provider view of Appointment), R-20 (AI review draft when a review arrives, or change Docs/11 to 'on request'), R-22 (id and version on the published response, which also lets the Workshop edit a published reply in place)."
+      ],
+      "split_point": "Run A, D, E, F and G as PW-Closing a (no backend needed). B and C run as PW-Closing b when their requests are done; a request still open at FT1a keeps its fallback and is listed in the FT1b.T5 final report.",
+      "acceptance": [
+        "PW7 and PW8 are committed after an audit",
+        "The reply to a comment shows on W-PUB-05 with the Shop badge (B, once PRV-BR-01..03 are done)",
+        "No fallback remains for a backend request that is done; each one still open is named in the FT1b.T5 report",
+        "The consumer faults R-03, R-11, R-13, R-14 and R-19 are fixed",
+        "A staff journey passes on the strict backend at 360 px in FA and EN",
+        "PRV-OQ-17 has an owner answer"
+      ],
+      "out_of_scope": ["Device installs, LCP, axe and the mockup and document corrections (FT1b)", "Web UI pages (PP stages)", "next_phase_plan items"]
     },
     {
       "id": "PP1",
@@ -1089,7 +1219,8 @@
         "T4 Documents: Docs/90 §6 (Workshop PWA screens PW-*, line 124), Docs/02 §1.4 and WP20, Docs/40 SEC-WEB-5 wording as the backend published it, Docs/11 notes, frontend/README.md, pwa/dev_plan.json DI-16; update the mockup paths.",
         "T5 Final report: what is ready, open backend requests, next_phase_plan review."
       ],
-      "acceptance": ["All budgets met or the gap accepted by the owner", "No security test fails", "doc_issues closed or moved"]
+      "acceptance": ["All budgets met or the gap accepted by the owner", "No security test fails", "doc_issues closed or moved"],
+      "inputs_from_PW8": "Route JS budget gap (PW8.T5, measured 2026-12-12 from pwa/.next/diagnostics/route-bundle-stats.json, gzip): /provider routes are 147.1 KB over the 6 chunks every route shares (budget 120 KB), and add 67.0 KB over the consumer app shell (Workshop chunk 45.6, media 13.7). Owner decision needed: accept, or split the Workshop chunk. LCP, device installs (Android, iOS) and real push (after PRV-BR-06) are checked here. Shell components import provider/businesses.ts and provider/model directly, never the @/features/provider barrel (it pulled the Workshop chunk into 47 of 57 routes)."
     }
   ],
 
@@ -1130,16 +1261,16 @@
   ],
 
   "recommendations_2026_11_26": {
-    "note": "R-01..R-09 from stage PW1 (R-04 done in PW2), R-10..R-12 from PW2, R-13..R-15 from PW3, R-16..R-19 from PW4, R-20..R-22 from PW5. Backend items are also in backend/BR-update-plan.json (intake_candidates_provider_plan group E and the PRV-BR-08 amendment).",
+    "note": "R-01..R-09 from stage PW1 (R-04 done in PW2), R-10..R-12 from PW2, R-13..R-15 from PW3, R-16..R-19 from PW4, R-20..R-22 from PW5. Backend items are also in backend/BR-update-plan.json (intake_candidates_provider_plan group E and the PRV-BR-08 amendment). 2026-12-12: R-04, R-06 (PW8 T5), R-08 (next 16.4.5, F-1 closed) and R-17 (PW7) are done; R-05 goes to PP1; every other open item is carried by stage PW-Closing or, for R-07, by FT1b.T4.",
     "items": [
       { "id": "R-01", "for": "backend", "recommendation": "Close PRV-BR-08 with wording only: Docs/40 SEC-WEB-5 (the consumer BFF also forwards the named Workshop operations; list from pwa allowlist.ts WORKSHOP_OPERATIONS) and notifications.list ('business notifications appear only in portal contexts or the Workshop PWA'), plus an integration test (cp-web-consumer token, provider_staff, provider.profile_get 200; another organization 404)." },
       { "id": "R-02", "for": "backend", "recommendation": "Stage group E: PRV-BR-13 (mark_read by organization context) and PRV-BR-11 ('My jobs' filter) as P1, PRV-BR-15 (review_approvals.get), PRV-BR-14 (provider.portfolio_get) and PRV-BR-12 (summary counts) as P2." },
       { "id": "R-03", "for": "pwa plan (consumer)", "recommendation": "Until PRV-BR-13 is done, switch the consumer notifications 'Mark all as read' (features/notifications, bell panel and page) from up_to to the ids of the loaded rows; today it also clears a business member's unread business notifications, which now matter because the Workshop shows them." },
-      { "id": "R-04", "for": "this plan, PW2", "recommendation": "Start PW2 with PW1's signed-in smoke against the dev backend (FA, EN, 360 px; provider_owner and provider_staff seed accounts), then replace the /provider/start placeholder and point W-ONB-01 'Service provider' and the account menu's 'Create a business' to it." },
+      { "id": "R-04", "status": "done (PW2)", "for": "this plan, PW2", "recommendation": "Start PW2 with PW1's signed-in smoke against the dev backend (FA, EN, 360 px; provider_owner and provider_staff seed accounts), then replace the /provider/start placeholder and point W-ONB-01 'Service provider' and the account menu's 'Create a business' to it." },
       { "id": "R-05", "for": "this plan, PP1", "recommendation": "Add to PP1.T1: link @carpal/business-ui and copy pwa's mapping (tsconfig paths for react, vitest, @testing-library/react; vitest resolve.dedupe and server.fs.allow; the logical-CSS check over shared/business-ui/src), or decide PRV-OQ-16 otherwise." },
-      { "id": "R-06", "for": "this plan, PW8 and FT1b", "recommendation": "Measure the PRV-GD-04 budget for the /provider routes in PW8 now that they exist (PW1 adds the frame, Today and business-ui; no map, no media kit). Count Today's six list reads in the LCP check." },
+      { "id": "R-06", "status": "done (PW8 T5 measured; LCP stays in FT1b.T2)", "for": "this plan, PW8 and FT1b", "recommendation": "Measure the PRV-GD-04 budget for the /provider routes in PW8 now that they exist (PW1 adds the frame, Today and business-ui; no map, no media kit). Count Today's six list reads in the LCP check." },
       { "id": "R-07", "for": "this plan, FT1b.T4", "recommendation": "Besides the /workshop paths, correct the mockup's PW-AUTH-01 form, the 'Opens the wizard' and 'Proposed' scope labels and the PP3/PP5/PP6 caption (mockup_coverage.outdated_in_mockup); add PW-NOT-01 to Docs/90 §6 with the other PW-* screens." },
-      { "id": "R-08", "for": "owner", "recommendation": "The Next.js 16.4.3 advisory stop (F-1, upgrade to 16.4.5) also affects the PWA build: every `pnpm build` stops once and passes on the rerun. Deciding F-1 removes the retry from the PWA and admin deploys." },
+      { "id": "R-08", "status": "done (F-1 closed 2026-12-01, next 16.4.5)", "for": "owner", "recommendation": "The Next.js 16.4.3 advisory stop (F-1, upgrade to 16.4.5) also affects the PWA build: every `pnpm build` stops once and passes on the rerun. Deciding F-1 removes the retry from the PWA and admin deploys." },
       { "id": "R-09", "for": "repository", "recommendation": "CLAUDE.md asks sessions to delegate to the project agents search, grep, test and audit, but .claude/agents/ is empty; PW1 ran its searches and checks directly. Add the agent definitions or relax the rule." },
       { "id": "R-10", "for": "backend", "raised": "2026-11-26 (PW2)", "recommendation": "PRV-DI-08: settle the wording of onboarding.accept_terms for self-serve business flows and the policy whose version it records." },
       { "id": "R-11", "for": "pwa plan (consumer)", "raised": "2026-11-26 (PW2)", "recommendation": "The landing page's business sign-up button (src/app/[locale]/(shell)/(public)/page.tsx, CARPAL_PWA_PORTAL_SIGNUP_URL) still sends repair shops to the portal; offer /<locale>/provider/start to repair shops there too, as W-ONB-01 now does." },
@@ -1148,7 +1279,7 @@
       { "id": "R-14", "for": "pwa plan (consumer)", "raised": "2026-11-26 (PW3)", "recommendation": "Docs/40 §3 caps list limits at 50 (admin 100). PW3 fixed W-APP-01's appointments.notes_list (limit 100 → 422, the notes thread was always empty). Two more consumer reads ask for 100: reminders.list in features/notifications/links.ts and CONSENTS_ARGS in features/settings/consents.ts; check them against the API and add a test double that refuses limit > 50." },
       { "id": "R-15", "for": "backend", "raised": "2026-11-26 (PW3)", "recommendation": "PW-REQ-02 and P-REQ-02 show 'first visit' and a coverage mismatch note ('No evidence for this brand in your profile', Docs/11 Ch.5), but contract 1.5.0 gives neither: add to the provider view of Appointment a derived requester_previous_visits (count of completed visits with this provider) and a coverage_mismatch flag (vehicle brand not in provider coverage), or put them in the appointment_slot_suggestion payload." },
       { "id": "R-16", "for": "owner, backend", "raised": "2026-11-26 (PW4)", "recommendation": "Owner: confirm the consumer BFF forwarding provider.job_log_create (a security-boundary change: any member of a provider business can now create job logs from the Workshop, also ones without appointment_id, which the Workshop never sends; job-log reads stay closed). Backend: stage PRV-BR-16 (invoice evidence and the ProviderJobLog on completion) before PP5, so the Web UI does not copy the job-log fallback; then drop provider.job_log_create from the consumer BFF allowlist." },
-      { "id": "R-17", "for": "this plan, PW7", "raised": "2026-11-26 (PW4)", "recommendation": "Honour ?appointment=<id> on /provider/photos/new: PW4's closed job links there with 'Add before/after photos'." },
+      { "id": "R-17", "status": "done (PW7)", "for": "this plan, PW7", "raised": "2026-11-26 (PW4)", "recommendation": "Honour ?appointment=<id> on /provider/photos/new: PW4's closed job links there with 'Add before/after photos'." },
       { "id": "R-18", "for": "owner", "raised": "2026-11-26 (PW4)", "recommendation": "Answer PRV-OQ-17 (amounts in USD or Toman in the Workshop) before the pilot: a shop that types Toman into a USD field records costs about 100 000 times too high." },
       { "id": "R-19", "for": "repository (e2e)", "raised": "2026-11-26 (PW4)", "recommendation": "pwa/tests/e2e/flows.ts retire() posts provider.unpublish without a body and gets 400 MALFORMED_REQUEST (the operation takes JSON), so key-flow, review and smoke shops stay published in the shared dev database and skew the Help Me ranking the helper exists to protect. Send the body the contract asks for and fail loudly on a 4xx." },
       { "id": "R-20", "for": "backend", "raised": "2026-11-30 (PW5)", "recommendation": "Docs/11 Ch.8: 'The AI has already prepared a reply' when a review arrives. The backend drafts only on request (ai.review_response_draft) and the NotificationEventType review_response_draft_ready has no producer. Either draft on review.published for organizations with the AI on (an insight, never a response, so publishing stays human; the Workshop and P-REV-02 then offer it without a tap) or change Docs/11 and the event list to 'on request'." },
@@ -1194,6 +1325,9 @@
       "date": "2026-11-30",
       "stage": "PW5",
       "summary": "PW4 was committed in e19ea09. Stage PW5 built (T1-T5, one session), uncommitted: Replies tab /<locale>/provider/replies with Reviews · Approvals and counts (the 'Needs a reply' read is Today's), reply page /replies/reviews/<id> with the AI draft by tone (labelled, editable, never over the person's text), the AI risk note, Save draft and Publish by one tap, saved so that ai_assisted and edited_after_ai stay true; approval page /replies/approvals/<id> with name, date, kind of work and days left only, the contract's two answers and a note for CarPal; staff read-only with 'Ask the owner'. New business-ui ReviewCard, ReplyEditor, ApprovalCard; ai-job.ts shared with PW3. Stage checks green (837 tests), build green on the rerun (F-1), strict-backend smoke in EN and FA at 360 px passed (the dev AI drafted; the reply showed on W-PUB-02; Yes and No answered; a second answer said 'Already answered'). PRV-BR-15 still open (fallback built). New: R-20..R-22. Next: PW7."
-    }
+    },
+    {"date": "2026-12-11", "stage": "PW7", "summary": "PW5 committed earlier (dca4fb8). PW6 reviewed: nothing to finish, blocked on backend T5.3 group C (PRV-BR-01..03); the owner chose PW7 first. Stage PW7 built (T1-T6, one session), uncommitted: in-browser resize in the upload kit; business-ui ShowcaseSteps, ShowcaseCard, PhotoCheck; Photos list with 'Jobs ready for photos'; New before/after; Check and caption (Blur by default, Keep explicit, AI caption as an approved draft, tags, cover); Send for approval gated on finished blurs; Publish with Ask again. pnpm check green (900 tests), build green, strict smoke EN and FA passed up to Being reviewed, with Sara approving on the /l/cn consent page; that run found and fixed a P11 bug (the consent page said 'link incomplete' after Approve when the customer had logged in first). Found: the backend never sends problem detail, so the customer's answer is not readable (PRV-BR-18 new). Next: PW8 (PW6 waits for the backend)."},
+    {"date": "2026-12-12", "stage": "PW8", "summary": "Prerequisites reviewed: PW3-PW5 committed, PW7 built (uncommitted); PRV-BR-06/09/04/13 still open, their fallbacks allow the build. Stage PW8 built (T1-T5 and PW-SYS-01, one session), uncommitted: Workshop manifest per locale with its own id, scope and icons, linked only from /provider; the entry page opens Set up this phone on a device's first run; Set up this phone (business, Add to Home Screen with iOS and 'open in Safari' steps, notifications only after a tap, Sunlight); push switch in the Workshop menu; business pushes open the business notifications list, which switches business and opens the row; the consumer list hands unknown ids to the Workshop for provider members; membership-removed notice after a refused business call. Budget: /provider routes add 67 KB gzip over the app shell (within 120 KB; 147 KB over the strictest base, for FT1b); fixed the largest item, the consumer account menu loading every Workshop screen (/home −46.5 KB gzip). pnpm check green (919 tests), build green, Chromium manifest check clean, strict smoke EN and FA passed (found and fixed an axe listitem error). Push cannot run end to end until PRV-BR-06 (no sender, no VAPID key). Next: FT1a/FT1b for D2; PW6 waits for the backend."},
+    {"date": "2026-12-12", "stage": "PW-Closing", "summary": "Every open item of PW1-PW8 consolidated into the new stage PW-Closing (after PP13, before FT1a): A commit PW7 and PW8 after an audit; B PW6 merged in (comments as the shop, PRV-BR-01..04); C swap each backend fallback when its request lands (PRV-BR-05, 06, 09, 11-18); D split the Workshop chunk per tab and load the media kit only where used; E consumer faults R-03, R-11, R-13, R-14, R-19 (checked open by grep); F staff seed helper and staff and moderation smokes; G owner decisions (PRV-OQ-17 currency, R-16, R-21) and backend/doc hand-overs. R-04, R-06, R-08 and R-17 marked done. FT1b keeps device installs, LCP, axe and the document corrections. Nothing built."}
   ]
 }

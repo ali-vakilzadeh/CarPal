@@ -5,7 +5,7 @@
 import type { MediaAsset, UploadPurpose } from '@carpal/api-contracts';
 import { useSyncExternalStore } from 'react';
 import type { ApiClient } from '@/lib/api/client';
-import { convertHeicToJpeg, inspectFile, putSigned, sha256Base64 } from './browser-io';
+import { convertHeicToJpeg, inspectFile, putSigned, resizeImage, sha256Base64 } from './browser-io';
 import { initialState, runUpload, waitForScan, type UploadDeps, type UploadFailure, type UploadState } from './engine';
 
 export interface UploadItem {
@@ -23,6 +23,7 @@ interface Entry extends UploadItem {
   api: ApiClient;
   ownerId: string;
   ownerType?: 'user' | 'organization';
+  resize?: boolean;
   original: File;
   settled: Promise<UploadState>;
 }
@@ -53,6 +54,7 @@ function subscribe(fn: () => void) {
 export let browserDeps: Omit<UploadDeps, 'api'> = {
   inspect: inspectFile,
   convertHeic: convertHeicToJpeg,
+  resize: resizeImage,
   sha256: sha256Base64,
   put: putSigned,
 };
@@ -62,7 +64,7 @@ export function setBrowserDeps(deps: Omit<UploadDeps, 'api'>) {
 
 function launch(e: Entry): Promise<UploadState> {
   return runUpload(
-    { file: e.original, purpose: e.purpose, ownerId: e.ownerId, ownerType: e.ownerType, signal: e.controller.signal },
+    { file: e.original, purpose: e.purpose, ownerId: e.ownerId, ownerType: e.ownerType, resize: e.resize, signal: e.controller.signal },
     { ...browserDeps, api: e.api },
     (s) => {
       const cur = entries.get(e.id);
@@ -75,7 +77,7 @@ function launch(e: Entry): Promise<UploadState> {
 
 export function startUploads(
   files: Iterable<File>,
-  o: { group: string; purpose: UploadPurpose; ownerId: string; ownerType?: 'user' | 'organization'; api: ApiClient },
+  o: { group: string; purpose: UploadPurpose; ownerId: string; ownerType?: 'user' | 'organization'; api: ApiClient; resize?: boolean },
 ): string[] {
   const ids: string[] = [];
   for (const file of files) {
@@ -92,6 +94,7 @@ export function startUploads(
       api: o.api,
       ownerId: o.ownerId,
       ownerType: o.ownerType,
+      resize: o.resize,
       original: file,
       settled: Promise.resolve(initialState(file)),
     };

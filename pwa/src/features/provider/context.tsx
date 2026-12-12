@@ -4,14 +4,30 @@
 // account menu and notification links), else the one kept on this device (localStorage: an organization id only, no
 // API answer, PRV-GD-05; owner answer PRV-OQ-12), else the first. Other tabs follow a switch (storage event). A
 // sign-out forgets it. The server still checks every call (PRV-GD-03).
-import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
+// Membership removed (PW8.T4): a 403 on a business call may mean the owner removed this user, so the memberships are
+// read again (at most every 30 s); when the active business is gone from them, a notice names it and the next
+// business (or the no-business state) takes over.
+import { useQueryClient } from '@tanstack/react-query';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import type { ApiProblem } from '@/lib/api/problem';
-import { useApiClient, useApiQuery } from '@/lib/api/query';
+import { useToast } from '@/components/shell/toast';
+import { ApiProblem } from '@/lib/api/problem';
+import { useApiClient } from '@/lib/api/query';
 import { addLogoutStep, useSession } from '@/lib/api/session';
-import { ACTIVE_KEY_PREFIX, activeKey, pickBusiness, providerBusinesses, type Business } from './model';
+import { useT } from '@/lib/i18n/client';
+import { useProviderBusinesses } from './businesses';
+import { ACTIVE_KEY_PREFIX, activeKey, pickBusiness, type Business } from './model';
 
 const EVENT = 'cp:provider-active';
+const MEMBERSHIPS_RECHECK_MS = 30_000;
+
+/** A query of a business (an organization in its path or query) or a provider operation that the server refused. */
+export function refusedBusinessCall(queryKey: readonly unknown[], error: unknown): boolean {
+  if (!(error instanceof ApiProblem) || error.status !== 403) return false;
+  const op = queryKey[0];
+  if (typeof op !== 'string' || op === 'me.memberships_list') return false;
+  return op.startsWith('provider.') || /"(org_id|organization_id|orgId)"/.test(JSON.stringify(queryKey.slice(1)));
+}
 
 function readActive(userId: string): string | null {
   try {
@@ -43,12 +59,7 @@ function subscribe(listener: () => void) {
   };
 }
 
-/** The provider businesses of the signed-in user (null while unknown). Shares the memberships query of the shell. */
-export function useProviderBusinesses(enabled = true) {
-  const q = useApiQuery('me.memberships_list', { query: { status: 'active', limit: 50 } }, { staleTime: 5 * 60_000, enabled });
-  const businesses = useMemo(() => (q.data ? providerBusinesses(q.data.items) : null), [q.data]);
-  return { businesses, isPending: q.isPending, error: q.error, refetch: q.refetch };
-}
+export { useProviderBusinesses };
 
 export interface WorkshopContextValue {
   /** null while loading or after an error. */
@@ -86,6 +97,30 @@ export function WorkshopProvider({ children }: { children: ReactNode }) {
     () => null,
   );
   const active = businesses ? pickBusiness(businesses, requested, stored) : null;
+
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const t = useT();
+  const lastRecheck = useRef(0);
+  useEffect(() => {
+    if (!userId) return;
+    return queryClient.getQueryCache().subscribe((e) => {
+      if (e.type !== 'updated' || e.action.type !== 'error' || !refusedBusinessCall(e.query.queryKey, e.action.error)) return;
+      const now = Date.now();
+      if (now - lastRecheck.current < MEMBERSHIPS_RECHECK_MS) return;
+      lastRecheck.current = now;
+      void queryClient.invalidateQueries({ queryKey: ['me.memberships_list'] });
+    });
+  }, [userId, queryClient]);
+
+  // The business that was active before the memberships changed: gone from them → "You are no longer a member".
+  const previous = useRef<Business | null>(null);
+  useEffect(() => {
+    if (!businesses) return;
+    const p = previous.current;
+    if (p && !businesses.some((b) => b.orgId === p.orgId)) toast(t('provider.gate.removed', { name: p.name }), { durationMs: 8_000 });
+    previous.current = active;
+  }, [businesses, active, toast, t]);
 
   // Keep the business a link asked for, so the other pages of the Workshop stay on it; then take ?org= out of the
   // address, so a later switch in the top bar is not overruled by it.

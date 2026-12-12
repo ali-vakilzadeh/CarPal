@@ -110,7 +110,9 @@ export function ConsentLinkPage() {
   );
 
   if (token === undefined || session.data === undefined) return page(<div className="pwa-state" role="status" aria-busy="true" />);
-  if (token === null)
+  // An answer, or an expired or used link, drops the carried token (dropLink), so the token reads null after it: those
+  // states come first, else the page would say the link is incomplete after the customer approved.
+  if (token === null && !answer && problem !== 'expired' && problem !== 'used')
     return page(<StateView kind="removed" t={t} title={t('reviews.consent.title')} text={t('reviews.consent.missing')} action={home} />);
   if (answer === 'approved')
     return page(

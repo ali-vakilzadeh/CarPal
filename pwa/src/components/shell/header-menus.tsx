@@ -12,7 +12,9 @@ import { Avatar } from '@/components/ds/avatar';
 import { cx } from '@/components/ds/cx';
 import { Icon, type IconName } from '@/components/ds/icon';
 import { useIsDriver } from '@/features/fleet-driver';
-import { useProviderBusinesses, workshopPath } from '@/features/provider';
+// Not the feature index: it also exports the Workshop screens, which consumer pages must not load (PW8.T5 budget).
+import { useProviderBusinesses } from '@/features/provider/businesses';
+import { workshopPath } from '@/features/provider/model';
 import { runLogoutSteps, useLogout, type SessionView } from '@/lib/api/session';
 import { goTo } from '@/lib/browser-nav';
 import { useLocale, useT } from '@/lib/i18n/client';

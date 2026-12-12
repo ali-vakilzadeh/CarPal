@@ -396,3 +396,116 @@
   outline: none;
   box-shadow: var(--ring-focus);
 }
+
+/* PW8 "Set up this phone" (PW-SYS-01) and the menu push switch */
+.pwa-ws-setup-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.pwa-ws-setup-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.pwa-ws-setup-n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 50%;
+  background: var(--signal);
+  color: var(--ink);
+  font-weight: 800;
+}
+.pwa-ws-setup-list,
+.pwa-ws-setup-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pwa-ws-setup-steps {
+  padding-inline-start: var(--space-5);
+  list-style: decimal;
+}
+.pwa-ws-setup-steps li {
+  min-block-size: var(--tap-min);
+  display: list-item;
+  line-height: var(--tap-min);
+}
+.pwa-ws-setup-steps li svg {
+  vertical-align: middle;
+}
+.pwa-ws-setup-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  inline-size: 100%;
+  min-block-size: var(--tap-min);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.pwa-ws-setup-option.is-active {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.pwa-ws-setup-option:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+.pwa-ws-setup-done {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+}
+.pwa-ws-switch-state {
+  flex: none;
+  margin-inline-start: auto;
+  inline-size: 2.5rem;
+  block-size: 1.5rem;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  position: relative;
+}
+.pwa-ws-switch-state::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: inset-inline-start 0.15s;
+}
+.pwa-ws-switch-state.is-on {
+  background: var(--accent);
+}
+.pwa-ws-switch-state.is-on::after {
+  inset-inline-start: calc(100% - 1.125rem - 2px);
+  background: var(--surface-raised);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pwa-ws-switch-state::after {
+    transition: none;
+  }
+}

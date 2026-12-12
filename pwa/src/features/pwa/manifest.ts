@@ -46,3 +46,55 @@ export function manifestFor(locale: Locale) {
     icons: MANIFEST_ICONS,
   };
 }
+
+/** CarPal Workshop icons (tools/make-icons.mjs workshop-*.png): inverted, with a "Workshop" line. */
+export const WORKSHOP_ICONS = [
+  { src: '/icons/workshop-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+  { src: '/icons/workshop-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+  { src: '/icons/workshop-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+] as const;
+
+export const WORKSHOP_APPLE_ICON = '/icons/workshop-apple-touch-icon.png';
+
+const WORKSHOP_NAMES: Record<Locale, { name: string; short_name: string; description: string }> = {
+  en: {
+    name: 'CarPal Workshop',
+    short_name: 'Workshop',
+    description: 'Answer repair requests, reply to reviews and show your work, from the workshop floor.',
+  },
+  fa: {
+    name: 'کارپال تعمیرگاه',
+    short_name: 'تعمیرگاه',
+    description: 'درخواست‌های تعمیر را جواب دهید، به نظرها پاسخ دهید و کارتان را نشان دهید؛ از همان کف تعمیرگاه.',
+  },
+};
+
+/** /manifests/workshop-<locale>.webmanifest, linked only from /<locale>/provider pages. */
+export function workshopManifestPath(locale: Locale): string {
+  return `/manifests/workshop-${locale}.webmanifest`;
+}
+
+/**
+ * The CarPal Workshop manifest (provider-dev-plan PW8.T1): its own id and a scope nested in the consumer app's, so
+ * it installs beside it. The scope has no trailing slash because Next serves the entry page at /<locale>/provider
+ * (scope is a prefix match: /<locale>/provider and everything under it); start_url is Today.
+ */
+export function workshopManifestFor(locale: Locale) {
+  const n = WORKSHOP_NAMES[locale];
+  return {
+    id: `/${locale}/provider`,
+    name: n.name,
+    short_name: n.short_name,
+    description: n.description,
+    lang: locale,
+    dir: locale === 'fa' ? 'rtl' : 'ltr',
+    start_url: `/${locale}/provider/today?source=pwa`,
+    scope: `/${locale}/provider`,
+    display: 'standalone',
+    orientation: 'portrait',
+    background_color: THEME_COLORS.light,
+    theme_color: THEME_COLORS.light,
+    categories: ['business', 'productivity'],
+    icons: WORKSHOP_ICONS,
+  };
+}

@@ -45,7 +45,7 @@
       }
     },
     "counts": {
-      "carried_items": 190,
+      "carried_items": 191,
       "by_class": {
         "before_public_launch": 9,
         "postponed": 31,
@@ -56,7 +56,7 @@
         "te1_optional": 8,
         "owner_action": 20,
         "obsolete": 10,
-        "te2_required": 16,
+        "te2_required": 17,
         "superseded": 3
       },
       "tasks": 39
@@ -173,8 +173,9 @@
       "id": "G2",
       "after": "P2",
       "check": "The whole-plan strict test run (PD-03) green; a fresh-install rehearsal and a backup/restore rehearsal done with measured times; release candidate tagged.",
-      "status": "ready_for_owner",
-      "result": "2026-12-11: ready, waiting for the owner's confirmation. T2.1 strict run green on 2026-12-08 (failures under load passed alone, see T2.1); T2.2 and T2.3 rehearsed with measured times; release candidates te1-rc1 and te1-rc2. Remaining exception for full server loss: no off-server backup copy until production (R-05). Still open before testers are invited: T1.11 S-08, the final legal and consent texts (R-04)."
+      "status": "passed",
+      "result": "2026-12-11: ready, waiting for the owner's confirmation. T2.1 strict run green on 2026-12-08 (failures under load passed alone, see T2.1); T2.2 and T2.3 rehearsed with measured times; release candidates te1-rc1 and te1-rc2. Remaining exception for full server loss: no off-server backup copy until production (R-05). Still open before testers are invited: T1.11 S-08, the final legal and consent texts (R-04).",
+      "owner_confirmation": "2026-12-11: confirmed by the owner."
     },
     {
       "id": "G3",
@@ -541,7 +542,8 @@
             "2026-12-07/08 staging runs (load from the owner's PC, NordVPN off, Iraq link; scenarios never call Neshan; result files kept on the owner's PC, summary here). Smoke: S-01, S-02, S-03, S-04, S-06, S-07 pass. Limits profile S-01 (scale 1): 429s fire as designed. Load at scale 1: S-01 VUS=5 801x429 (search/map per-visitor limits; all VUs share one address), S-04 p95 133 ms 0.2 % errors, S-03 3169x429; spike 940x429. Rerun with CARPAL_RATE_LIMIT_SCALE=50 (test window, reverted by a timer): S-01 load VUS=5 5 min: 2197 requests, 0x429, errors 0.1 % (3 connection failures on the owner's link), p50 220 ms p95 949 ms p99 1881 ms. S-03 load VUS=3 3 min: the backend sent no 429 (every sign-in that reached it answered 200); the 82x429 came from nginx's per-IP edge zone carpal_signin (2 r/m + burst), see T2.2 F9. Spike VUS=2 (5x for 2 min): 2070 requests, 0x429, 6 connection failures on the owner's link, p95 705 ms at the client. Backend view of the three windows (journal): 0 5xx, 0 429, 0 errors logged, 0 restarts; server latency p95 19-21 ms (S-03 434 ms: the Argon2id sign-in with its fixed minimum latency); 1 vCPU peaked at 83 % us+sy in the spike, min free RAM 81 MB, swap at most 88 MB. The client-side p95 (0.7-0.95 s) is the owner's link plus PWA rendering, not the backend. S-05 and S-08 still open (S-05 needs the T1.08 demo providers on staging; S-08 a staff session).",
             "2026-12-08: T1.11 stays in_progress only for S-08; every other scenario has run on staging (see notes and T1.12).",
             "2026-12-08: S-05 ran on staging (VUS=2, 2 min, 376 requests, 100 % checks, 0x429; backend 0x5xx, p95 57 ms; 90 appointments to the Brakes demo, notifications dispatched); its result file is on the owner's PC.",
-            "2026-12-11: S-08 can run on the reinstalled staging as soon as the owner has signed in to the console with a security key."
+            "2026-12-11: S-08 can run on the reinstalled staging as soon as the owner has signed in to the console with a security key.",
+            "2026-12-11 evening: the owner signed in to the staging console as admin@carpals.ir and registered a security key on the owner's PC (this also proves the rotated cp-web-admin client key). S-08 can now run from a staff session; not started yet."
           ],
           "report": "Harness built 2026-12-02 (uncommitted), k6 kept (no owner preference recorded). backend/tools/load: README.md (rules, install, seeding, profiles, scenario table, local smoke recipe, gaps); lib/ (env.js: PWA_URL/CONSOLE_URL required, no default target; browser.js: per-VU cookie jar, /bff/csrf, Origin + Sec-Fetch-Site, Idempotency-Key, 429 counter rate_limited, DEBUG=1; pow.js: the PWA's PoW (SHA-256(prefix+decimal nonce), header challenge_id.nonce) via /id/oauth/challenge; auth.js: hosted sign-in /bff/login → authorize → /id/v1/auth/signin with PoW → resume → /bff/oauth/callback; profiles.js: smoke, load, soak (S-09), spike (S-10), limits; summary.js: handleSummary writes results/<scenario>-<profile>-<time>.json with p50/p95/p99, max, per-call latencies (by_name), throughput, error rate, 429 count, failed checks and thresholds; users.js; garage.js); scenarios/ s01-discovery (SSR home, city directory, search page, search.run with facets, search.page, map.pins only, public.org_get, shop page), s02-signup (PoW, texts in force; SEND_CODES opt-in, .test domain), s03-signin (full hosted sign-in per iteration, session, logout), s04-garage (vehicles list/get, mileage_add, reminders, documents), s05-booking (search → appointments.create submit → cancel → list; TRIAGE=1 opt-in only with a local AI mock), s06-media (upload_init → signed PUT → upload_complete → media.get until scanned), s07-scheduler (S-01 load tagged S-07, run during the sweep), s08-admin (console queues and admin.orgs_search incl. possible_duplicate=true, with a hand-made staff cookie), mixed.js (S-09/S-10: discovery 50 %, garage 25 %, sign-in 10 %, booking 10 %, sign-up 5 %). Data generator: pnpm load:seed-users <n> (tools/load/seed-users.ts): active, verified load-NNNN@load.carpal.test accounts with the terms and privacy versions in force accepted, one shared password, plus a brand/model pair for vehicles.create; refuses outside dev without --allow-non-dev. tools/load/data and tools/load/results are git- and prettier-ignored; eslint knows the k6 globals and dependency-cruiser skips the k6 scripts. Local smoke 2026-12-02 (k6 v1.4.2 in backend/.tools/k6; strict backend; built PWA behind a local TLS proxy because the BFF cookies are __Host-/Secure): S-01, S-02, S-03, S-04, S-06, S-07 and the mixed script passed; S-05 stops at 'a provider was found' (no provider in Tehran in the dev data: needs T1.08's demo providers); S-08 not executed (needs a staff cookie); the limits profile gave no 429 locally because int:env scales every limit 100x. Backend lint, typecheck and prettier green.",
           "open_for_done": [
@@ -715,7 +717,8 @@
             },
             {
               "id": "OWN-02",
-              "item": "Two FIDO2 security keys per staff member, or Windows Hello on managed PCs (R-07)."
+              "item": "Two FIDO2 security keys per staff member, or Windows Hello on managed PCs (R-07).",
+              "status_2026_12_11": "admin@ has one security key (owner's PC, staging). admin-2@ not signed in yet (initial password expires 2026-12-18 15:55 UTC). Second key per person still open."
             },
             {
               "id": "OWN-03",
@@ -727,7 +730,8 @@
             },
             {
               "id": "OWN-05",
-              "item": "Final EN and FA legal texts (terms, privacy with the Neshan lines of DQ-29, community guidelines), reviewed by a native speaker and a lawyer, published in the console with PB-01/PB-02."
+              "item": "Final EN and FA legal texts (terms, privacy with the Neshan lines of DQ-29, community guidelines), reviewed by a native speaker and a lawyer, published in the console with PB-01/PB-02.",
+              "status_2026_12_11": "Owner is writing the final texts; does not block other work."
             },
             {
               "id": "OWN-06",
@@ -745,12 +749,18 @@
               "id": "OWN-09",
               "item": "Neshan: service key (backend) and web map key restricted to the app hosts; one live check; quota and price (DQ-29).",
               "status_2026_12_08": "Service key set on staging; geocoding and reverse OK; search refused (485, service not enabled on the key: T2.2 F12). Web map key not used in TE1 (TE-DQ-04 (c), no basemap). Quota and price still owner.",
-              "status_2026_12_11": "Search still refused (485) with the key the owner opened for every service: T2.2 F12."
+              "status_2026_12_11": "Search still refused (485) with the key the owner opened for every service: T2.2 F12.",
+              "tracking": [
+                "2026-12-11: owner emailed Neshan support about error 485 on Search. Open issue NESHAN-485: wait for their answer, then one single search check from the server (no retries: failures open the circuit breaker). Until then the PWA search works without Neshan place search; geocoding and reverse work."
+              ]
             },
             {
               "id": "OWN-10",
               "item": "cPanel mailboxes (noreply@ and the staff mailboxes), SMTP login in backend.env, the hourly sending limit, mail-test.sh from the API server.",
-              "status_2026_12_11": "noreply@, admin@, admin-2@ and tester@carpals.ir exist; SMTP works from staging. Open: the hourly sending limit of the hosting plan (default 300 in use)."
+              "status_2026_12_11": "noreply@, admin@, admin-2@ and tester@carpals.ir exist; SMTP works from staging. Open: the hourly sending limit of the hosting plan (default 300 in use).",
+              "tracking": [
+                "2026-12-11: open issue MAIL-EXT: mail from noreply@carpals.ir reaches mailboxes on carpals.ir but not external addresses (reported by the owner). Every staging mail test so far went to an internal address, so this was not seen. Blocks T4.1: testers' sign-up codes go to their own addresses. To check: the cPanel mail delivery report / Track Delivery for an external send, the SPF, DKIM and DMARC records of carpals.ir (Email Deliverability in cPanel), whether mail.carpals.ir relays for authenticated users to outside domains, the hosting plan's outbound limits, the recipient's spam folder. Then mail-test.sh to an external address."
+              ]
             },
             {
               "id": "OWN-11",
@@ -964,7 +974,7 @@
           "component": "backend",
           "status": "not_started",
           "work": [
-            "In this order: PRV-BR-08 (Docs/40 SEC-WEB-5 and notifications.list wording, integration test), PRV-BR-13 (mark_read per context; P1), PRV-BR-11 (My jobs filter; P1), PRV-BR-05 (decline reason), PRV-BR-15 (review_approvals.get), PRV-BR-14 (provider.portfolio_get), PRV-BR-12 (provider summary counts), PRV-BR-16 (completion with the shop's invoice and job log), PRV-BR-17 (cost range on Awaiting parts)."
+            "In this order: PRV-BR-08 (Docs/40 SEC-WEB-5 and notifications.list wording, integration test), PRV-BR-13 (mark_read per context; P1), PRV-BR-11 (My jobs filter; P1), PRV-BR-05 (decline reason), PRV-BR-15 (review_approvals.get), PRV-BR-14 (provider.portfolio_get), PRV-BR-12 (provider summary counts), PRV-BR-16 (completion with the shop's invoice and job log), PRV-BR-17 (cost range on Awaiting parts), PRV-BR-18 (the customer's showcase consent answer on the portfolio item; recorded by PW7 on 2026-12-11)."
           ],
           "acceptance": [
             "Each operation with unit, integration and contract-sweep tests; pnpm check:clients; the PWA regenerated."
@@ -978,7 +988,8 @@
             "BR:PRV-BR-14",
             "BR:PRV-BR-12",
             "BR:PRV-BR-16",
-            "BR:PRV-BR-17"
+            "BR:PRV-BR-17",
+            "BR:PRV-BR-18"
           ]
         },
         {
@@ -3673,6 +3684,21 @@
         "task": "T5.2",
         "class": "te2_required",
         "note": "P3, recorded by provider stage PW4; PW4 has a fallback (range in parts_availability_note)."
+      }
+    },
+    {
+      "key": "BR:PRV-BR-18",
+      "source": "frontend/provider-dev-plan.json#backend_requests.items[PRV-BR-18]",
+      "title": "Provider backend request PRV-BR-18 (group F (PW7))",
+      "source_status": "intake_not_staged",
+      "text": {
+        "text": "PRV-BR-18 (P2: the customer's showcase consent answer on the portfolio item: customer_consent_status, or a new field, moves to granted, declined or expired when the customer answers or the request runs out, so provider.portfolio_list shows it; MediaConsentStatus has no 'declined' and CONSENT_REQUIRED carries no answer to clients because problem detail is never sent, SEC-OUT-5; the notification half is PRV-BR-04)",
+        "needed_before": "provider plan PP8 (PW7 has a fallback: a neutral line and Ask again)"
+      },
+      "assigned": {
+        "task": "T5.2",
+        "class": "te2_required",
+        "note": "P2, recorded by provider stage PW7 on 2026-12-11; PW7 has a fallback."
       }
     },
     {

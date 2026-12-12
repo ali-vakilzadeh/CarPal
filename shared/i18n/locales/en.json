@@ -1860,6 +1860,7 @@
     "phase": {
       "checking": "Checking…",
       "converting": "Converting the HEIC photo to JPEG…",
+      "resizing": "Making the photo smaller…",
       "preparing": "Preparing…",
       "sending": "Uploading…",
       "sendingPercent": "Uploading… {{percent}}%",
@@ -4066,7 +4067,8 @@
       "openWebUiHint": "Opens the full provider portal in a new tab. Sign in there too.",
       "notifications": "Notification settings",
       "signOut": "Sign out",
-      "signedOut": "You are signed out"
+      "signedOut": "You are signed out",
+      "setup": "Set up this phone"
     },
     "entry": {
       "tagline": "For repair shops",
@@ -4081,14 +4083,14 @@
       "noBusinessTitle": "You have no workshop on CarPal yet",
       "noBusinessText": "Set up your workshop in a few minutes, or ask the owner of your workshop to invite you.",
       "start": "Set up your workshop",
-      "errorTitle": "Could not load your businesses"
+      "errorTitle": "Could not load your businesses",
+      "removed": "You are no longer a member of {{name}}. Ask its owner if this is a mistake."
     },
     "start": {
       "title": "Set up your workshop"
     },
     "soon": {
       "title": "Coming soon to CarPal Workshop",
-      "photos": "You will post before/after photos here soon. Until then, use the Web UI.",
       "comments": "Replies to comments on your photos and posts arrive here soon. Until then, use the Web UI."
     },
     "today": {
@@ -4758,6 +4760,139 @@
         }
       }
     },
+    "photos": {
+      "title": "Photos",
+      "refresh": "Refresh",
+      "new": "New before/after",
+      "back": "Back to Photos",
+      "ready_one": "{{count, number}} job ready for photos",
+      "ready_other": "{{count, number}} jobs ready for photos",
+      "showcases": "Your showcases",
+      "filters": {
+        "label": "Show",
+        "all": "All",
+        "draft": "Drafts",
+        "waiting_for_customer": "Waiting for customer",
+        "being_reviewed": "Being reviewed",
+        "live": "Live",
+        "declined": "Declined"
+      },
+      "state": {
+        "draft": "Draft",
+        "waiting_for_customer": "Waiting for customer",
+        "being_reviewed": "Being reviewed",
+        "live": "Live",
+        "declined": "Declined"
+      },
+      "loadError": "Could not load your showcases",
+      "notFound": "This showcase was not found. It may have been removed.",
+      "empty": "No showcases yet. Finish a job, then post its before and after photos.",
+      "emptyFilter": "Nothing here with this filter.",
+      "count_one": "{{count, number}} photo",
+      "count_other": "{{count, number}} photos",
+      "more": "Only the latest showcases are shown here. See all in the Web UI.",
+      "completedOn": "Finished {{date}}",
+      "addPhotos": "Add photos",
+      "newTitle": "New before/after",
+      "steps": {
+        "label": "Steps",
+        "photos": "Photos",
+        "check": "Check",
+        "send": "Send"
+      },
+      "pick": "Which job are these photos from?",
+      "noJobs": "No finished job is waiting for photos.",
+      "notCompleted": "This job is not finished yet. Close the job first, then add its photos.",
+      "already": "This job already has a showcase.",
+      "openShowcase": "Open the showcase",
+      "titleFallback": "Before and after",
+      "before": "Before",
+      "beforeHint": "How the car came in. Optional.",
+      "after": "After",
+      "afterHint": "The finished work. At least one photo.",
+      "limit_one": "{{count, number}} of {{max, number}} photos",
+      "limit_other": "{{count, number}} of {{max, number}} photos",
+      "titleLabel": "Title",
+      "system": "Service",
+      "next": "Next",
+      "waiting": "Waiting for the photos…",
+      "attachFailed_one": "{{count, number}} photo could not be added. Add it again from the Web UI.",
+      "attachFailed_other": "{{count, number}} photos could not be added. Add them again from the Web UI.",
+      "check": {
+        "title": "Check the photos",
+        "checking": "CarPal is checking the photos for number plates and faces…",
+        "flagged_one": "{{count, number}} photo may show a number plate or a face. It will be blurred unless you keep it.",
+        "flagged_other": "{{count, number}} photos may show a number plate or a face. They will be blurred unless you keep them.",
+        "notChecked": "The AI is off, so the photos were not checked for number plates or faces. Look at them yourself.",
+        "before": "Before",
+        "after": "After",
+        "beforeAlt": "Before photo {{n}}",
+        "afterAlt": "After photo {{n}}",
+        "flag": "May show a number plate or a face",
+        "blur": "Blur it",
+        "keep": "Keep as is",
+        "blurring": "Blurring…",
+        "blurred": "Blurred",
+        "blurFailed": "Blurring failed. Remove this photo in the Web UI or try again.",
+        "cover": "Cover photo",
+        "next": "Next"
+      },
+      "caption": {
+        "title": "Caption",
+        "label": "What did you do?",
+        "hint": "Customers read this under the photos.",
+        "aiLabel": "Draft by CarPal AI. Edit it; saving it is your approval.",
+        "aiReady": "An AI draft is ready:",
+        "useDraft": "Use this draft",
+        "ask": "Draft with AI",
+        "again": "Draft again",
+        "aiFailed": "The AI could not draft a caption. Write your own.",
+        "aiOff": "The AI is off. Write your own caption."
+      },
+      "tags": "Tags",
+      "send": {
+        "preview": "Preview",
+        "coverAlt": "Cover photo",
+        "blurring": "The photos are still being blurred. Wait a moment.",
+        "blurFailed": "A photo could not be blurred. Go back to the check.",
+        "undecided": "Decide on every flagged photo first. Go back to the check.",
+        "notReady": "The photos are not ready yet. Try again in a moment.",
+        "explain": "{{name}} must approve before the photos go public. We send them a link.",
+        "ask": "Ask {{name}} to approve",
+        "backToCheck": "Back to the check"
+      },
+      "theCustomer": "the customer",
+      "wait": {
+        "text": "Waiting for {{name}} to approve the photos.",
+        "approved": "{{name}} approved the photos. Publish them.",
+        "notYet": "{{name}} has not approved yet. If the request ran out or {{name}} said no, you can ask again.",
+        "askedAgain": "Asked {{name}} again.",
+        "stillOpen": "The request to {{name}} is still open. Wait for their answer.",
+        "askAgain": "Ask again",
+        "publish": "Publish",
+        "staff": "Once the customer approves, ask the owner or a manager to publish."
+      },
+      "reviewing": "CarPal is checking the showcase before it goes live.",
+      "live": "Live. Customers see this showcase on your page.",
+      "rejected": "CarPal did not publish this showcase. See the reason in the Web UI.",
+      "withdrawn": "This showcase was withdrawn.",
+      "errors": {
+        "noPhotos": "Add at least one photo.",
+        "noAfter": "Add at least one After photo.",
+        "photoFailed": "A photo did not upload. Remove it or try again.",
+        "title": "Write a title of 3 to 140 characters.",
+        "forbidden": "Your role cannot do this. Ask the owner.",
+        "offline": "You are offline. Try again when connected.",
+        "failed": "Something went wrong. Try again.",
+        "approvalPending": "The owner must approve AI captions first. Write your own caption, or ask the owner.",
+        "changed": "This showcase changed elsewhere. It has been reloaded.",
+        "caption": "The caption is too long or not allowed.",
+        "noVisit": "This showcase has no visit, so the customer cannot be asked. Use the Web UI.",
+        "tooMany": "Too many tries. Wait a little and try again.",
+        "noPhotosPublish": "The showcase needs photos before it can be published.",
+        "photosNotReady": "The photos are still being processed. Try again in a moment."
+      }
+    },
     "approval": {
       "back": "Back to approvals",
       "title": "Approval needed",
@@ -4795,6 +4930,47 @@
         "offline": "No connection. Try again when you are online.",
         "failed": "This did not work. Try again."
       }
+    },
+    "setup": {
+      "title": "Set up this phone",
+      "intro": "Four quick steps so new requests reach you on the workshop floor. You can come back here from the menu.",
+      "business": {
+        "title": "Your business",
+        "text": "Choose the business you work for on this phone. You can switch it later in the top bar."
+      },
+      "install": {
+        "title": "Add to Home Screen",
+        "installed": "CarPal Workshop is on this phone’s Home Screen.",
+        "promptText": "Open CarPal Workshop from your Home Screen like any other app.",
+        "button": "Add to Home Screen",
+        "iosShare": "Tap Share in Safari’s toolbar",
+        "iosAdd": "Choose “Add to Home Screen”, then Add",
+        "iosOpen": "Open CarPal Workshop from your Home Screen",
+        "iosOther": "This browser cannot add apps to the Home Screen. Open this page in Safari.",
+        "iosOtherCopy": "Copy this page’s address and open it in Safari",
+        "none": "Use your browser’s menu to install this app, if it offers it."
+      },
+      "push": {
+        "title": "Get new requests on this phone",
+        "text": "Your phone asks for permission after you tap. New requests, customer messages and reviews then buzz this phone.",
+        "button": "Get new requests on this phone",
+        "on": "New requests buzz this phone.",
+        "denied": "Notifications are blocked for CarPal on this phone. Allow them in the browser or phone settings.",
+        "installFirst": "On iPhone and iPad, alerts work only in the Home Screen app. Add it first, then open it and come back here.",
+        "unsupported": "This browser cannot show alerts. New requests still show in the bell.",
+        "later": "Alerts on this phone are not available yet. New requests show in the bell, and we email you.",
+        "prefsFailed": "Alerts are on, but we could not save which ones. Check Notification settings.",
+        "switch": "Alerts on this phone",
+        "onHint": "On for this browser, for personal and business alerts",
+        "offHint": "Off. Tap to get new requests on this phone"
+      },
+      "theme": {
+        "title": "Sunlight theme",
+        "text": "Extra contrast for bright workshops and outdoor light.",
+        "button": "Use the Sunlight theme",
+        "on": "The Sunlight theme is on."
+      },
+      "done": "Done, open Today"
     }
   }
 }

@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PRIVATE_SECTIONS } from '@/server/security-headers';
 import { PAGES_CACHE, SHELL_CACHE, STATIC_CACHE, isPageMessage, isPrivateCache, userCacheName } from './protocol';
-import { clickTarget, parsePush, safePath } from './push';
+import { clickTarget, parsePush, pickClient, safePath } from './push';
+import { isWorkshopPath, workshopNotificationsPath } from './workshop-links';
 import { OFFLINE_SECTIONS, PRIVATE_PAGE_SECTIONS, assetUrlsOf, classify, isSnapshotApiPath, localeOfPath, titleOf } from './routes';
 import { SW_BUNDLE, SW_BUNDLE_HASH } from './generated/bundle';
 
@@ -159,6 +160,38 @@ describe('web push in the worker', () => {
     expect(safePath('//evil.test')).toBeNull();
     expect(safePath('https://evil.test')).toBeNull();
     expect(safePath('/\\evil')).toBeNull();
+  });
+});
+
+describe('business pushes open CarPal Workshop (PW8.T2)', () => {
+  const o = { locale: 'fa', portalUrl: 'https://web.carpals.ir' };
+  it('sends provider-only templates, and Workshop templates with an organization, to the Workshop list', () => {
+    const push = (templateKey: string, organizationContextId: string | null) =>
+      clickTarget({ notificationId: 'n1', organizationContextId, url: null, templateKey }, o);
+    expect(push('appointment.request_received', null)).toBe('/fa/provider/notifications?open=n1');
+    expect(push('appointment.delay', null)).toBe('/fa/provider/notifications?open=n1');
+    expect(push('review.received', 'org-1')).toBe('/fa/provider/notifications?open=n1&org=org-1');
+    expect(push('appointment.cancelled', 'org-1')).toBe('/fa/provider/notifications?open=n1&org=org-1');
+    // Shared templates without an organization stay with the consumer list (it hands business rows on).
+    expect(push('appointment.cancelled', null)).toBe('/fa/notifications?open=n1');
+    // Fleet and vendor business pushes still open the portal.
+    expect(push('fleet.service_due', 'org-1')).toBe('https://web.carpals.ir');
+    expect(clickTarget(parsePush(JSON.stringify({ data: { notification_id: 'x', template_key: 'appointment.request_received' } }), 'en'), { ...o, locale: 'en' })).toBe(
+      '/en/provider/notifications?open=x',
+    );
+  });
+
+  it('reuses a Workshop window for a Workshop target, else the first same-origin window', () => {
+    const consumer = { url: `${ORIGIN}/fa/home` };
+    const workshop = { url: `${ORIGIN}/fa/provider/today` };
+    const other = { url: 'https://evil.test/fa/provider' };
+    expect(pickClient([other, consumer, workshop], '/fa/provider/notifications', ORIGIN)).toBe(workshop);
+    expect(pickClient([other, consumer, workshop], '/fa/notifications', ORIGIN)).toBe(consumer);
+    expect(pickClient([other, consumer], '/fa/provider/notifications', ORIGIN)).toBe(consumer);
+    expect(pickClient([other], '/fa/home', ORIGIN)).toBeNull();
+    expect(isWorkshopPath('/fa/provider')).toBe(true);
+    expect(isWorkshopPath('/fa/providers')).toBe(false);
+    expect(workshopNotificationsPath('en', null)).toBe('/en/provider/notifications');
   });
 });
 

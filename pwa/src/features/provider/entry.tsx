@@ -2,11 +2,13 @@
 // The Workshop's own pages outside the tabs:
 //   /<locale>/provider         PW-AUTH-01 (mockup 'Sign in to your workshop'): signed out, what the app does and Sign in
 //                              (the hosted sign-in of the PWA, RF-01: no own code form here) with sign-up for new
-//                              shops; signed in, straight to Today. It is the address the Web UI sign-in button and
-//                              the Workshop manifest open (PP1.T6, PW8.T1).
+//                              shops; signed in: no business → the compact onboarding; first run on this device →
+//                              Set up this phone (PW-SYS-01, setup.tsx); else Today. It is the address the Web UI
+//                              sign-in button opens (PP1.T6); Sign in returns here, so the same choice is made
+//                              (PW8.T1). The Workshop manifest starts at Today.
 //   /<locale>/provider/start   the compact onboarding (PW2, onboarding.tsx); Sign up here returns to it.
-//   replies/comments, photos   screens that arrive in PW6 and PW7: a "coming soon" state with Open in Web UI,
-//                              so a notification link never lands on a 404.
+//   replies/comments           the screen that arrives in PW6: a "coming soon" state with Open in Web UI, so a
+//                              notification link never lands on a 404 (photos arrived in PW7).
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -18,7 +20,10 @@ import { loginUrl, useSession } from '@/lib/api/session';
 import { useWorkshopSignup } from '@/lib/config/client';
 import { useLocale, useT } from '@/lib/i18n/client';
 import type { MessageKey } from '@/lib/i18n/keys';
+import { useWorkshop } from './context';
 import { workshopPath } from './model';
+import { useSetupRecord } from './setup';
+import { parseSetupDone } from './setup-model';
 import { OpenInWebUi } from './shell';
 
 export function WorkshopEntry() {
@@ -28,11 +33,17 @@ export function WorkshopEntry() {
   const router = useRouter();
   const session = useSession();
   const signedIn = session.data?.signed_in === true;
-  const today = workshopPath(locale, 'today');
+  const { businesses, error } = useWorkshop();
+  const setup = useSetupRecord();
 
   useEffect(() => {
-    if (signedIn) router.replace(today);
-  }, [signedIn, router, today]);
+    if (!signedIn) return;
+    // The memberships could not be read: Today's gate shows the error with Retry.
+    if (error) return router.replace(workshopPath(locale, 'today'));
+    if (businesses === null || setup === undefined) return;
+    if (businesses.length === 0) return router.replace(workshopPath(locale, workshopSignup ? 'start' : 'today'));
+    router.replace(workshopPath(locale, parseSetupDone(setup) ? 'today' : 'setup'));
+  }, [signedIn, error, businesses, setup, router, locale, workshopSignup]);
 
   if (signedIn || session.data === undefined) return <SkeletonList count={2} label={t('provider.gate.checking')} />;
   return (
@@ -43,7 +54,7 @@ export function WorkshopEntry() {
       <p className="pwa-text-caption m-0">{t('provider.entry.tagline')}</p>
       <h1 className="pwa-ws-title">{t('provider.entry.title')}</h1>
       <p className="m-0">{t('provider.entry.intro')}</p>
-      <a href={loginUrl({ returnTo: today, locale })} className={buttonClass({ variant: 'primary', block: true })}>
+      <a href={loginUrl({ returnTo: workshopPath(locale, ''), locale })} className={buttonClass({ variant: 'primary', block: true })}>
         <span className="cp-btn-label">{t('provider.entry.signIn')}</span>
       </a>
       {workshopSignup ? (
@@ -61,12 +72,11 @@ export function WorkshopEntry() {
   );
 }
 
-const SOON: Record<'comments' | 'photos', { title: MessageKey; text: MessageKey; path: string }> = {
+const SOON: Record<'comments', { title: MessageKey; text: MessageKey; path: string }> = {
   comments: { title: 'provider.tabs.replies', text: 'provider.soon.comments', path: 'reviews' },
-  photos: { title: 'provider.tabs.photos', text: 'provider.soon.photos', path: 'portfolio' },
 };
 
-/** A screen that arrives in a later stage: replies to comments (PW6), photos (PW7). */
+/** A screen that arrives in a later stage: replies to comments (PW6). */
 export function WorkshopSoon({ tab }: { tab: keyof typeof SOON }) {
   const t = useT();
   const s = SOON[tab];

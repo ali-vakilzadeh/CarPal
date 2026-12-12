@@ -17,6 +17,7 @@ import { useApiClient } from '@/lib/api/query';
 import { useLocale, useT } from '@/lib/i18n/client';
 import { isPrivateCache, type PageMessage } from '@/sw/protocol';
 import { OFFLINE_SECTIONS } from '@/sw/routes';
+import { isWorkshopPath } from '@/sw/workshop-links';
 import packageJson from '../../../package.json';
 import { browserPushEnv, unsubscribePush } from './push';
 
@@ -30,6 +31,8 @@ interface InstallPromptEvent extends Event {
 }
 
 let installEvent: InstallPromptEvent | null = null;
+/** Whether the event fired on a CarPal Workshop page (its own manifest, PW8.T1): each app offers only its own. */
+let installEventWorkshop = false;
 const installListeners = new Set<() => void>();
 const notifyInstall = () => installListeners.forEach((l) => l());
 
@@ -37,6 +40,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     installEvent = e as InstallPromptEvent;
+    installEventWorkshop = isWorkshopPath(window.location.pathname);
     notifyInstall();
   });
   window.addEventListener('appinstalled', () => {
@@ -45,13 +49,15 @@ if (typeof window !== 'undefined') {
   });
 }
 
-export function useInstallEvent(): InstallPromptEvent | null {
+/** The browser's install offer for the consumer app, or with workshop for CarPal Workshop (PW8.T3). */
+export function useInstallEvent(o: { workshop?: boolean } = {}): InstallPromptEvent | null {
+  const workshop = o.workshop ?? false;
   return useSyncExternalStore(
     (l) => {
       installListeners.add(l);
       return () => installListeners.delete(l);
     },
-    () => installEvent,
+    () => (installEventWorkshop === workshop ? installEvent : null),
     () => null,
   );
 }
@@ -200,6 +206,7 @@ export function PwaRuntime() {
     const section = pathname.split('/')[2];
     if (section && OFFLINE_SECTIONS.has(section)) postToWorker({ type: 'cp:keep', url: `${pathname}${location.search}` });
   }, [pathname, userId, online]);
+  const workshop = !!pathname && isWorkshopPath(pathname);
 
   // A push subscription of another account (or of a signed-out session) does not stay on this browser.
   useEffect(() => {
@@ -232,9 +239,12 @@ export function PwaRuntime() {
         <div className="pwa-offline-bar" role="status" data-testid="offline-bar">
           <Icon name="offline" size={20} />
           <span>{t('pwa.offline.bar')}</span>
-          <a className="pwa-link" href={`/${locale}/offline`}>
-            {t('pwa.offline.saved')}
-          </a>
+          {/* CarPal Workshop pages are never kept offline (PRV-GD-05): no saved pages to offer there (PW8.T4). */}
+          {workshop ? null : (
+            <a className="pwa-link" href={`/${locale}/offline`}>
+              {t('pwa.offline.saved')}
+            </a>
+          )}
         </div>
       ) : null}
       {waiting ? (
