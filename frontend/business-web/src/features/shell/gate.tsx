@@ -2,7 +2,7 @@
 // Who gets the provider shell (provider plan PP2b.T2-T4). ProviderShell: signed out → the hosted sign-in (/bff/login,
 // coming back to this page; PP1b builds the /id pages); signed in → the business context. ShellGate: while the
 // businesses load, a calm line; on an error, Retry; with no provider business, "Create a business" (PP3 builds that
-// page, PRV-GD-07); with one or more, the frame with the active business (switching is in the frame). SectionGate:
+// page, PRV-GD-07) and Sign out (PP1b); with one or more, the frame with the active business (switching is in the frame). SectionGate:
 // a role that may not open a section gets S-SHARED-07 in place of the page, the same as the server's 403 shows.
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -14,7 +14,7 @@ import { loginUrl, useSession } from '@/lib/api/session';
 import { goTo } from '@/lib/browser';
 import { useLocale, useT } from '@/lib/i18n/client';
 import { ProviderContextProvider, useProviderContext } from './context';
-import { ShellFrame, startPath } from './frame';
+import { ShellFrame, SignOutButton, startPath } from './frame';
 import { canOpenSection, type SectionKey, NAV_SECTIONS } from './model';
 
 export function ProviderShell({ children }: { children: ReactNode }) {
@@ -67,9 +67,12 @@ export function ShellGate({ children }: { children: ReactNode }) {
           title={t('web.gate.noBusinessTitle')}
           text={t('web.gate.noBusinessText')}
           action={
-            <Link className={buttonClass({ variant: 'primary' })} href={startPath(locale)}>
-              {t('web.gate.create')}
-            </Link>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Link className={buttonClass({ variant: 'primary' })} href={startPath(locale)}>
+                {t('web.gate.create')}
+              </Link>
+              <SignOutButton variant="secondary" />
+            </div>
           }
         />
       </ShellMessage>

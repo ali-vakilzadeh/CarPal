@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { contentSecurityPolicy, createNonce, originsOf, pageSecurityHeaders } from './security-headers';
 
-describe('page security headers (AC1.T5)', () => {
+describe('page security headers of the business origin (SEC-WEB-4, PP1b.T4)', () => {
   it('never lets a page be framed, cached or indexed', () => {
     const h = pageSecurityHeaders({ nonce: 'n', dev: false, https: true, hsts: true });
     expect(h['content-security-policy']).toContain("frame-ancestors 'none'");
     expect(h['x-frame-options']).toBe('DENY');
     expect(h['cache-control']).toBe('private, no-store');
     expect(h['x-robots-tag']).toBe('noindex, nofollow');
-    expect(h['referrer-policy']).toBe('no-referrer');
+    expect(h['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(h['cross-origin-opener-policy']).toBe('same-origin');
+    expect(h['cross-origin-resource-policy']).toBe('same-origin');
     expect(h['strict-transport-security']).toMatch(/^max-age=/);
   });
 
@@ -20,13 +22,16 @@ describe('page security headers (AC1.T5)', () => {
     expect(contentSecurityPolicy({ nonce: 'abc', dev: true, https: false })).toContain("'unsafe-eval'");
   });
 
-  it('allows passkeys and nothing else', () => {
+  it('allows passkey sign-in and nothing else: no geolocation or camera off the consumer origin', () => {
     const p = pageSecurityHeaders({ nonce: 'n', dev: false, https: false, hsts: false })['permissions-policy'];
     expect(p).toContain('publickey-credentials-get=(self)');
+    expect(p).toContain('publickey-credentials-create=()');
+    expect(p).toContain('geolocation=()');
     expect(p).toContain('camera=()');
+    expect(p!.match(/=\(self\)/g)).toHaveLength(1);
   });
 
-  it('allows display copies from the storage host only, for the media viewer (AC8)', () => {
+  it('allows display copies from the storage host only, for photos and portfolio media', () => {
     const csp = contentSecurityPolicy({
       nonce: 'n',
       dev: false,
@@ -41,17 +46,11 @@ describe('page security headers (AC1.T5)', () => {
     expect(originsOf('not a url')).toEqual([]);
   });
 
-  it('lets the map load its style and tiles from the map style host only (AC9)', () => {
-    const csp = contentSecurityPolicy({
-      nonce: 'n',
-      dev: false,
-      https: true,
-      mapOrigins: originsOf('https://tiles.carpals.ir/ir-pilot/style.json'),
-    });
-    expect(csp).toContain("img-src 'self' data: blob: https://tiles.carpals.ir");
-    expect(csp).toContain("connect-src 'self' https://tiles.carpals.ir");
+  it('has no third-party origin besides the storage host', () => {
+    const csp = contentSecurityPolicy({ nonce: 'n', dev: false, https: true });
+    expect(csp).toContain("connect-src 'self';");
     expect(csp).toContain("worker-src 'self'");
-    expect(contentSecurityPolicy({ nonce: 'n', dev: false, https: true })).toContain("connect-src 'self';");
+    expect(csp).not.toMatch(/https:\/\//);
   });
 
   it('makes a fresh nonce each time', () => {

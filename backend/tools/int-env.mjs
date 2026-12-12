@@ -50,7 +50,8 @@ const REDIRECT_URIS = {
   'cp-web-portal': ['https://localhost:3400/bff/oauth/callback', 'https://localhost:3500/bff/oauth/callback'],
   'cp-web-admin': ['https://localhost:3200/bff/oauth/callback', 'https://localhost:3300/bff/oauth/callback'],
 };
-const WEBAUTHN_ORIGINS = ['https://localhost:3000', 'http://localhost:3200', 'http://localhost:3300'];
+// Also the auth host's SEC-WEB-3 origins (libs/config authWebOrigins): every app whose /id proxy posts sign-in steps.
+const WEBAUTHN_ORIGINS = ['https://localhost:3000', 'http://localhost:3200', 'http://localhost:3300', 'http://localhost:3400', 'http://localhost:3500'];
 
 /** The same key shape as deploy/gen-client-keys.mjs: ES256, RFC 7638 thumbprint as kid. */
 function keyPair() {

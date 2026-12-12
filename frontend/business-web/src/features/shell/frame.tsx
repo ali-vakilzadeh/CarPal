@@ -167,8 +167,6 @@ function ShellTopBar({ business }: { business: Business }) {
   const locale = useLocale();
   const pathname = usePathname();
   const search = useSearchParams().toString();
-  const logout = useLogout();
-  const [leaving, setLeaving] = useState(false);
   return (
     <header className="cpw-topbar">
       <span className="cpw-wordmark">{t('web.app.name')}</span>
@@ -192,20 +190,31 @@ function ShellTopBar({ business }: { business: Business }) {
             </li>
           ))}
         </ul>
-        <Button
-          variant="ghost"
-          size="sm"
-          icon="logout"
-          loading={leaving}
-          onClick={() => {
-            setLeaving(true);
-            void logout({ thenGo: `/${locale}` }).catch(() => setLeaving(false));
-          }}
-        >
-          {t('provider.menu.signOut')}
-        </Button>
+        <SignOutButton variant="ghost" size="sm" />
       </div>
     </header>
+  );
+}
+
+/** Sign out, then the language's start (which sends a signed-out visitor to the hosted sign-in). */
+export function SignOutButton({ variant, size }: { variant: 'ghost' | 'secondary'; size?: 'sm' }) {
+  const t = useT();
+  const locale = useLocale();
+  const logout = useLogout();
+  const [leaving, setLeaving] = useState(false);
+  return (
+    <Button
+      variant={variant}
+      size={size}
+      icon="logout"
+      loading={leaving}
+      onClick={() => {
+        setLeaving(true);
+        void logout({ thenGo: `/${locale}` }).catch(() => setLeaving(false));
+      }}
+    >
+      {t('provider.menu.signOut')}
+    </Button>
   );
 }
 

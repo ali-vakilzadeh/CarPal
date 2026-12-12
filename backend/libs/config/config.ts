@@ -209,7 +209,7 @@ const EnvSchema = z
     /**
      * Web origins allowed as Origin on the auth host's /v1/auth/* (SEC-WEB-3): the BFF origins whose /id proxy
      * forwards the browser's Origin. The issuer's origin is always allowed. Default: the https origins of
-     * CARPAL_WEBAUTHN_ORIGINS (plus the local PWA and console origins in dev).
+     * CARPAL_WEBAUTHN_ORIGINS (plus the local PWA, console and business web origins in dev).
      */
     CARPAL_AUTH_WEB_ORIGINS: z
       .string()
@@ -444,8 +444,18 @@ export const DEV_REDIRECT_URIS: Record<string, string[]> = {
   'cp-web-admin': ['https://admin.carpals.ir/bff/oauth/callback'],
 };
 
-/** Local web apps in dev: the PWA (pnpm dev :3000, pnpm e2e :3100) and the admin console (pnpm dev :3200, e2e :3300). */
-export const DEV_WEB_ORIGINS = [...DEV_MEDIA_CORS_ORIGINS, 'http://localhost:3200', 'https://localhost:3200', 'http://localhost:3300'];
+/**
+ * Local web apps in dev: the PWA (pnpm dev :3000, pnpm e2e :3100), the admin console (pnpm dev :3200, e2e :3300) and the
+ * business web app (pnpm dev :3400, e2e :3500; provider plan PP1b, PRV-BR-10).
+ */
+export const DEV_WEB_ORIGINS = [
+  ...DEV_MEDIA_CORS_ORIGINS,
+  'http://localhost:3200',
+  'https://localhost:3200',
+  'http://localhost:3300',
+  'http://localhost:3400',
+  'http://localhost:3500',
+];
 
 /** SEC-WEB-3 on the auth host: the issuer's origin, then the configured BFF origins (or the WebAuthn web origins). */
 function authWebOrigins(e: RawEnv): string[] {

@@ -7,6 +7,7 @@
 @import '../components/ds/additions.css';
 @import '../components/shell/frame.css';
 @import '../features/shell/shell.css';
+@import '../features/auth/auth.css';
 
 @theme {
   --color-*: initial;

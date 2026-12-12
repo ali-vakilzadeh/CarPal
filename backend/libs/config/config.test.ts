@@ -31,6 +31,14 @@ describe('loadConfig', () => {
     expect(loadConfig({ ...stagingEnv('prod'), CARPAL_STRICT_AUTH: '1', CARPAL_OAUTH_CLIENT_JWKS: keys }).strictAuth).toBe(true);
   });
 
+  it('lets the local web apps post sign-in steps to the auth host in dev only (SEC-WEB-3, provider plan PP1b)', () => {
+    const dev = loadConfig({ CARPAL_ENV: 'dev', CARPAL_WEBAUTHN_ORIGINS: undefined, CARPAL_AUTH_WEB_ORIGINS: undefined }).auth.webOrigins;
+    for (const origin of ['http://localhost:3200', 'http://localhost:3400', 'http://localhost:3500', 'https://web.carpals.ir'])
+      expect(dev).toContain(origin);
+    const prod = loadConfig({ ...stagingEnv('staging'), CARPAL_AUTH_WEB_ORIGINS: undefined }).auth.webOrigins;
+    expect(prod.filter((o) => new URL(o).hostname === 'localhost')).toEqual([]);
+  });
+
   it('lists every invalid variable', () => {
     expect(() => loadConfig({ CARPAL_API_PORT: 'abc', CARPAL_CLIENT_MIN_VERSIONS: '{"cp-mobile":"1.x"}' })).toThrow(
       /CARPAL_API_PORT[\s\S]*CARPAL_CLIENT_MIN_VERSIONS/,

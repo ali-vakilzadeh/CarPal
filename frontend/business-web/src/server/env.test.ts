@@ -24,6 +24,8 @@ describe('server env (PP1.T1)', () => {
       CARPAL_WEB_PWA_URL: 'http://localhost:3000',
       CARPAL_API_AUDIENCE: 'https://api.carpals.ir',
       CARPAL_STRICT_AUTH: false,
+      CARPAL_WEB_PHONE_SIGNIN: false,
+      CARPAL_WEB_SUPPORT_EMAIL: 'support@carpals.ir',
       CARPAL_WEB_SESSION_STORE: 'lite',
     });
   });

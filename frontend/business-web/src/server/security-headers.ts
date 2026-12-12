@@ -1,17 +1,18 @@
-// Page security headers, copied from the admin console (itself adapted from pwa/src/server/security-headers.ts): a
-// nonce-based strict CSP with Trusted Types, no framing, COOP/CORP same-origin, no referrer and private/no-store/noindex
-// on every page (business pages carry customer data). The permissions policy and the media and map origins are the
-// console's; PP1b.T4 reviews all of it against SEC-WEB-4. Pure functions; the proxy passes the nonce.
+// Page security headers of the business origin (SEC-WEB-4, provider plan PP1b.T4; copied from the admin console, itself
+// adapted from pwa/src/server/security-headers.ts): a nonce-based strict CSP with Trusted Types, no framing, COOP/CORP
+// same-origin, Referrer-Policy strict-origin-when-cross-origin (as SEC-WEB-4 and the PWA: another site sees the origin,
+// never a path, interaction id or business id), and private/no-store/noindex on every page (business pages carry
+// customer data). Every browser feature is off but passkey sign-in: geolocation and camera belong to the consumer origin
+// only (SEC-WEB-4), and passkeys are created in the PWA, so publickey-credentials-create stays off. The only third-party
+// origin is the storage host of signed display links. Pure functions; the proxy passes the nonce.
 
 export interface CspOptions {
   nonce: string;
   /** next dev: React needs eval for its debug stacks and HMR talks over a WebSocket. */
   dev: boolean;
   https: boolean;
-  /** Signed media URLs (the storage host): the media viewer of moderation cases shows display copies (AC8). */
+  /** Signed media URLs (the storage host): display copies of photos and portfolio media. */
   mediaOrigins?: readonly string[];
-  /** The map style host (AC9 Locations tab): style, tiles, glyphs and sprites are fetched and drawn from it. */
-  mapOrigins?: readonly string[];
 }
 
 /** The origin of a URL for a CSP source list ([] for an empty or invalid value). */
@@ -30,16 +31,15 @@ export const TRUSTED_TYPES_POLICIES = ['nextjs', 'nextjs#bundler', 'default'] as
 export function contentSecurityPolicy(o: CspOptions): string {
   const join = (...parts: string[]) => parts.filter(Boolean).join(' ');
   const media = (o.mediaOrigins ?? []).join(' ');
-  const map = (o.mapOrigins ?? []).join(' ');
   const directives: [string, string][] = [
     ['default-src', "'self'"],
     ['script-src', join("'self'", `'nonce-${o.nonce}'`, "'strict-dynamic'", o.dev ? "'unsafe-eval'" : '')],
     ['style-src', join("'self'", `'nonce-${o.nonce}'`)],
-    ['img-src', join("'self'", 'data:', 'blob:', media, map)],
+    ['img-src', join("'self'", 'data:', 'blob:', media)],
     ...(media ? ([['media-src', join("'self'", media)]] as [string, string][]) : []),
     ['font-src', "'self'"],
-    ['connect-src', join("'self'", map, o.dev ? 'ws:' : '')],
-    // Same-origin workers only (a map worker would be a static file under /_next/static/).
+    ['connect-src', join("'self'", o.dev ? 'ws:' : '')],
+    // Same-origin workers only (the proof-of-work worker of the sign-in).
     ['worker-src', "'self'"],
     ['manifest-src', "'none'"],
     ['frame-src', "'none'"],
@@ -57,9 +57,9 @@ export function contentSecurityPolicy(o: CspOptions): string {
   return directives.map(([k, v]) => (v ? `${k} ${v}` : k)).join('; ');
 }
 
-/** Everything off except passkeys (WebAuthn get/create) on this origin. */
+/** Everything off except passkey sign-in (WebAuthn get) on this origin (SEC-WEB-4). */
 export const PERMISSIONS_POLICY =
-  'publickey-credentials-get=(self), publickey-credentials-create=(self), geolocation=(), camera=(), microphone=(), payment=(), usb=(), display-capture=(), browsing-topics=()';
+  'publickey-credentials-get=(self), publickey-credentials-create=(), geolocation=(), camera=(), microphone=(), payment=(), usb=(), display-capture=(), browsing-topics=()';
 
 export function pageSecurityHeaders(o: CspOptions & { hsts: boolean }): Record<string, string> {
   return {
@@ -67,7 +67,7 @@ export function pageSecurityHeaders(o: CspOptions & { hsts: boolean }): Record<s
     'cross-origin-opener-policy': 'same-origin',
     'cross-origin-resource-policy': 'same-origin',
     'permissions-policy': PERMISSIONS_POLICY,
-    'referrer-policy': 'no-referrer',
+    'referrer-policy': 'strict-origin-when-cross-origin',
     'x-content-type-options': 'nosniff',
     'x-frame-options': 'DENY',
     // GD-12: never cached by the browser or a proxy, never indexed.

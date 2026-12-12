@@ -1,5 +1,6 @@
 // The one module that touches browser storage (GD-12; lint-enforced elsewhere). It keeps only the id of the active
-// business per user (PRV-GD-05): no API answer, no name, nothing personal. Storage may be blocked; then nothing is kept
+// business per user (PRV-GD-05) and the last sign-in method of this device ('code' or 'password', S-AUTH-02, PP1b):
+// no API answer, no name, nothing personal. Storage may be blocked; then nothing is kept
 // and the first business stays active.
 
 const PREFIX = 'cp:web:provider:';
@@ -36,5 +37,26 @@ export function forgetActiveBusinesses(): void {
     for (const k of Object.keys(s)) if (isActiveBusinessKey(k)) s.removeItem(k);
   } catch {
     // ignore
+  }
+}
+
+const SIGNIN_METHOD_KEY = 'cp:signin-method';
+export type SigninMethod = 'code' | 'password';
+
+/** The sign-in method last used on this device (the hosted sign-in offers it first). */
+export function readSigninMethod(): SigninMethod | null {
+  try {
+    const v = window.localStorage.getItem(SIGNIN_METHOD_KEY);
+    return v === 'code' || v === 'password' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeSigninMethod(method: SigninMethod): void {
+  try {
+    window.localStorage.setItem(SIGNIN_METHOD_KEY, method);
+  } catch {
+    // not remembered
   }
 }

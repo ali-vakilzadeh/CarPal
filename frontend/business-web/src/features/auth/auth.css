@@ -1,0 +1,206 @@
+/* Hosted sign-in (/id/signin, PP1b; copied from pwa/src/features/auth/auth.css): step titles, error text, password rules,
+   the 6-box code input and the lock countdown, plus the few PWA shell classes it uses (text, link, centred state) and
+   the "CarPal Workshop on your phone" panel with its QR code (PRV-OQ-10). Tokens only, logical properties. */
+.cpw-auth-title {
+  margin: 0;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 800;
+}
+:lang(fa) .cpw-auth-title {
+  font-size: 26px;
+  line-height: 40px;
+}
+.cpw-auth-title:focus {
+  outline: none;
+}
+.cpw-error-text {
+  color: var(--danger);
+  font-weight: 700;
+}
+.cpw-rules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.cpw-rule {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+.cpw-rule.is-ok {
+  color: var(--ink);
+}
+.cpw-rule.is-ok .cp-icon {
+  color: var(--success);
+}
+.cpw-code {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: center;
+}
+.cpw-code input {
+  inline-size: var(--tap-min);
+  block-size: calc(var(--tap-min) + var(--space-2));
+  padding: 0;
+  border: 2px solid var(--border-inactive);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font: inherit;
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.cpw-code input:focus {
+  outline: none;
+  border-color: var(--border);
+  background: var(--surface-raised);
+  box-shadow: var(--ring-focus);
+}
+.cpw-code.is-error input {
+  border-color: var(--danger);
+}
+@media (max-width: 359px) {
+  .cpw-code {
+    gap: var(--space-1);
+  }
+  .cpw-code input {
+    inline-size: 40px;
+  }
+}
+.cpw-countdown {
+  margin: 0;
+  font-size: 40px;
+  line-height: 48px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Text and links (the PWA's shell classes). */
+.cpw-text-body {
+  margin: 0;
+  font-size: 17px;
+  line-height: 26px;
+}
+:lang(fa) .cpw-text-body {
+  line-height: 30px;
+}
+.cpw-text-caption {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+.cpw-link {
+  font: inherit;
+  font-weight: 700;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* A centred state: expired page, timed lock, "Signing you in". */
+.cpw-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-12) var(--space-4);
+  text-align: center;
+}
+.cpw-state-mark {
+  display: inline-grid;
+  place-items: center;
+  inline-size: calc(var(--space-12) * 1.5);
+  block-size: calc(var(--space-12) * 1.5);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.cpw-state-title {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+}
+.cpw-state-text {
+  margin: 0;
+  max-inline-size: var(--measure);
+  color: var(--ink-muted);
+}
+.cpw-state-action {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+/* The sign-in page: one centred column. */
+.cpw-signin {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  inline-size: 100%;
+  max-inline-size: 440px;
+  margin-inline: auto;
+  padding: var(--space-8) var(--space-4);
+}
+
+/* "CarPal Workshop on your phone" (PP1b.T6, PRV-OQ-10). */
+.cpw-workshop {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+}
+.cpw-workshop-button {
+  min-block-size: calc(var(--tap-min) + var(--space-4));
+  white-space: normal;
+  text-align: center;
+}
+.cpw-workshop-qr {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.cpw-qr {
+  flex: none;
+  inline-size: 128px;
+  block-size: 128px;
+  border-radius: var(--radius-md);
+}
+/* Dark modules on a light ground in every theme (scanners expect it), as the PWA's onboarding QR. */
+.cpw-qr-ground {
+  fill: var(--surface-raised);
+}
+.cpw-qr-dots {
+  fill: var(--ink);
+}
+[data-theme='dark'] .cpw-qr-ground {
+  fill: var(--ink);
+}
+[data-theme='dark'] .cpw-qr-dots {
+  fill: var(--surface);
+}
+.cpw-url {
+  direction: ltr;
+  unicode-bidi: isolate;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}

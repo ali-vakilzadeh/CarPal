@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: { params: LocaleParams }): Pr
     title: { default: t('web.app.metaTitle'), template: `%s · ${t('web.app.name')}` },
     applicationName: t('web.app.name'),
     robots: { index: false, follow: false },
-    referrer: 'no-referrer',
+    referrer: 'strict-origin-when-cross-origin',
   };
 }
 

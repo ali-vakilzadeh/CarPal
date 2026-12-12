@@ -68,6 +68,16 @@ const schema = z
      * proxy brings the code back to http (PWA DI-24).
      */
     CARPAL_WEB_OAUTH_REDIRECT_URI: z.url().optional(),
+    /**
+     * Phone sign-in on /id/signin (PB-11). The PWA reads it from config.client, which this app cannot call signed out
+     * (no guest token, PP1); off until the backend's SMS provider is real, as the backend's flag.
+     */
+    CARPAL_WEB_PHONE_SIGNIN: z
+      .enum(['0', '1'])
+      .default('0')
+      .transform((v) => v === '1'),
+    /** "Contact support" on the sign-in lock screen. */
+    CARPAL_WEB_SUPPORT_EMAIL: z.email().default('support@carpals.ir'),
     /** BFF session store: lite = in-memory (one process; sessions end on restart), redis = shared. */
     CARPAL_WEB_SESSION_STORE: z.enum(['lite', 'redis']).default('lite'),
     CARPAL_WEB_REDIS_URL: z.url().optional(),

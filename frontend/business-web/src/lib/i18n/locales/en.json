@@ -74,6 +74,21 @@
     },
     "section": {
       "later": "This page is being built and arrives in a later update."
+    },
+    "signin": {
+      "metaTitle": "Sign in",
+      "contactSupport": "Contact support",
+      "signupTitle": "Create your account in the CarPal app",
+      "signupText": "Accounts are created in the CarPal app. Create yours there, then come back here and sign in with the same mobile number or email.",
+      "signupAction": "Create an account in CarPal",
+      "signupBack": "Back to sign in"
+    },
+    "workshop": {
+      "button": "Small workshop without a computer? Use CarPal Workshop on your phone",
+      "ios": "On an iPhone, open the link in Safari, then choose Share → Add to Home Screen.",
+      "phone": "Open the link on your phone, then install the app from the browser menu.",
+      "desktop": "Scan this code with your phone’s camera, or type the address in your phone’s browser:",
+      "qrLabel": "QR code of the CarPal Workshop address"
     }
   }
 }

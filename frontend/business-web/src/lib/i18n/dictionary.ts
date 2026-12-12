@@ -25,6 +25,8 @@ export const BUNDLED: Record<Locale, Dictionary> = {
   fa: compose(sharedFa as unknown as typeof sharedEn, webFa as unknown as typeof webEn),
 };
 export const NAMESPACES = Object.keys(BUNDLED.en) as Namespace[];
+/** What a localized page sends to the browser: every namespace but the sign-in's (loaded by /id pages only). */
+export const PAGE_NAMESPACES = NAMESPACES.filter((n) => n !== 'auth');
 
 const cache = new Map<Locale, Translate>();
 
