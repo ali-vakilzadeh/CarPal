@@ -15,6 +15,8 @@ const nextConfig: NextConfig = {
   // @carpal/bff (provider plan PP2.T0) has no node_modules of its own: its one dependency, jose, is this app's copy.
   turbopack: { root: appDir, resolveAlias: { jose: './node_modules/jose' } },
   experimental: {
+    // The root layout lives under [locale]; URLs that match no route get app/global-not-found.tsx (as in the PWA).
+    globalNotFound: true,
     turbopackAdditionalRoots: {
       shared: { path: join(repoDir, 'shared') },
     },

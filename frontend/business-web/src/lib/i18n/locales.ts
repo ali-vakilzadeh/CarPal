@@ -1,5 +1,6 @@
 // UI locales of the business web app (copied from frontend/admin-console/src/lib/i18n/locales.ts, PP1.T1): EN and FA
-// with full RTL, no locale segment in URLs (signed-in app pages, no SEO). The language comes from the cpw_locale
+// with full RTL. Pages carry the locale as their first path segment (/<locale>/provider/..., PP2b.T1, PRV-GD-01, as
+// the PWA's "Open in Web UI" links build them); a path without it is redirected by the proxy using the cpw_locale
 // cookie, else Accept-Language, else the deployment default (fa). The cookie name differs from the PWA's cp_locale and
 // the console's cpa_locale because cookies on localhost are shared across ports in development.
 export const LOCALES = ['fa', 'en'] as const;

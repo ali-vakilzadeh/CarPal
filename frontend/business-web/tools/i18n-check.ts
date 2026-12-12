@@ -1,5 +1,5 @@
 // pnpm i18n:check — copied from pwa/tools/i18n-check.ts (via the admin console). Checks this app's dictionary: its
-// own 'web' namespace (src/lib/i18n/locales) and the shared namespaces it loads (common, format from shared/i18n).
+// own 'web' namespace (src/lib/i18n/locales) and the shared namespaces it loads (common, format, states, notifications, provider from shared/i18n).
 // Fails when an English key is missing in Persian (or the other way round), when a value is empty or not a
 // string, or when the {{placeholders}} of a key differ between the languages.
 import { readFileSync } from 'node:fs';
@@ -70,7 +70,7 @@ const toolsDir = dirname(fileURLToPath(import.meta.url));
 export const SHARED_LOCALES_DIR = join(toolsDir, '..', '..', '..', 'shared', 'i18n', 'locales');
 export const OWN_LOCALES_DIR = join(toolsDir, '..', 'src', 'lib', 'i18n', 'locales');
 /** Shared namespaces this app loads (keep in step with SHARED_NAMESPACES in src/lib/i18n/keys.ts). */
-export const SHARED_NAMESPACES = ['common', 'format'] as const;
+export const SHARED_NAMESPACES = ['common', 'format', 'states', 'notifications', 'provider'] as const;
 
 export function loadDictionary(locale: 'en' | 'fa', dir: string): Dictionary {
   return JSON.parse(readFileSync(join(dir, `${locale}.json`), 'utf8')) as Dictionary;

@@ -1,6 +1,6 @@
 'use client';
-// Copied from pwa/src/lib/i18n/client.tsx (via the admin console). This app has no locale segment: a language switch
-// reloads the page with the new cpw_locale cookie, so the provider remounts with the new locale.
+// Copied from pwa/src/lib/i18n/client.tsx (via the admin console). Pages carry the locale as their first segment
+// (PP2b.T1): a language switch navigates to /<other locale>/<same path> and the root layout passes the new locale.
 // i18n in client components (GD-10): <I18nProvider> gets the namespaces it needs from the server layout (the same,
 // possibly CDN-refreshed text the server rendered, so hydration matches), nested <I18nNamespaces> add a feature
 // area's namespaces, useT() returns the typed translate function. react-i18next carries the instance, so later

@@ -45,14 +45,19 @@ export default tseslint.config(
         },
       ],
       // GD-12: no personal data in the browser. Responses never go to Web Storage or IndexedDB; the only allowed
-      // use (saved views and column choices without data, AC5) goes through one reviewed module.
+      // use (the active business's id, PRV-GD-05) goes through one reviewed module, src/lib/prefs.ts.
       'no-restricted-globals': [
         'error',
-        { name: 'localStorage', message: 'GD-12: no browser storage for responses. Use src/lib/prefs (AC5) for view settings.' },
+        { name: 'localStorage', message: 'GD-12: no browser storage for responses. Use src/lib/prefs for the active business id.' },
         { name: 'sessionStorage', message: 'GD-12: no browser storage for responses.' },
         { name: 'indexedDB', message: 'GD-12: no browser storage for responses.' },
       ],
     },
+  },
+  {
+    // The one reviewed module that may use browser storage (GD-12).
+    files: ['src/lib/prefs.ts'],
+    rules: { 'no-restricted-globals': 'off' },
   },
   {
     // Server-only code is imported only by server code: app routes, the proxy and src/server itself.

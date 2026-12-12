@@ -22,6 +22,58 @@
         "reference": "Reference: {{digest}}"
       },
       "home": "Start page"
+    },
+    "shell": {
+      "navLabel": "Business portal",
+      "roleAndSwitch": "{{role}} · switch"
+    },
+    "nav": {
+      "dashboard": "Dashboard",
+      "requests": "Requests",
+      "calendar": "Calendar",
+      "profile": "Business profile",
+      "portfolio": "Portfolio",
+      "reviews": "Reviews",
+      "insights": "Insights",
+      "parts": "Parts",
+      "jobLog": "Job log",
+      "team": "Team",
+      "settings": "Settings",
+      "soon": "Soon"
+    },
+    "banner": {
+      "trial": {
+        "title": "Free trial",
+        "text_one": "{{count, number}} day left. Insights and more AI drafts are included.",
+        "text_other": "{{count, number}} days left. Insights and more AI drafts are included."
+      },
+      "verification": {
+        "unverified": {
+          "title": "Your business is not verified yet",
+          "text": "Customers see a verified badge only after CarPal checks your documents."
+        },
+        "pending": {
+          "title": "Verification pending",
+          "text": "CarPal is checking your documents. You can keep working in the meantime."
+        },
+        "rejected": {
+          "title": "Verification was not approved",
+          "text": "Check the reason in Settings, correct the documents and send them again."
+        },
+        "expired": {
+          "title": "Verification has expired",
+          "text": "Send up-to-date documents in Settings to show the verified badge again."
+        }
+      }
+    },
+    "gate": {
+      "noBusinessTitle": "You have no business on CarPal yet",
+      "noBusinessText": "Create your business in a few minutes, or ask its owner to invite you.",
+      "create": "Create a business",
+      "askOwner": "Your role in this business cannot open this page. Ask the owner if you need it."
+    },
+    "section": {
+      "later": "This page is being built and arrives in a later update."
     }
   }
 }

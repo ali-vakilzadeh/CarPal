@@ -1,0 +1,233 @@
+'use client';
+// The provider shell's frame (provider plan PP2b.T2; Docs/90 §6.1, the mockup's P-DASH-01): the left navigation with
+// the active business on top (switch, add a business), the top bar of the main area (notifications bell, language,
+// theme, sign out) and the banners of the active business (verification, trial days left). Parts and Job log are in
+// the navigation greyed out and cannot be opened (PRV-GD-11). The role only hides what the server would refuse
+// (PRV-GD-03); SectionGate still guards each address.
+import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Avatar } from '@/components/ds/avatar';
+import { Banner } from '@/components/ds/banner';
+import { Button } from '@/components/ds/button';
+import { cx } from '@/components/ds/cx';
+import { Icon } from '@/components/ds/icon';
+import { useApiQuery } from '@/lib/api/query';
+import { useLogout } from '@/lib/api/session';
+import { useLocale, useT } from '@/lib/i18n/client';
+import { LOCALES } from '@/lib/i18n/locales';
+import { THEME_CHOICES } from '@/lib/theme';
+import { NotificationsBell } from './bell';
+import { useActiveBusiness, useProviderContext } from './context';
+import {
+  SECTION_SEGMENT,
+  localeSwitchHref,
+  navFor,
+  sectionPath,
+  shellBanners,
+  themeHref,
+  type Business,
+  type NavSection,
+  type ShellBanner,
+} from './model';
+
+/** The address of the "Create a business" page (PP3 builds it; PRV-GD-07). */
+export const startPath = (locale: string) => `/${locale}/provider/start`;
+
+export function ShellFrame({ children }: { children: ReactNode }) {
+  const t = useT();
+  const business = useActiveBusiness();
+  return (
+    <div className="cpw-shell">
+      <nav className="cpw-nav" aria-label={t('web.shell.navLabel')}>
+        <BusinessSwitcher business={business} />
+        <NavLinks business={business} />
+      </nav>
+      <div className="cpw-main-col">
+        <ShellTopBar business={business} />
+        <ShellBanners business={business} />
+        <main id="main" className="cpw-main" tabIndex={-1}>
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function NavLinks({ business }: { business: Business }) {
+  const t = useT();
+  const locale = useLocale();
+  const pathname = usePathname();
+  const segment = pathname.split('/')[3];
+  return (
+    <ul className="cpw-nav-list">
+      {navFor(business.role).map((s) => (
+        <li key={s.key}>
+          <NavEntry section={s} locale={locale} current={SECTION_SEGMENT[s.key] === segment} label={t(`web.nav.${s.key}`)} soonLabel={t('web.nav.soon')} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function NavEntry({ section, locale, current, label, soonLabel }: { section: NavSection; locale: string; current: boolean; label: string; soonLabel: string }) {
+  if ('soon' in section && section.soon)
+    return (
+      <span className="cpw-nav-link is-soon" aria-disabled="true">
+        <Icon name={section.icon} />
+        <span className="cpw-nav-label">{label}</span>
+        <span className="cpw-nav-soon">{soonLabel}</span>
+      </span>
+    );
+  return (
+    <Link className={cx('cpw-nav-link', current && 'is-current')} href={sectionPath(locale, section.key)} aria-current={current ? 'page' : undefined}>
+      <Icon name={section.icon} />
+      <span className="cpw-nav-label">{label}</span>
+    </Link>
+  );
+}
+
+/** The active business; with several businesses a list to switch, and the way to add one. */
+function BusinessSwitcher({ business }: { business: Business }) {
+  const t = useT();
+  const locale = useLocale();
+  const router = useRouter();
+  const { businesses, select } = useProviderContext();
+  const [open, setOpen] = useState(false);
+  const listId = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const others = (businesses ?? []).filter((b) => b.orgId !== business.orgId);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const onClick = (e: MouseEvent) => root.current && !root.current.contains(e.target as Node) && setOpen(false);
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onClick);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onClick);
+    };
+  }, [open]);
+
+  const role = t(`provider.business.role.${business.role}`);
+  return (
+    <div className="cpw-org" ref={root}>
+      <button type="button" className="cpw-org-current" aria-expanded={open} aria-controls={listId} onClick={() => setOpen((o) => !o)}>
+        <Avatar name={business.name} size={40} ring={business.verification === 'verified'} />
+        <span className="cpw-org-text">
+          <span className="cpw-org-name">{business.name}</span>
+          <span className="cpw-org-role">
+            {others.length > 0 ? t('web.shell.roleAndSwitch', { role }) : role}
+          </span>
+        </span>
+        <Icon name="down" className="cpw-org-chevron" />
+      </button>
+      {open ? (
+        <div id={listId} className="cpw-org-panel">
+          {others.length > 0 ? (
+            <>
+              <p className="cpw-org-panel-title">{t('provider.business.switchLabel')}</p>
+              <ul className="cpw-org-list">
+                {others.map((b) => (
+                  <li key={b.orgId}>
+                    <button
+                      type="button"
+                      className="cpw-org-item"
+                      onClick={() => {
+                        select(b.orgId);
+                        setOpen(false);
+                        // The other business may give this user another role: start again from its dashboard.
+                        router.push(sectionPath(locale, 'dashboard'));
+                      }}
+                    >
+                      <Avatar name={b.name} size={32} />
+                      <span className="cpw-org-text">
+                        <span className="cpw-org-name">{b.name}</span>
+                        <span className="cpw-org-role">{t(`provider.business.role.${b.role}`)}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          <Link className="cpw-org-add" href={startPath(locale)} onClick={() => setOpen(false)}>
+            <Icon name="plus" />
+            {t('provider.business.add')}
+          </Link>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ShellTopBar({ business }: { business: Business }) {
+  const t = useT();
+  const locale = useLocale();
+  const pathname = usePathname();
+  const search = useSearchParams().toString();
+  const logout = useLogout();
+  const [leaving, setLeaving] = useState(false);
+  return (
+    <header className="cpw-topbar">
+      <span className="cpw-wordmark">{t('web.app.name')}</span>
+      <div className="cpw-topbar-end">
+        <NotificationsBell business={business} />
+        <ul className="cpw-prefs" aria-label={t('common.language.label')}>
+          {LOCALES.map((l) => (
+            <li key={l}>
+              <a href={localeSwitchHref(pathname, search, l)} hrefLang={l} lang={l} aria-current={l === locale ? 'true' : undefined}>
+                {t(`common.language.${l}`)}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <ul className="cpw-prefs" aria-label={t('common.theme.label')}>
+          {THEME_CHOICES.map((c) => (
+            <li key={c}>
+              <a href={themeHref(pathname, search, c)} title={c === 'auto' ? t('common.theme.autoHint') : undefined}>
+                {t(`common.theme.${c}`)}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <Button
+          variant="ghost"
+          size="sm"
+          icon="logout"
+          loading={leaving}
+          onClick={() => {
+            setLeaving(true);
+            void logout({ thenGo: `/${locale}` }).catch(() => setLeaving(false));
+          }}
+        >
+          {t('provider.menu.signOut')}
+        </Button>
+      </div>
+    </header>
+  );
+}
+
+function ShellBanners({ business }: { business: Business }) {
+  const sub = useApiQuery('subscription.org_get', { path: { org_id: business.orgId } }, { staleTime: 10 * 60_000 });
+  // The day count only needs to be right to the day: read the clock once per subscription answer.
+  const [now] = useState(() => Date.now());
+  const banners = shellBanners(business, sub.data, now);
+  if (banners.length === 0) return null;
+  return (
+    <div className="cpw-banners">
+      {banners.map((b) => (
+        <ShellBannerView key={b.kind} banner={b} />
+      ))}
+    </div>
+  );
+}
+
+function ShellBannerView({ banner }: { banner: ShellBanner }) {
+  const t = useT();
+  if (banner.kind === 'trial')
+    return <Banner tone="plain" icon="star" title={t('web.banner.trial.title')} text={t('web.banner.trial.text', { count: banner.daysLeft })} />;
+  const tone = banner.status === 'rejected' || banner.status === 'expired' ? 'warn' : 'info';
+  return <Banner tone={tone} title={t(`web.banner.verification.${banner.status}.title`)} text={t(`web.banner.verification.${banner.status}.text`)} />;
+}

@@ -1,0 +1,37 @@
+/* Page frame of the business web app (provider plan PP2b.T1): the body and the system pages (not found, error). The
+   provider shell is in src/features/shell/shell.css. Tokens only, logical properties only
+   (tools/check-logical-css.mjs). Business web classes carry the cpw- prefix. */
+
+.cpw-body {
+  min-block-size: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.cpw-system {
+  max-inline-size: var(--measure);
+  margin-inline: auto;
+  padding-block: var(--space-12);
+  padding-inline: var(--space-6);
+}
+.cpw-system-title {
+  margin-block: 0 var(--space-3);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+}
+:lang(fa) .cpw-system-title {
+  font-size: 24px;
+  line-height: 38px;
+  font-weight: 800;
+}
+.cpw-system-text,
+.cpw-system-ref {
+  color: var(--ink-muted);
+}
+.cpw-system-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block-start: var(--space-6);
+}

@@ -1,0 +1,375 @@
+/* Provider shell (provider plan PP2b.T2; Docs/90 §6.1 and the mockup's P-DASH-01): left navigation with the active
+   business on top, the main column with its top bar, banners and page. Tokens only, logical properties only
+   (tools/check-logical-css.mjs): the current entry's marker sits on the inline-start edge in both directions. Below
+   900 px the navigation sits above the page. */
+
+.cpw-shell {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-block-size: 100vh;
+}
+
+/* ---------- navigation ---------- */
+
+.cpw-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+  padding-inline: var(--space-3);
+  border-inline-end: 1px solid var(--divider);
+  background: var(--surface);
+}
+
+.cpw-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+
+.cpw-nav-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: var(--tap-min);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+a.cpw-nav-link:hover {
+  background: var(--surface-sunken);
+}
+.cpw-nav-link.is-current {
+  background: var(--accent-soft);
+  font-weight: 800;
+}
+.cpw-nav-link.is-current::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 4px;
+  border-start-start-radius: var(--radius-md);
+  border-end-start-radius: var(--radius-md);
+  background: var(--selector);
+}
+.cpw-nav-link.is-soon {
+  color: var(--ink-muted);
+  cursor: default;
+}
+.cpw-nav-label {
+  flex: 1;
+  min-inline-size: 0;
+}
+.cpw-nav-soon {
+  font-size: 13px;
+  font-weight: 700;
+  padding-inline: var(--space-2);
+  border: 1px solid var(--border-inactive);
+  border-radius: var(--radius-pill);
+}
+
+/* ---------- active business ---------- */
+
+.cpw-org {
+  position: relative;
+}
+.cpw-org-current {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  inline-size: 100%;
+  min-block-size: var(--tap-min);
+  padding: var(--space-2);
+  border: 2px solid var(--border-inactive);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.cpw-org-current:focus-visible,
+.cpw-org-item:focus-visible,
+.cpw-org-add:focus-visible,
+.cpw-nav-link:focus-visible,
+.cpw-bell-row:focus-visible,
+.cpw-prefs a:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+.cpw-org-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-inline-size: 0;
+  line-height: 20px;
+}
+.cpw-org-name {
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.cpw-org-role {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+.cpw-org-chevron {
+  flex: none;
+}
+.cpw-org-panel {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(100% + var(--space-1));
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-2);
+}
+.cpw-org-panel-title {
+  margin: 0;
+  padding-inline: var(--space-2);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink-muted);
+}
+.cpw-org-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cpw-org-item,
+.cpw-org-add {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  inline-size: 100%;
+  min-block-size: var(--tap-min);
+  padding-inline: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.cpw-org-item:hover,
+.cpw-org-add:hover {
+  background: var(--surface-sunken);
+}
+.cpw-org-add {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* ---------- main column ---------- */
+
+.cpw-main-col {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.cpw-topbar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-block-size: var(--bar-height);
+  padding-inline: var(--space-6);
+  background: var(--surface-raised);
+  border-block-end: 1px solid var(--divider);
+}
+.cpw-wordmark {
+  font-weight: 800;
+  font-size: 17px;
+}
+.cpw-topbar-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+.cpw-prefs {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+.cpw-prefs a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-min);
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-sm);
+  color: var(--accent);
+}
+.cpw-prefs a[aria-current='true'] {
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.cpw-banners {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block-start: var(--space-4);
+  padding-inline: var(--space-6);
+}
+
+.cpw-main {
+  flex: 1;
+  padding-block: var(--space-6);
+  padding-inline: var(--space-6);
+}
+.cpw-main:focus {
+  outline: none;
+}
+
+.cpw-page-title {
+  margin-block: 0 var(--space-3);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+}
+:lang(fa) .cpw-page-title {
+  font-size: 24px;
+  line-height: 38px;
+  font-weight: 800;
+}
+.cpw-page-text {
+  max-inline-size: var(--measure);
+  color: var(--ink-muted);
+}
+
+/* Loading, error and no-business states before the frame. */
+.cpw-shell-message {
+  max-inline-size: var(--measure);
+  margin-inline: auto;
+  padding-block: var(--space-12);
+  padding-inline: var(--space-6);
+}
+
+/* ---------- notifications bell ---------- */
+
+.cpw-bell {
+  position: relative;
+}
+.cpw-bell-panel {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: calc(100% + var(--space-1));
+  z-index: 20;
+  inline-size: 360px;
+  max-inline-size: calc(100vw - var(--space-8));
+  max-block-size: 70vh;
+  overflow-y: auto;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-2);
+}
+.cpw-bell-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-block-end: var(--space-2);
+}
+.cpw-bell-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+}
+.cpw-bell-note {
+  margin: 0;
+  color: var(--ink-muted);
+}
+.cpw-bell-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cpw-bell-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  inline-size: 100%;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.cpw-bell-row:hover {
+  background: var(--surface-sunken);
+}
+.cpw-bell-item.is-unread .cpw-bell-row {
+  background: var(--accent-soft);
+}
+.cpw-bell-row-title {
+  font-weight: 700;
+}
+.cpw-bell-row-text,
+.cpw-bell-row-time {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+/* ---------- narrow screens ---------- */
+
+@media (max-width: 900px) {
+  .cpw-shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .cpw-nav {
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--divider);
+  }
+  /* One scrolling row of sections instead of a wrapped block. */
+  .cpw-nav-list {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .cpw-nav-list > * {
+    flex: none;
+  }
+  .cpw-topbar {
+    position: static;
+    flex-wrap: wrap;
+    padding-block: var(--space-2);
+    padding-inline: var(--space-4);
+  }
+  .cpw-banners,
+  .cpw-main {
+    padding-inline: var(--space-4);
+  }
+}

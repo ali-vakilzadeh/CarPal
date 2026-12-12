@@ -3,6 +3,9 @@
 next-env.d.ts
 *.tsbuildinfo
 
+# Design-system files copied for serving (tools/sync-design-system.mjs --public)
+public/ds/
+
 # Tests
 test-results/
 playwright-report/

@@ -10,8 +10,8 @@
   },
   "packageManager": "pnpm@10.5.2",
   "scripts": {
-    "dev": "next dev --port 3400",
-    "build": "next build",
+    "dev": "node tools/sync-design-system.mjs --public && next dev --port 3400",
+    "build": "node tools/sync-design-system.mjs --public && next build",
     "start": "next start --port 3400",
     "lint": "eslint . && node tools/check-logical-css.mjs",
     "typecheck": "next typegen && tsc --noEmit",
@@ -23,6 +23,8 @@
     "contract:generate": "tsx tools/contract/generate.ts",
     "contract:check": "tsx tools/contract/generate.ts --check",
     "i18n:check": "tsx tools/i18n-check.ts",
+    "ds:sync": "node tools/sync-design-system.mjs",
+    "ds:check": "node tools/sync-design-system.mjs --check",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm contract:check && pnpm i18n:check"
