@@ -31,7 +31,7 @@ describe('page security headers of the business origin (SEC-WEB-4, PP1b.T4)', ()
     expect(p!.match(/=\(self\)/g)).toHaveLength(1);
   });
 
-  it('allows display copies from the storage host only, for photos and portfolio media', () => {
+  it('allows the storage host only, for display copies and the signed upload PUT', () => {
     const csp = contentSecurityPolicy({
       nonce: 'n',
       dev: false,
@@ -40,8 +40,7 @@ describe('page security headers of the business origin (SEC-WEB-4, PP1b.T4)', ()
     });
     expect(csp).toContain("img-src 'self' data: blob: https://media.carpals.ir");
     expect(csp).toContain("media-src 'self' https://media.carpals.ir");
-    expect(csp).toContain("connect-src 'self'");
-    expect(csp).not.toContain("connect-src 'self' https://media");
+    expect(csp).toContain("connect-src 'self' https://media.carpals.ir");
     expect(contentSecurityPolicy({ nonce: 'n', dev: false, https: true })).not.toContain('media-src');
     expect(originsOf('not a url')).toEqual([]);
   });

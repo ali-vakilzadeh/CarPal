@@ -1,11 +1,15 @@
 'use client';
 // Business set-up in the Web UI (provider plan PP3.T1-T3; Docs/11 Ch.2 P-ONB-01..08) at /<locale>/provider/start.
-// Eight steps; this version builds the first two in full and shows the rest as "finish in CarPal Workshop":
+// Eight steps; this version builds steps 1, 2, 5 and 6 and shows the rest as "finish in CarPal Workshop":
 //   1 Your business  name, type, contact, descriptions per language, languages spoken, price level, preferred channel,
 //                    terms and the optional AI analysis consent (a new business only)
 //                    → org.create or org.update, provider.profile_put, org.consents_grant, onboarding.accept_terms
 //   2 Where          pin map, typed address, pin check that warns, exact address or area, how the shop works (also
 //                    at the customer, pick-up), radius, directions (location-step.tsx, loaded only on this step)
+//   5 Photos         past jobs with Before/After photos, kept private (PRV-OQ-06) → provider.portfolio_create,
+//                    media.attach (portfolio-step.tsx, PP4.T1)
+//   6 Hours          the week, slot length, appointment types, buffer, how many at a time → availability rules, one a
+//                    day, and the location's hours (hours-step.tsx, PP4.T2)
 // Every step saves its data first and then the step (onboarding.update, flow 'provider', the same row as the Workshop
 // app), so the owner can leave and continue in either app. The step is also in the address (?step=), because creating
 // the first business swaps the shell around this page: the page then opens again on the step it was on. A returning
@@ -47,8 +51,10 @@ import {
   type WebStep,
 } from './model';
 
-// The map and its step load only when the owner reaches step 2.
+// The map and its step load only when the owner reaches step 2; steps 5 and 6 likewise.
 const LocationStep = lazy(() => import('./location-step'));
+const PortfolioStep = lazy(() => import('./portfolio-step'));
+const HoursStep = lazy(() => import('./hours-step'));
 
 const FLOW = 'provider' as const;
 const LIST = { limit: 50 } as const;
@@ -267,6 +273,21 @@ function Wizard({ init }: { init: WizardInit }) {
           }
         >
           <LocationStep orgId={orgId} data={data} onDone={done} />
+        </Suspense>
+      ) : null}
+      {(step === 'portfolio' || step === 'hours') && orgId ? (
+        <Suspense
+          fallback={
+            <p className="cpw-text-caption" role="status">
+              {t('web.onboarding.loadingStep')}
+            </p>
+          }
+        >
+          {step === 'portfolio' ? (
+            <PortfolioStep orgId={orgId} data={data} onDone={done} />
+          ) : (
+            <HoursStep orgId={orgId} data={data} onDone={done} />
+          )}
         </Suspense>
       ) : null}
       {!BUILT_STEPS.includes(step) ? <LaterPanel /> : null}

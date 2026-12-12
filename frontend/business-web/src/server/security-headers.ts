@@ -12,7 +12,7 @@ export interface CspOptions {
   /** next dev: React needs eval for its debug stacks and HMR talks over a WebSocket. */
   dev: boolean;
   https: boolean;
-  /** Signed media URLs (the storage host): display copies of photos and portfolio media. */
+  /** The storage host: display copies of photos and portfolio media, and the signed PUT of an upload. */
   mediaOrigins?: readonly string[];
   /** Map style and tile host (PP3 location step): only an explicitly configured style; none by default. */
   tileOrigins?: readonly string[];
@@ -42,7 +42,8 @@ export function contentSecurityPolicy(o: CspOptions): string {
     ['img-src', join("'self'", 'data:', 'blob:', media, tiles)],
     ...(media ? ([['media-src', join("'self'", media)]] as [string, string][]) : []),
     ['font-src', "'self'"],
-    ['connect-src', join("'self'", tiles, o.dev ? 'ws:' : '')],
+    // The storage host also takes the signed PUT of an upload (the onboarding photos, PP4.T1; SEC-UP-1).
+    ['connect-src', join("'self'", media, tiles, o.dev ? 'ws:' : '')],
     // Same-origin workers only: the proof-of-work worker of the sign-in and MapLibre's worker (a /_next/static/ file).
     ['worker-src', "'self'"],
     ['manifest-src', "'none'"],

@@ -9,6 +9,7 @@
 @import '../features/shell/shell.css';
 @import '../features/auth/auth.css';
 @import '../features/map/map.css';
+@import '../features/media/media.css';
 @import '../features/onboarding/onboarding.css';
 
 @theme {

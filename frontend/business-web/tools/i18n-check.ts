@@ -70,7 +70,7 @@ const toolsDir = dirname(fileURLToPath(import.meta.url));
 export const SHARED_LOCALES_DIR = join(toolsDir, '..', '..', '..', 'shared', 'i18n', 'locales');
 export const OWN_LOCALES_DIR = join(toolsDir, '..', 'src', 'lib', 'i18n', 'locales');
 /** Shared namespaces this app loads (keep in step with SHARED_NAMESPACES in src/lib/i18n/keys.ts). */
-export const SHARED_NAMESPACES = ['common', 'format', 'states', 'notifications', 'provider', 'auth'] as const;
+export const SHARED_NAMESPACES = ['common', 'format', 'states', 'notifications', 'provider', 'auth', 'media'] as const;
 
 export function loadDictionary(locale: 'en' | 'fa', dir: string): Dictionary {
   return JSON.parse(readFileSync(join(dir, `${locale}.json`), 'utf8')) as Dictionary;

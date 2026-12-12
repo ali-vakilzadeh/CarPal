@@ -8,8 +8,9 @@ import { backendUp, createUser, mailedCode, now } from './account';
 test.beforeEach(async ({ request }) => {
   test.skip(!(await backendUp(request)), 'needs the backend (`pnpm int:env backend` in backend/)');
 });
-// Sign-up and sign-in solve proofs of work in strict mode.
-test.describe.configure({ timeout: 180_000 });
+// Sign-up and sign-in solve proofs of work in strict mode. This file's tests run one after the other (less load while
+// the map is dragged; the drag is also tried twice).
+test.describe.configure({ mode: 'default', timeout: 180_000 });
 
 async function signIn(page: Page, path: string) {
   const email = await createUser('onb');
@@ -60,13 +61,17 @@ test('a new owner creates a business, reaches the location step and resumes ther
   if (!(await noMap.isVisible())) {
     // Drag the map: the pin is at its centre.
     const box = (await map.boundingBox())!;
-    const x = box.x + box.width / 3;
-    const y = box.y + box.height * 0.6;
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    for (let k = 1; k <= 10; k++) await page.mouse.move(x + 6 * k, y + 4 * k);
-    await page.mouse.up();
-    await expect(page.getByText('The pin is set')).toBeVisible({ timeout: 10_000 });
+    const pinSet = page.getByText('The pin is set');
+    for (let attempt = 0; attempt < 2 && !(await pinSet.isVisible()); attempt++) {
+      const x = box.x + box.width / 3;
+      const y = box.y + box.height * (0.6 - attempt * 0.2);
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      for (let k = 1; k <= 20; k++) await page.mouse.move(x + 3 * k, y + 2 * k);
+      await page.mouse.up();
+      await pinSet.waitFor({ timeout: 10_000 }).catch(() => undefined);
+    }
+    await expect(pinSet).toBeVisible();
     await page.getByLabel('Street and number').fill('Valiasr Street 12');
     await page.getByLabel('City').fill('Tehran');
     await page.getByRole('button', { name: 'Save and continue' }).click();
@@ -86,4 +91,162 @@ test('a new owner creates a business, reaches the location step and resumes ther
   await expect(page.getByRole('heading', { name: resumeAt === 'location' ? 'Where is the workshop?' : 'What do you repair?' })).toBeVisible(
     { timeout: 30_000 },
   );
+});
+
+type Json = Record<string, unknown>;
+
+/** A call through the BFF from the signed-in page (the CSRF token on state changes, a fresh idempotency key). */
+async function bff(page: Page, method: string, path: string, body?: unknown): Promise<{ status: number; body: Json }> {
+  return page.evaluate(
+    async ({ method, path, body }) => {
+      const headers: Record<string, string> = { accept: 'application/json' };
+      if (method !== 'GET') {
+        const csrf = (await (await fetch('/bff/csrf', { headers: { accept: 'application/json' } })).json()) as { csrf_token: string };
+        headers['x-csrf-token'] = csrf.csrf_token;
+        headers['idempotency-key'] = crypto.randomUUID();
+        if (body !== undefined) headers['content-type'] = 'application/json';
+      }
+      const res = await fetch(`/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+      return { status: res.status, body: (await res.json().catch(() => ({}))) as Record<string, unknown> };
+    },
+    { method, path, body },
+  );
+}
+
+async function ok(page: Page, method: string, path: string, body?: unknown): Promise<Json> {
+  const r = await bff(page, method, path, body);
+  expect(r.status, `${method} ${path}: ${JSON.stringify(r.body)}`).toBeLessThan(300);
+  return r.body;
+}
+
+/** A JPEG drawn in the browser. */
+async function jpeg(page: Page, w: number, h: number): Promise<Buffer> {
+  const b64 = await page.evaluate(
+    async ({ w, h }) => {
+      const c = new OffscreenCanvas(w, h);
+      const g = c.getContext('2d')!;
+      for (let i = 0; i < 200; i++) {
+        g.fillStyle = `hsl(${(i * 37) % 360} 60% 50%)`;
+        g.fillRect((i * 97) % w, (i * 53) % h, 40, 40);
+      }
+      const bytes = new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg', quality: 0.9 })).arrayBuffer());
+      let s = '';
+      for (const b of bytes) s += String.fromCharCode(b);
+      return btoa(s);
+    },
+    { w, h },
+  );
+  return Buffer.from(b64, 'base64');
+}
+
+test('steps 5 and 6: a private photo job, then hours that become availability rules @pilot', async ({ page }) => {
+  await signIn(page, '/en/provider/start');
+  await page.waitForURL(/\/en\/provider\/start/, { timeout: 60_000 });
+  await expect(page.getByRole('heading', { name: 'Start your business' })).toBeVisible({ timeout: 30_000 });
+
+  // Step 1 in the UI; the location, a service and a brand through the BFF (step 2 has its own test; 3 and 4 are PP3b).
+  await page.getByLabel('Business name').fill(`Onb Photos ${Date.now() % 100_000}`);
+  await page.getByLabel('Business phone').fill('0912 345 6789');
+  await page.getByLabel('I accept the CarPal terms for my business.').check();
+  await page.getByRole('button', { name: 'Create the business' }).click();
+  await page.waitForURL(/step=location/, { timeout: 60_000 });
+  const memberships = (await ok(page, 'GET', '/v1/me/memberships')) as {
+    items: { role: string; organization: { id: string; status: string } | null }[];
+  };
+  const orgId = memberships.items.find((m) => m.role === 'provider_owner' && m.organization?.status === 'draft')!.organization!.id;
+  const location = await ok(page, 'POST', `/v1/orgs/${orgId}/locations`, {
+    name: 'Main workshop',
+    address_line_1: '14 Sattarkhan Street',
+    city: 'Tehran',
+    country: 'IR',
+    pin: { lat: 35.7, lng: 51.38 },
+    public_address_visibility: 'exact',
+    timezone: 'Asia/Tehran',
+    is_primary: true,
+  });
+  const nodes = async (type: string) =>
+    ((await ok(page, 'GET', `/v1/taxonomy/nodes?type=${type}&limit=5`)) as { items: { id: string }[] }).items;
+  const [system] = await nodes('service_system');
+  const [brand] = await nodes('vehicle_brand');
+  await ok(page, 'POST', `/v1/orgs/${orgId}/provider/service-categories`, {
+    taxonomy_node_id: system!.id,
+    experience_level: 'specialist',
+    visibility: 'public',
+  });
+  await ok(page, 'POST', `/v1/orgs/${orgId}/provider/coverage`, { items: [{ brand_node_id: brand!.id, coverage_level: 'specialist' }] });
+
+  // Step 5: one job with a Before and an After photo.
+  await page.goto('/en/provider/start?step=portfolio');
+  await expect(page.getByText('Add a job')).toBeVisible({ timeout: 30_000 });
+  await page.getByLabel('Title').fill('Brake pads and discs');
+  const service = page.getByLabel('Service');
+  await expect(service.locator('option')).not.toHaveCount(1, { timeout: 30_000 });
+  await service.selectOption({ index: 1 });
+  const photo = await jpeg(page, 800, 600);
+  for (const [group, name] of [
+    [`onboarding-before:${orgId}`, 'before.jpg'],
+    [`onboarding-after:${orgId}`, 'after.jpg'],
+  ] as const)
+    await page.getByTestId(`dropzone-${group}`).locator('input[type=file]').setInputFiles({ name, mimeType: 'image/jpeg', buffer: photo });
+  await page.getByRole('button', { name: 'Save this job' }).click();
+  await expect(page.getByText('“Brake pads and discs” is saved.')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText('Private', { exact: true })).toBeVisible();
+  await expect(page.getByText('2 photos')).toBeVisible();
+
+  // The job is a private draft with both photos; nothing was published.
+  const jobs = (await ok(page, 'GET', `/v1/orgs/${orgId}/provider/portfolio?limit=10`)) as {
+    items: { title: string; status: string; visibility: string; media?: unknown[] }[];
+  };
+  expect(jobs.items).toHaveLength(1);
+  expect(jobs.items[0]).toMatchObject({ title: 'Brake pads and discs', status: 'draft', visibility: 'private' });
+
+  // Step 6: the usual week (Friday closed), one appointment at a time.
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await page.waitForURL(/step=hours/, { timeout: 30_000 });
+  await expect(page.getByText('Days and hours')).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await page.waitForURL(/step=verification/, { timeout: 60_000 });
+
+  const rules = async () =>
+    (
+      (await ok(page, 'GET', `/v1/orgs/${orgId}/provider/availability-rules?location_id=${location.id as string}&limit=50`)) as {
+        items: { day_of_week: number; status?: string; end_time: string; max_concurrent_appointments: number }[];
+      }
+    ).items.filter((r) => r.status !== 'inactive');
+  const first = await rules();
+  expect(first.map((r) => r.day_of_week).sort()).toEqual([0, 1, 2, 3, 4, 6]);
+  const locs = (await ok(page, 'GET', `/v1/orgs/${orgId}/locations`)) as { items: { id: string; hours?: { weekly?: unknown[] } }[] };
+  expect(locs.items.find((l) => l.id === location.id)?.hours?.weekly).toHaveLength(6);
+
+  // Saving again with Saturday closed changes one rule and adds none.
+  await page.goto('/en/provider/start?step=hours');
+  await expect(page.getByText('Days and hours')).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId('day-6').getByRole('checkbox').uncheck();
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await page.waitForURL(/step=verification/, { timeout: 60_000 });
+  expect((await rules()).map((r) => r.day_of_week).sort()).toEqual([0, 1, 2, 3, 4]);
+  const weekly = async () =>
+    ((await ok(page, 'GET', `/v1/orgs/${orgId}/locations`)) as { items: { id: string; hours?: { weekly?: unknown[] } }[] }).items.find(
+      (l) => l.id === location.id,
+    )?.hours?.weekly;
+  expect(await weekly()).toHaveLength(5);
+
+  // Two appointments at a time needs the plan's capacity tools: either the plan has them, or the save is refused,
+  // nothing changes, and "Save with one at a time" saves the week.
+  await page.goto('/en/provider/start?step=hours');
+  await expect(page.getByText('Days and hours')).toBeVisible({ timeout: 30_000 });
+  await page.getByLabel('Appointments at the same time').fill('2');
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+  const simple = page.getByRole('button', { name: 'Save with one at a time' });
+  await expect.poll(async () => (await simple.isVisible()) || /step=verification/.test(page.url()), { timeout: 60_000 }).toBe(true);
+  if (await simple.isVisible()) {
+    expect((await rules()).every((r) => r.max_concurrent_appointments === 1)).toBe(true);
+    await simple.click();
+    await page.waitForURL(/step=verification/, { timeout: 60_000 });
+    expect((await rules()).every((r) => r.max_concurrent_appointments === 1)).toBe(true);
+  } else {
+    await page.waitForURL(/step=verification/, { timeout: 60_000 });
+    expect((await rules()).every((r) => r.max_concurrent_appointments === 2)).toBe(true);
+  }
+  expect((await rules()).map((r) => r.day_of_week).sort()).toEqual([0, 1, 2, 3, 4]);
 });

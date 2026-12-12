@@ -974,7 +974,7 @@
           "component": "backend",
           "status": "not_started",
           "work": [
-            "In this order: PRV-BR-08 (Docs/40 SEC-WEB-5 and notifications.list wording, integration test), PRV-BR-13 (mark_read per context; P1), PRV-BR-11 (My jobs filter; P1), PRV-BR-05 (decline reason), PRV-BR-15 (review_approvals.get), PRV-BR-14 (provider.portfolio_get), PRV-BR-12 (provider summary counts), PRV-BR-16 (completion with the shop's invoice and job log), PRV-BR-17 (cost range on Awaiting parts), PRV-BR-18 (the customer's showcase consent answer on the portfolio item; recorded by PW7 on 2026-12-11), PRV-BR-19 (an AI draft of the business description, 'Help me write this'; recorded by PP3 on 2026-12-12)."
+            "In this order: PRV-BR-08 (Docs/40 SEC-WEB-5 and notifications.list wording, integration test), PRV-BR-13 (mark_read per context; P1), PRV-BR-11 (My jobs filter; P1), PRV-BR-05 (decline reason), PRV-BR-15 (review_approvals.get), PRV-BR-14 (provider.portfolio_get), PRV-BR-12 (provider summary counts), PRV-BR-16 (completion with the shop's invoice and job log), PRV-BR-17 (cost range on Awaiting parts), PRV-BR-18 (the customer's showcase consent answer on the portfolio item; recorded by PW7 on 2026-12-11), PRV-BR-19 (an AI draft of the business description, 'Help me write this'; recorded by PP3 on 2026-12-12), PRV-BR-20 (AI grouping of onboarding photos into jobs; recorded by PP4 on 2026-12-12)."
           ],
           "acceptance": [
             "Each operation with unit, integration and contract-sweep tests; pnpm check:clients; the PWA regenerated."
@@ -990,7 +990,8 @@
             "BR:PRV-BR-16",
             "BR:PRV-BR-17",
             "BR:PRV-BR-18",
-            "BR:PRV-BR-19"
+            "BR:PRV-BR-19",
+            "BR:PRV-BR-20"
           ]
         },
         {
@@ -3715,6 +3716,21 @@
         "task": "T5.2",
         "class": "te2_required",
         "note": "P2, recorded by provider stage PP3 on 2026-12-12; PP3 has a fallback."
+      }
+    },
+    {
+      "key": "BR:PRV-BR-20",
+      "source": "frontend/provider-dev-plan.json#backend_requests.items[PRV-BR-20]",
+      "title": "Provider backend request PRV-BR-20 (group G (PP4))",
+      "source_status": "intake_not_staged",
+      "text": {
+        "text": "PRV-BR-20 (P3: AI grouping of many photos into jobs for onboarding step 5, Docs/11 P-ONB-05: an ORG(P+) operation gated by the organization's AI consent that takes uploaded media ids belonging to no appointment and returns proposed jobs, photo ids with Before/After roles, a suggested title and service, for the owner to edit before saving; ai.showcase_compose only composes one appointment's photos)",
+        "needed_before": "provider plan PP4b (PP4 has a fallback: one form per job, the owner groups the photos)"
+      },
+      "assigned": {
+        "task": "T5.2",
+        "class": "te2_required",
+        "note": "P3, recorded by provider stage PP4 on 2026-12-12; PP4 has a fallback."
       }
     },
     {

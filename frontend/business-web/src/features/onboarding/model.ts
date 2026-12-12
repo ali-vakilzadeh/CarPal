@@ -3,15 +3,26 @@
 // pwa/src/features/provider/onboarding-model.ts: both apps save the same onboarding row (flow_type 'provider', one
 // per user), and the step keys mean the same in both where they exist ('business', 'location', 'services', 'hours'),
 // so an owner can start in one app and go on in the other. Neither app trusts a saved step past missing data.
-import type { ContactChannel, PriceTier, ProviderProfile, ProviderProfileWrite, ProviderType, ServiceMode } from '@carpal/api-contracts';
+import type {
+  AppointmentType,
+  AvailabilityRule,
+  AvailabilityRuleWrite,
+  ContactChannel,
+  HoursSpec,
+  PriceTier,
+  ProviderProfile,
+  ProviderProfileWrite,
+  ProviderType,
+  ServiceMode,
+} from '@carpal/api-contracts';
 import type { Business } from '@/features/shell';
 
 /** The eight steps of P-ONB-01..08; the keys are what onboarding.update saves as current_step. */
 export const WEB_STEPS = ['business', 'location', 'services', 'brands', 'portfolio', 'hours', 'verification', 'preview'] as const;
 export type WebStep = (typeof WEB_STEPS)[number];
 
-/** The steps this version builds; the others show where to finish meanwhile (PP3b and later stages). */
-export const BUILT_STEPS: readonly WebStep[] = ['business', 'location'];
+/** The steps this version builds; the others show where to finish meanwhile (PP3b, PP4b). */
+export const BUILT_STEPS: readonly WebStep[] = ['business', 'location', 'portfolio', 'hours'];
 
 export const isWebStep = (v: unknown): v is WebStep => typeof v === 'string' && (WEB_STEPS as readonly string[]).includes(v);
 export const stepIndex = (s: WebStep) => WEB_STEPS.indexOf(s);
@@ -184,3 +195,188 @@ export function profileWithModes(p: ProviderProfile, modes: readonly ServiceMode
 
 /** Whether two lists of service modes hold the same modes. */
 export const sameModes = (a: readonly ServiceMode[], b: readonly ServiceMode[]) => a.length === b.length && a.every((m) => b.includes(m));
+
+// ---------------------------------------------------------------- 5. photos of your work (PP4.T1)
+
+/** Photos of one job, Before and After together (the PWA's limit per showcase). */
+export const MAX_JOB_PHOTOS = 10;
+export const MIN_TITLE = 3;
+export const MAX_TITLE = 140;
+
+export interface PairedPhoto {
+  media_asset_id: string;
+  role: 'before' | 'after';
+  pair_group_key: string;
+  display_order: number;
+}
+
+/**
+ * Before/After pairs in the order the photos were added (as pwa/src/features/provider/photos-model.ts): the n-th Before
+ * with the n-th After under one pair key; a photo without a partner keeps its own key (media.attach needs one).
+ */
+export function pairPhotos(before: readonly string[], after: readonly string[]): PairedPhoto[] {
+  const out: PairedPhoto[] = [];
+  const n = Math.max(before.length, after.length);
+  for (let i = 0; i < n; i++) {
+    const key = `pair-${i + 1}`;
+    if (before[i]) out.push({ media_asset_id: before[i]!, role: 'before', pair_group_key: key, display_order: out.length });
+    if (after[i]) out.push({ media_asset_id: after[i]!, role: 'after', pair_group_key: key, display_order: out.length });
+  }
+  return out;
+}
+
+/** Today in the browser's calendar as YYYY-MM-DD (the latest job date allowed: PortfolioWrite.job_date is not future). */
+export function todayIso(now: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+}
+
+/** A job date may be empty or a day up to today. */
+export const jobDateOk = (d: string, today: string) => d === '' || (/^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today);
+
+// ---------------------------------------------------------------- 6. hours and appointments (PP4.T2)
+
+export interface DayHours {
+  /** 0 = Sunday … 6 = Saturday (backend availability rules). */
+  day: number;
+  open: boolean;
+  start: string;
+  end: string;
+}
+
+/**
+ * The usual week of a workshop in the pilot region (Docs/11 Ch.2 step 6): Saturday to Wednesday 08:00-17:00, Thursday
+ * 08:00-13:00, Friday closed.
+ */
+export function presetHours(): DayHours[] {
+  return [0, 1, 2, 3, 4, 5, 6].map((day) =>
+    day === 5
+      ? { day, open: false, start: '08:00', end: '17:00' }
+      : day === 4
+        ? { day, open: true, start: '08:00', end: '13:00' }
+        : { day, open: true, start: '08:00', end: '17:00' },
+  );
+}
+
+/** Days in the order of the week of the language: Saturday first in Persian, Monday first in English. */
+export function weekOrder(locale: string): number[] {
+  return locale === 'fa' ? [6, 0, 1, 2, 3, 4, 5] : [1, 2, 3, 4, 5, 6, 0];
+}
+
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Open days whose times cannot be saved: a bad time, or a close that is not after the open. */
+export function badDays(hours: readonly DayHours[]): number[] {
+  return hours.filter((h) => h.open && (!HHMM.test(h.start) || !HHMM.test(h.end) || h.end <= h.start)).map((h) => h.day);
+}
+
+export const openDays = (hours: readonly DayHours[]) => hours.filter((h) => h.open);
+
+/** The location's opening hours (Location.hours: what customers see and what completeness 'hours_set' reads). */
+export function hoursSpec(hours: readonly DayHours[]): HoursSpec {
+  return { weekly: openDays(hours).map((h) => ({ day_of_week: h.day, open: h.start, close: h.end })) };
+}
+
+/** The week as saved on the location (the first period of a day), or null when none is saved. */
+export function hoursFromSpec(spec: HoursSpec | null | undefined): DayHours[] | null {
+  if (!spec?.weekly?.length) return null;
+  return [0, 1, 2, 3, 4, 5, 6].map((day) => {
+    const w = spec.weekly.find((x) => x.day_of_week === day);
+    return w ? { day, open: true, start: w.open, end: w.close } : { day, open: false, start: '08:00', end: '17:00' };
+  });
+}
+
+/** Appointment types offered (AppointmentType), in the order of Docs/11 step 6. */
+export const APPOINTMENT_TYPES = ['diagnosis', 'repair', 'inspection', 'bodywork_estimate', 'parts_installation'] as const satisfies readonly AppointmentType[];
+
+/** Slot lengths offered (AvailabilityRuleWrite.slot_duration_minutes 15-480). */
+export const SLOT_CHOICES = [30, 45, 60, 90, 120] as const;
+/** Buffers between appointments (buffer_minutes 0-240). */
+export const BUFFER_CHOICES = [0, 15, 30, 60] as const;
+export const MAX_CONCURRENT = 20;
+
+/** How appointments fit into the open hours: the same on every open day. */
+export interface Capacity {
+  slotMinutes: number;
+  types: AppointmentType[];
+  bufferMinutes: number;
+  concurrent: number;
+}
+
+/** One appointment at a time and no buffer: what every plan allows (the rest needs the capacity tools). */
+export const DEFAULT_CAPACITY: Capacity = { slotMinutes: 60, types: ['diagnosis', 'repair', 'inspection'], bufferMinutes: 0, concurrent: 1 };
+
+/** A buffer or more than one appointment at a time needs appointment_capacity_tools_enabled (else ENTITLEMENT_REQUIRED). */
+export const needsCapacityTools = (c: Capacity) => c.concurrent > 1 || c.bufferMinutes > 0;
+
+/** The settings of the saved rules (the first active rule of the location), or the defaults. */
+export function capacityFrom(rules: readonly AvailabilityRule[]): Capacity {
+  const r = rules.find((x) => x.status !== 'inactive');
+  if (!r) return { ...DEFAULT_CAPACITY, types: [...DEFAULT_CAPACITY.types] };
+  return {
+    slotMinutes: r.slot_duration_minutes,
+    types: r.appointment_types?.length ? [...r.appointment_types] : [],
+    bufferMinutes: r.buffer_minutes ?? 0,
+    concurrent: r.max_concurrent_appointments,
+  };
+}
+
+/** The week from the saved rules of a location (one period per day), or null when there are none. */
+export function hoursFromRules(rules: readonly AvailabilityRule[]): DayHours[] | null {
+  const active = rules.filter((r) => r.status !== 'inactive');
+  if (!active.length) return null;
+  return [0, 1, 2, 3, 4, 5, 6].map((day) => {
+    const r = active.find((x) => x.day_of_week === day);
+    return r ? { day, open: true, start: r.start_time, end: r.end_time } : { day, open: false, start: '08:00', end: '17:00' };
+  });
+}
+
+/** The rule of one open day. */
+export function ruleWrite(h: DayHours, c: Capacity, locationId: string): AvailabilityRuleWrite {
+  return {
+    location_id: locationId,
+    day_of_week: h.day,
+    start_time: h.start,
+    end_time: h.end,
+    slot_duration_minutes: c.slotMinutes,
+    max_concurrent_appointments: c.concurrent,
+    buffer_minutes: c.bufferMinutes,
+    ...(c.types.length ? { appointment_types: [...c.types] } : {}),
+  };
+}
+
+const sameRule = (r: AvailabilityRule, w: AvailabilityRuleWrite) =>
+  r.status !== 'inactive' &&
+  r.start_time === w.start_time &&
+  r.end_time === w.end_time &&
+  r.slot_duration_minutes === w.slot_duration_minutes &&
+  r.max_concurrent_appointments === w.max_concurrent_appointments &&
+  (r.buffer_minutes ?? 0) === (w.buffer_minutes ?? 0) &&
+  [...(r.appointment_types ?? [])].sort().join() === [...(w.appointment_types ?? [])].sort().join();
+
+export type RuleChange =
+  | { kind: 'create'; body: AvailabilityRuleWrite }
+  | { kind: 'update'; rule: AvailabilityRule; body: AvailabilityRuleWrite }
+  | { kind: 'delete'; rule: AvailabilityRule };
+
+/**
+ * What saving the week changes: one rule per open day, reusing the location's rule of that day (a second save, or
+ * rules made in the Workshop app, must not leave two rules a day). Creates and updates come first and deletes last,
+ * so a refusal of the settings (ENTITLEMENT_REQUIRED on the first write) leaves the saved week as it was.
+ */
+export function planRules(hours: readonly DayHours[], c: Capacity, locationId: string, existing: readonly AvailabilityRule[]): RuleChange[] {
+  const mine = existing.filter((r) => r.location_id === locationId && r.status !== 'inactive');
+  const used = new Set<string>();
+  const writes: RuleChange[] = [];
+  for (const h of openDays(hours)) {
+    const body = ruleWrite(h, c, locationId);
+    const same = mine.find((r) => r.day_of_week === h.day && !used.has(r.id));
+    if (!same) writes.push({ kind: 'create', body });
+    else {
+      used.add(same.id);
+      if (!sameRule(same, body)) writes.push({ kind: 'update', rule: same, body });
+    }
+  }
+  const deletes: RuleChange[] = mine.filter((r) => !used.has(r.id)).map((rule) => ({ kind: 'delete', rule }));
+  return [...writes, ...deletes];
+}

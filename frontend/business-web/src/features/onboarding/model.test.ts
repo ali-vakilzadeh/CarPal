@@ -1,7 +1,20 @@
-import type { ProviderProfile } from '@carpal/api-contracts';
+import type { AvailabilityRule, ProviderProfile } from '@carpal/api-contracts';
 import { describe, expect, it } from 'vitest';
 import type { Business } from '@/features/shell/model';
 import {
+  DEFAULT_CAPACITY,
+  badDays,
+  capacityFrom,
+  hoursFromRules,
+  hoursFromSpec,
+  hoursSpec,
+  jobDateOk,
+  needsCapacityTools,
+  pairPhotos,
+  planRules,
+  presetHours,
+  todayIso,
+  weekOrder,
   dataStep,
   pickDraft,
   preferredOf,
@@ -160,5 +173,114 @@ describe('step 2', () => {
   it('knows the country of the region and the address of a step', () => {
     expect(regionCountry('ir-pilot')).toBe('IR');
     expect(stepHref('fa', 'location')).toBe('/fa/provider/start?step=location');
+  });
+});
+
+const LOC = '0193a5b0-0000-7000-8000-000000000001';
+const rule = (id: string, day: number, over: Partial<AvailabilityRule> = {}): AvailabilityRule =>
+  ({
+    id,
+    version: 1,
+    created_at: '2026-12-01T00:00:00Z',
+    updated_at: '2026-12-01T00:00:00Z',
+    location_id: LOC,
+    day_of_week: day,
+    start_time: '08:00',
+    end_time: '17:00',
+    slot_duration_minutes: 60,
+    appointment_types: ['diagnosis', 'repair', 'inspection'],
+    max_concurrent_appointments: 1,
+    buffer_minutes: 0,
+    status: 'active',
+    ...over,
+  }) as AvailabilityRule;
+
+describe('step 5: photos of past jobs (PP4.T1)', () => {
+  it('pairs the n-th Before with the n-th After, a lone photo under its own key', () => {
+    expect(pairPhotos(['b1', 'b2'], ['a1'])).toEqual([
+      { media_asset_id: 'b1', role: 'before', pair_group_key: 'pair-1', display_order: 0 },
+      { media_asset_id: 'a1', role: 'after', pair_group_key: 'pair-1', display_order: 1 },
+      { media_asset_id: 'b2', role: 'before', pair_group_key: 'pair-2', display_order: 2 },
+    ]);
+  });
+
+  it('allows no job date or a day up to today', () => {
+    const today = todayIso(new Date(2026, 11, 12));
+    expect(today).toBe('2026-12-12');
+    expect(jobDateOk('', today)).toBe(true);
+    expect(jobDateOk('2026-12-12', today)).toBe(true);
+    expect(jobDateOk('2026-12-13', today)).toBe(false);
+    expect(jobDateOk('12/01/2026', today)).toBe(false);
+  });
+});
+
+describe('step 6: hours and appointments (PP4.T2)', () => {
+  it('starts from the usual week: Saturday to Wednesday 8-17, Thursday 8-13, Friday closed', () => {
+    const week = presetHours();
+    expect(hoursSpec(week).weekly).toEqual([
+      { day_of_week: 0, open: '08:00', close: '17:00' },
+      { day_of_week: 1, open: '08:00', close: '17:00' },
+      { day_of_week: 2, open: '08:00', close: '17:00' },
+      { day_of_week: 3, open: '08:00', close: '17:00' },
+      { day_of_week: 4, open: '08:00', close: '13:00' },
+      { day_of_week: 6, open: '08:00', close: '17:00' },
+    ]);
+    expect(weekOrder('fa')[0]).toBe(6);
+    expect(weekOrder('en')[0]).toBe(1);
+  });
+
+  it('flags open days whose close is not after the open', () => {
+    const week = presetHours().map((h) => (h.day === 1 ? { ...h, end: '07:00' } : h.day === 5 ? { ...h, end: '01:00' } : h));
+    expect(badDays(week)).toEqual([1]);
+  });
+
+  it('reads the saved week back from the location or the rules', () => {
+    expect(hoursFromSpec(null)).toBeNull();
+    expect(hoursFromSpec(hoursSpec(presetHours()))).toEqual(presetHours());
+    expect(hoursFromRules([])).toBeNull();
+    const week = hoursFromRules([rule('r1', 6), rule('r2', 0, { end_time: '12:00' })])!;
+    expect(week.filter((h) => h.open)).toEqual([
+      { day: 0, open: true, start: '08:00', end: '12:00' },
+      { day: 6, open: true, start: '08:00', end: '17:00' },
+    ]);
+  });
+
+  it('takes the settings of the saved rules, else one at a time without a buffer', () => {
+    expect(capacityFrom([])).toEqual(DEFAULT_CAPACITY);
+    expect(capacityFrom([rule('r1', 0, { buffer_minutes: 30, max_concurrent_appointments: 2 })])).toMatchObject({
+      bufferMinutes: 30,
+      concurrent: 2,
+    });
+    expect(needsCapacityTools(DEFAULT_CAPACITY)).toBe(false);
+    expect(needsCapacityTools({ ...DEFAULT_CAPACITY, bufferMinutes: 30 })).toBe(true);
+    expect(needsCapacityTools({ ...DEFAULT_CAPACITY, concurrent: 2 })).toBe(true);
+  });
+
+  it('creates one rule per open day the first time', () => {
+    const plan = planRules(presetHours(), DEFAULT_CAPACITY, LOC, []);
+    expect(plan.map((c) => c.kind)).toEqual(Array(6).fill('create'));
+    expect(plan[0]).toMatchObject({
+      body: { location_id: LOC, day_of_week: 0, slot_duration_minutes: 60, max_concurrent_appointments: 1, buffer_minutes: 0 },
+    });
+  });
+
+  it('saves again without a second rule a day: unchanged days stay, changed days update, closed days go last', () => {
+    const saved = [0, 1, 2, 3, 4, 6].map((d) => rule(`r${d}`, d, d === 4 ? { end_time: '13:00' } : {}));
+    expect(planRules(presetHours(), DEFAULT_CAPACITY, LOC, saved)).toEqual([]);
+    const week = presetHours().map((h) => (h.day === 3 ? { ...h, open: false } : h.day === 1 ? { ...h, end: '16:00' } : h));
+    const plan = planRules(week, DEFAULT_CAPACITY, LOC, [...saved, rule('other', 1, { location_id: 'x' })]);
+    expect(plan.map((c) => [c.kind, c.kind === 'create' ? c.body.day_of_week : c.rule.id])).toEqual([
+      ['update', 'r1'],
+      ['delete', 'r3'],
+    ]);
+  });
+
+  it('puts every write before any delete, so a refused setting changes nothing', () => {
+    const saved = [rule('r5', 5), rule('r6', 6)];
+    const plan = planRules(presetHours(), { ...DEFAULT_CAPACITY, bufferMinutes: 30 }, LOC, saved);
+    const firstDelete = plan.findIndex((c) => c.kind === 'delete');
+    expect(firstDelete).toBe(plan.length - 1);
+    expect(plan[0]!.kind).not.toBe('delete');
+    expect(new Set(plan.flatMap((c) => (c.kind === 'delete' ? [] : [c.body.buffer_minutes])))).toEqual(new Set([30]));
   });
 });

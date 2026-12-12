@@ -433,8 +433,14 @@ const numberList = (s: string): string[] =>
     .map((x) => x.trim())
     .filter(Boolean);
 
-/** Development web origins of the consumer PWA (pnpm dev :3000, pnpm e2e :3100) for the storage listener's CORS. */
-export const DEV_MEDIA_CORS_ORIGINS = ['http://localhost:3000', 'https://localhost:3000', 'http://localhost:3100'];
+/** Development web origins of the consumer PWA (pnpm dev :3000, pnpm e2e :3100). */
+const DEV_PWA_ORIGINS = ['http://localhost:3000', 'https://localhost:3000', 'http://localhost:3100'];
+
+/**
+ * Development web origins that upload with the signed PUT, for the storage listener's CORS: the PWA and the business
+ * web app (pnpm dev :3400, e2e :3500; provider plan PP4, its onboarding photos).
+ */
+export const DEV_MEDIA_CORS_ORIGINS = [...DEV_PWA_ORIGINS, 'http://localhost:3400', 'http://localhost:3500'];
 
 /** Development redirect URIs (claimed HTTPS links for mobile, BFF callbacks for web). */
 export const DEV_REDIRECT_URIS: Record<string, string[]> = {
@@ -449,7 +455,7 @@ export const DEV_REDIRECT_URIS: Record<string, string[]> = {
  * business web app (pnpm dev :3400, e2e :3500; provider plan PP1b, PRV-BR-10).
  */
 export const DEV_WEB_ORIGINS = [
-  ...DEV_MEDIA_CORS_ORIGINS,
+  ...DEV_PWA_ORIGINS,
   'http://localhost:3200',
   'https://localhost:3200',
   'http://localhost:3300',
