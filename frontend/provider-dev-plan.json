@@ -1050,9 +1050,9 @@
       "deliverable": "D1",
       "title": "Onboarding wizard part 1: P-ONB-01..04 (basics, location, services and capabilities, brands/models/series)",
       "status": "built",
-      "status_note": "T1-T3 built and committed 2026-12-12 (3bead15). T4 built 2026-12-12 as PP3b (uncommitted): steps 3 and 4 with the AI suggestions list; both acceptance items met. Only T2's 'Help me write this' is left, blocked on PRV-BR-19 (the description fields stay plain text).",
+      "status_note": "T1-T3 built and committed 2026-12-12 (3bead15). T4 built and committed 2026-12-12 as PP3b (723efda): steps 3 and 4 with the AI suggestions list; both acceptance items met. Only T2's 'Help me write this' is left, blocked on PRV-BR-19 (the description fields stay plain text).",
     "result_pp3b_2026_12_12": {
-      "summary": "T4 built 2026-12-12 (uncommitted). Wizard step 3 (what you repair) and step 4 (brands) in the Web UI; steps 1-6 are now built, 7-8 still show the 'Finish this step in CarPal Workshop' panel.",
+      "summary": "T4 built and committed 2026-12-12 (723efda). Wizard step 3 (what you repair) and step 4 (brands) in the Web UI; steps 1-6 are now built, 7-8 still show the 'Finish this step in CarPal Workshop' panel.",
       "built": [
         "Step 3 (features/onboarding/services-step.tsx, P-ONB-03): service systems as chips, an experience level per chosen system (default intermediate), optional single tasks per system. Saves a public service category per new system (provider.service_category_create) and a capability per system and per task without a vehicle (provider.capability_create). The client sends no source; the backend makes them self_declared, active, confidence self_declared ('Offered'). DUPLICATE is treated as saved.",
         "Step 4 (brands-step.tsx, P-ONB-04): brand search (case and Arabic ي/ك folded) and chips; per brand optional models, per model optional series. Saves only the most specific choices as coverage (Docs/11 Ch.2 step 4: Kia → Rio writes Rio, not all Kia) at level 'standard', in requests of up to 200 rows (provider.coverage_create); a 'not_unique' skip counts as saved, any other skip is shown and keeps the owner on the step.",
@@ -1105,7 +1105,33 @@
       "deliverable": "D1",
       "title": "Onboarding wizard part 2: P-ONB-05..08 (portfolio upload, hours and capacity, licence upload, AI preview) and publish",
       "status": "built",
-      "status_note": "T1-T2 built and committed 2026-12-12 (28edbae): wizard steps 5 (photos of past jobs) and 6 (hours and appointments). T1's AI grouping, plate blur and captions, and T3-T4, continue as PP4b. From the web, steps 5-6 are reached only once steps 3-4 exist (PP3b); until then only by an owner who set up services and brands in the Workshop app.",
+      "status_note": "Built and committed for T1-T2 2026-12-12 (28edbae); T3-T4 built 2026-12-12 as PP4b (uncommitted): step 7 (licence) and step 8 (preview and publish). Both PP4 acceptance items are met. T1's AI grouping, plate blur and captions stay open (PRV-BR-20, ai.showcase_compose needs an appointment, PRV-OQ-06).",
+      "result_pp4b_2026_12_12": {
+        "summary": "PP4 T3-T4 built 2026-12-12 as PP4b (uncommitted): wizard step 7 (optional business licence upload) and step 8 (preview, completeness, AI suggestions, publish). The web wizard now covers all eight steps; the 'finish in the Workshop app' panel is gone. Both PP4 acceptance items are met as far as the web can show: publish works without a licence upload, and the wizard never makes a job public (a private draft job stayed out of the public portfolio after publishing; consent-driven publishing of jobs is not reachable from onboarding, PRV-OQ-06).",
+        "built": [
+          "Step 7 (verification-step.tsx): one licence photo or PDF through the shared upload zone, sent as org.verification_submit business_identity; MEDIA_NOT_READY waits 2 s and retries once; DUPLICATE counts as sent; a failed upload or no file never blocks the next step. A pending or verified licence shows a banner instead of the upload; a rejected one shows its reason above a new upload.",
+          "Step 8 (preview-step.tsx): completeness meter with the gaps and a button to the step that fills each; a preview of what customers see (name, type, verification badge, place, description, repairs, brands, hours, a note that job photos stay private); a count of AI-suggested repairs and brands still pending, with links to steps 3-4 where they are approved (provider.gated_decide); Publish (provider.publish) or, when already live, Finish.",
+          "A refused publish (409 PUBLISH_REQUIREMENTS_UNMET) lists each unmet requirement in plain words with a button to the step that fixes it; organization_active and profile_not_suspended point to support.",
+          "Finishing marks the onboarding flow completed and shows a result page: business name, verification pending note, a link to the public profile in the PWA, and a button to the dashboard.",
+          "model.ts: unmetItems, gapItems (ordered by step, unknown keys last) and licenceCheck (newest non-expired business_identity row)."
+        ],
+        "decisions": [
+          "T1's AI pairing, plate blur and captions are not built: no backend operation groups photos into jobs (PRV-BR-20), ai.showcase_compose needs an appointment, and onboarding jobs never publish (PRV-OQ-06), so blur and captions have nothing to act on yet.",
+          "Completeness gaps never block publishing; only the backend's unmet requirements do.",
+          "The licence is optional and never blocks a step, following the plan; the profile goes live with 'Verification pending'.",
+        "Step 8 does not accept or reject AI suggestions itself (advisor audit): ai.suggestion_decide applies a change through its own applier, apart from the pending capability and coverage rows that steps 3-4 approve with provider.gated_decide, and it was never run end to end. Step 8 only counts the pending rows and links to steps 3-4."
+        ],
+        "checks": [
+          "business-web pnpm check passes (270 tests: 5 new component tests for steps 7-8, 3 new allowlist cases), and pnpm build passes.",
+          "Strict E2E 7/7, two new: step 7 without a licence then publish (profile published, slug answers on the public route, the private job stays out of the public portfolio, the provider onboarding flow is completed, no verification row, and Go to the dashboard lands on the dashboard, not back on the set-up); and a licence upload that leaves one pending business_identity row and shows the 'being checked' banner."
+        ],
+        "open": [
+          "The step 8 count of pending AI rows was not run end to end: strict E2E cannot create a pending row.",
+          "A 409 PUBLISH_REQUIREMENTS_UNMET was tested only with a fake API.",
+          "Steps 7-8 and the result page not yet checked by eye in Persian, right to left, and the three themes.",
+          "T1's AI pairing (PRV-BR-20), plate blur and captions stay open, blocked as described in decisions."
+        ]
+      },
       "result_2026_12_12": {
         "summary": "T1 and T2 built 2026-12-12 in frontend/business-web, uncommitted. Advisor audit of PP3 (3bead15) and PP4 together done the same day; its findings are fixed or recorded here.",
         "built": [
@@ -1467,6 +1493,7 @@
     {"date": "2026-12-12", "stage": "PP1b", "summary": "PP2b committed (d03c288). PP1b (PP1 T4-T6) built, committed in 5ca387d: SEC-WEB-4 headers, hosted sign-in under /id (copied from the PWA; sign-up stays in the CarPal app, PRV-OQ-18), sign-out also from the no-business view, the workshop panel with a QR code (PRV-OQ-10); backend dev web origins :3200-:3500. Checks: business-web check and build, backend unit 377, strict E2E 2/2 (code sign-in, admin paths 404, sign out). See PP1.result_pp1b_2026_12_12."},
     {"date": "2026-12-12", "stage": "PP3", "summary": "PP1b committed (5ca387d). PP3 T1-T3 built, uncommitted: the Web UI onboarding wizard at /<locale>/provider/start with step 1 (the business) and step 2 (the location, MapLibre pin map, radius, address visibility); steps 3-8 point to the Workshop until built. 'Help me write this' not built: no backend operation drafts a description (PRV-BR-19, handed over to backend T5.2). R-23: a shared map package. Checks: business-web check (227 tests) and build, strict E2E 3/3 including the new onboarding test (create, pin, save, resume). T4 continues as PP3b. See PP3.result_2026_12_12."},
     {"date": "2026-12-12", "stage": "PP4", "summary": "PP3 committed (3bead15). PP4 T1-T2 built, uncommitted: wizard step 5 (photos of past jobs, saved as private drafts, never published: PRV-OQ-06) and step 6 (hours, appointment length, types, buffer, how many at a time; availability rules reused per day, Location.hours written too). Media kit and taxonomy hook copied from the PWA (R-23); dev media CORS adds :3400/:3500. Advisor audit of PP3 and PP4: rules_list limit fixed (100 → 50), map-drag E2E made sturdier, the entitlement refusal tested live. New PRV-BR-20 (AI grouping of photos into jobs). Checks: business-web check (247 tests) and build, strict E2E 4/4. T3-T4 and T1's AI parts continue as PP4b. See PP4.result_2026_12_12."},
-    {"date": "2026-12-12", "stage": "PP3b", "summary": "PP4 committed (28edbae). PP3 T4 built as PP3b, uncommitted: wizard step 3 (systems, experience level, tasks → service categories and self-declared capabilities) and step 4 (brand → model → series → coverage at 'standard'), with an AI suggestions list in both that stays pending until the owner approves (gated_decide). Both PP3 acceptance items met. Checks: business-web check (260 tests) and build, strict E2E 5/5. Open: AI trigger not run in web E2E, bulk brand select, visual RTL check, PRV-BR-19. See PP3.result_pp3b_2026_12_12."}
+    {"date": "2026-12-12", "stage": "PP3b", "summary": "PP4 committed (28edbae). PP3 T4 built as PP3b, uncommitted: wizard step 3 (systems, experience level, tasks → service categories and self-declared capabilities) and step 4 (brand → model → series → coverage at 'standard'), with an AI suggestions list in both that stays pending until the owner approves (gated_decide). Both PP3 acceptance items met. Checks: business-web check (260 tests) and build, strict E2E 5/5. Open: AI trigger not run in web E2E, bulk brand select, visual RTL check, PRV-BR-19. See PP3.result_pp3b_2026_12_12."},
+    {"date": "2026-12-12", "stage": "PP4b", "summary": "PP3b committed (723efda). PP4 T3-T4 built as PP4b, uncommitted: step 7 (optional licence upload) and step 8 (preview, completeness, pointer to pending AI rows in steps 3-4, publish with plain-word unmet requirements, result page). Both PP4 acceptance items met as far as the web can show. Checks: business-web check (270 tests) and build, strict E2E 7/7. Open: the pending-AI pointer and the 409 path tested with a fake API only, visual RTL check, T1's AI items blocked (PRV-BR-20). See PP4.result_pp4b_2026_12_12."}
   ]
 }

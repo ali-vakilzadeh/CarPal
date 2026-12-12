@@ -2,10 +2,12 @@ import type { AvailabilityRule, Capability, Coverage, ProviderProfile } from '@c
 import { describe, expect, it } from 'vitest';
 import type { Business } from '@/features/shell/model';
 import {
-  BUILT_STEPS,
   COVERAGE_BATCH,
   DEFAULT_CAPACITY,
   chunks,
+  gapItems,
+  licenceCheck,
+  unmetItems,
   coverageProblems,
   coverageWrites,
   matchName,
@@ -209,10 +211,6 @@ describe('steps 3 and 4: what you repair and brands (PP3b)', () => {
     ({ id: 'c', service_system_node_id: 'sys', status: 'active', source: 'self_declared', ...o }) as Capability;
   const cov = (o: Partial<Coverage>): Coverage => ({ id: 'v', brand_node_id: 'b1', status: 'active', ...o }) as Coverage;
 
-  it('builds every step up to 6 in the web; 7 and 8 stay in the Workshop app', () => {
-    expect(BUILT_STEPS).toEqual(['business', 'location', 'services', 'brands', 'portfolio', 'hours']);
-  });
-
   it('shows active rows as offered and keeps AI suggestions apart until approved', () => {
     const rows = [cap({ id: 'a' }), cap({ id: 'p', status: 'pending_provider_approval' }), cap({ id: 'r', status: 'rejected' })];
     expect(offeredRows(rows).map((r) => r.id)).toEqual(['a']);
@@ -382,5 +380,53 @@ describe('step 6: hours and appointments (PP4.T2)', () => {
     expect(firstDelete).toBe(plan.length - 1);
     expect(plan[0]!.kind).not.toBe('delete');
     expect(new Set(plan.flatMap((c) => (c.kind === 'delete' ? [] : [c.body.buffer_minutes])))).toEqual(new Set([30]));
+  });
+});
+
+describe('steps 7 and 8: licence and publish (PP4b)', () => {
+  it('lists unmet publish requirements in step order, with brands fixed in step 4', () => {
+    const items = unmetItems([
+      'supported_brand',
+      'organization_active',
+      'mystery',
+      'provider_profile',
+      'service_category',
+      'supported_brand',
+    ]);
+    expect(items.map((i) => [i.key, i.step, i.known])).toEqual([
+      ['provider_profile', 'business', true],
+      ['service_category', 'services', true],
+      ['supported_brand', 'brands', true],
+      ['organization_active', null, true],
+      ['mystery', null, false],
+    ]);
+  });
+
+  it('maps completeness gaps to the steps that fill them', () => {
+    const items = gapItems(['certifications', 'portfolio_items', 'hours_set', 'business_info', 'location_verified']);
+    expect(items.map((i) => [i.key, i.step])).toEqual([
+      ['business_info', 'business'],
+      ['portfolio_items', 'portfolio'],
+      ['hours_set', 'hours'],
+      ['certifications', null],
+      ['location_verified', null],
+    ]);
+  });
+
+  it('finds the newest business licence check that has not expired', () => {
+    const v = (id: string, o: { verification_type?: string; status?: string; created_at: string }) => ({
+      id,
+      verification_type: 'business_identity',
+      status: 'pending',
+      ...o,
+    });
+    expect(licenceCheck([])).toBeNull();
+    const rows = [
+      v('old', { status: 'rejected', created_at: '2026-12-01T00:00:00Z' }),
+      v('phone', { verification_type: 'phone', created_at: '2026-12-11T00:00:00Z' }),
+      v('gone', { status: 'expired', created_at: '2026-12-10T00:00:00Z' }),
+      v('new', { created_at: '2026-12-05T00:00:00Z' }),
+    ];
+    expect(licenceCheck(rows)?.id).toBe('new');
   });
 });

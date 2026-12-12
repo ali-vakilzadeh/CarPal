@@ -110,3 +110,14 @@ describe('business set-up operations (PP3)', () => {
     expect(opOf(OPERATIONS[id].method, path)).toBe(id);
   });
 });
+
+describe('licence and publish operations (PP4b)', () => {
+  it.each([
+    ['GET', `/v1/orgs/${ORG}/verifications`, 'org.verifications_list'],
+    ['POST', `/v1/orgs/${ORG}/verifications`, 'org.verification_submit'],
+    ['POST', `/v1/orgs/${ORG}/provider/publish`, 'provider.publish'],
+  ] as const)('forwards %s %s', (method, path, id) => {
+    expect(OPERATIONS[id].routes[0]!.path.replace(/\{[a-z_]+\}/g, ORG)).toBe(path);
+    expect(opOf(method, path)).toBe(id);
+  });
+});

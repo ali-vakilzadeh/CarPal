@@ -28,9 +28,6 @@ import type { Business } from '@/features/shell';
 export const WEB_STEPS = ['business', 'location', 'services', 'brands', 'portfolio', 'hours', 'verification', 'preview'] as const;
 export type WebStep = (typeof WEB_STEPS)[number];
 
-/** The steps this version builds; the others show where to finish meanwhile (PP4b). */
-export const BUILT_STEPS: readonly WebStep[] = ['business', 'location', 'services', 'brands', 'portfolio', 'hours'];
-
 export const isWebStep = (v: unknown): v is WebStep => typeof v === 'string' && (WEB_STEPS as readonly string[]).includes(v);
 export const stepIndex = (s: WebStep) => WEB_STEPS.indexOf(s);
 
@@ -514,4 +511,62 @@ export function planRules(hours: readonly DayHours[], c: Capacity, locationId: s
   }
   const deletes: RuleChange[] = mine.filter((r) => !used.has(r.id)).map((rule) => ({ kind: 'delete', rule }));
   return [...writes, ...deletes];
+}
+
+// ---------------------------------------------------------------- steps 7 and 8 (PP4b)
+
+/**
+ * Publish requirements (Problem.requirements of PUBLISH_REQUIREMENTS_UNMET, backend profile-rules.ts
+ * providerPublishUnmet) → the step that fixes each; null for those only CarPal support can fix. Unlike the PWA, which
+ * has no brands step, 'supported_brand' goes to step 4.
+ */
+export const REQUIREMENT_STEP: Readonly<Record<string, WebStep | null>> = {
+  provider_profile: 'business',
+  active_location: 'location',
+  service_category: 'services',
+  supported_brand: 'brands',
+  organization_active: null,
+  profile_not_suspended: null,
+};
+
+/**
+ * Completeness gaps (ProviderProfile.completeness_gaps, backend PROVIDER_COMPLETENESS) → the step that fills each;
+ * null for those that come later from CarPal or from customers (a checked location, reviews, response time) or from
+ * the catalog and the dashboard (certifications, appointment requests).
+ */
+export const GAP_STEP: Readonly<Record<string, WebStep | null>> = {
+  business_info: 'business',
+  location_verified: null,
+  hours_set: 'hours',
+  service_categories: 'services',
+  portfolio_items: 'portfolio',
+  reviews_received: null,
+  response_rate: null,
+  appointment_availability: null,
+  certifications: null,
+};
+
+export interface ListedItem {
+  key: string;
+  step: WebStep | null;
+  /** False: a key this version does not know (shown as a generic line). */
+  known: boolean;
+}
+
+/** Keys with their steps, in step order; keys with no step after them, unknown keys last. */
+function listed(keys: readonly string[], map: Readonly<Record<string, WebStep | null>>): ListedItem[] {
+  const rank = (i: ListedItem) => (i.step ? stepIndex(i.step) : i.known ? 90 : 99);
+  return [...new Set(keys)].map((key) => ({ key, step: map[key] ?? null, known: key in map })).sort((a, b) => rank(a) - rank(b));
+}
+
+export const unmetItems = (requirements: readonly string[]) => listed(requirements, REQUIREMENT_STEP);
+export const gapItems = (gaps: readonly string[]) => listed(gaps, GAP_STEP);
+
+/** The licence check this business already sent: the newest business_identity verification that is not expired. */
+export function licenceCheck<V extends { verification_type: string; status: string; created_at: string }>(rows: readonly V[]): V | null {
+  return (
+    rows
+      .filter((r) => r.verification_type === 'business_identity' && r.status !== 'expired')
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null
+  );
 }

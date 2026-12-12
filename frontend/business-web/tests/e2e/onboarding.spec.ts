@@ -324,3 +324,102 @@ test('steps 3 and 4: repairs and brands become self-declared capabilities and co
   await page.goto('/en/provider/start?step=services');
   await expect(page.getByRole('list', { name: 'Repairs you chose' }).getByText('Offered').first()).toBeVisible({ timeout: 30_000 });
 });
+
+/** A draft business with a place, a repair and a brand: what publishing needs (steps 1-4 have their own tests). */
+async function readyBusiness(page: Page, name: string): Promise<string> {
+  await signIn(page, '/en/provider/start');
+  await page.waitForURL(/\/en\/provider\/start/, { timeout: 60_000 });
+  await expect(page.getByRole('heading', { name: 'Start your business' })).toBeVisible({ timeout: 30_000 });
+  await page.getByLabel('Business name').fill(`${name} ${Date.now() % 100_000}`);
+  await page.getByLabel('Business phone').fill('0912 345 6789');
+  await page.getByLabel('I accept the CarPal terms for my business.').check();
+  await page.getByRole('button', { name: 'Create the business' }).click();
+  await page.waitForURL(/step=location/, { timeout: 60_000 });
+  const memberships = (await ok(page, 'GET', '/v1/me/memberships')) as {
+    items: { role: string; organization: { id: string; status: string } | null }[];
+  };
+  const orgId = memberships.items.find((m) => m.role === 'provider_owner' && m.organization?.status === 'draft')!.organization!.id;
+  await ok(page, 'POST', `/v1/orgs/${orgId}/locations`, {
+    name: 'Main workshop',
+    address_line_1: '14 Sattarkhan Street',
+    city: 'Tehran',
+    country: 'IR',
+    pin: { lat: 35.7, lng: 51.38 },
+    public_address_visibility: 'exact',
+    timezone: 'Asia/Tehran',
+    is_primary: true,
+  });
+  const nodes = async (type: string) =>
+    ((await ok(page, 'GET', `/v1/taxonomy/nodes?type=${type}&limit=5`)) as { items: { id: string }[] }).items;
+  const [system] = await nodes('service_system');
+  const [brand] = await nodes('vehicle_brand');
+  await ok(page, 'POST', `/v1/orgs/${orgId}/provider/service-categories`, {
+    taxonomy_node_id: system!.id,
+    experience_level: 'specialist',
+    visibility: 'public',
+  });
+  await ok(page, 'POST', `/v1/orgs/${orgId}/provider/coverage`, { items: [{ brand_node_id: brand!.id, coverage_level: 'specialist' }] });
+  // A private job from step 5: it must stay private when the profile goes live.
+  await ok(page, 'POST', `/v1/orgs/${orgId}/provider/portfolio`, {
+    title: 'Brake pads',
+    content_locale: 'en',
+    service_system_node_id: system!.id,
+    visibility: 'private',
+  });
+  return orgId;
+}
+
+test('steps 7 and 8: no licence, then publish; private jobs stay private (acceptance) @pilot', async ({ page }) => {
+  const orgId = await readyBusiness(page, 'Onb Publish');
+
+  // Step 7 without a licence goes on and sends nothing.
+  await page.goto('/en/provider/start?step=verification');
+  await expect(page.getByText('You can publish while CarPal checks')).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await page.waitForURL(/step=preview/, { timeout: 60_000 });
+  expect(((await ok(page, 'GET', `/v1/orgs/${orgId}/verifications?limit=50`)) as { items: unknown[] }).items).toHaveLength(0);
+
+  // Step 8: the preview, then Publish.
+  await expect(page.getByTestId('preview')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('preview').getByText('Verification pending')).toBeVisible();
+  await page.getByRole('button', { name: 'Publish my business' }).click();
+  await expect(page.getByTestId('published')).toBeVisible({ timeout: 60_000 });
+
+  const profile = (await ok(page, 'GET', `/v1/orgs/${orgId}/provider/profile`)) as { public_status: string };
+  expect(profile.public_status).toBe('published');
+  const org = (await ok(page, 'GET', `/v1/orgs/${orgId}`)) as { slug: string | null; status: string };
+  expect(org.slug).toBeTruthy();
+  const pub = await bff(page, 'GET', `/v1/public/orgs/${org.slug!}`);
+  expect(pub.status).toBe(200);
+  // Only consented jobs become public: the private job is not in the public portfolio.
+  const own = ((await ok(page, 'GET', `/v1/orgs/${orgId}/provider/portfolio?limit=10`)) as { items: Json[] }).items;
+  expect(own).toEqual([expect.objectContaining({ visibility: 'private' })]);
+  const shown = await bff(page, 'GET', `/v1/public/orgs/${orgId}/portfolio`);
+  expect(shown.status).toBe(200);
+  expect((shown.body as { items: unknown[] }).items).toHaveLength(0);
+
+  // The set-up is finished.
+  const flows = (await ok(page, 'GET', '/v1/me/onboarding')) as { items: { flow_type: string; status: string }[] };
+  expect(flows.items.find((f) => f.flow_type === 'provider')?.status).toBe('completed');
+
+  // The owner leaves the wizard for the dashboard, and the now active business is not sent back to the set-up.
+  await page.getByTestId('published').getByRole('button', { name: 'Go to the dashboard' }).click();
+  await page.waitForURL(/\/en\/provider\/dashboard/, { timeout: 60_000 });
+  await expect(page).not.toHaveURL(/\/start/);
+});
+
+test('step 7: a licence upload waits for CarPal’s check @pilot', async ({ page }) => {
+  const orgId = await readyBusiness(page, 'Onb Licence');
+  await page.goto('/en/provider/start?step=verification');
+  await expect(page.getByText('You can publish while CarPal checks')).toBeVisible({ timeout: 30_000 });
+  await page
+    .getByTestId(`dropzone-verification:${orgId}`)
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'licence.jpg', mimeType: 'image/jpeg', buffer: await jpeg(page, 1200, 900) });
+  await page.getByRole('button', { name: 'Save and continue' }).click();
+  await page.waitForURL(/step=preview/, { timeout: 90_000 });
+  const rows = ((await ok(page, 'GET', `/v1/orgs/${orgId}/verifications?limit=50`)) as { items: Json[] }).items;
+  expect(rows).toEqual([expect.objectContaining({ verification_type: 'business_identity', status: 'pending' })]);
+  await page.goto('/en/provider/start?step=verification');
+  await expect(page.getByText('Your licence is being checked')).toBeVisible({ timeout: 30_000 });
+});

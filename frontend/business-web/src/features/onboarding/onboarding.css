@@ -176,3 +176,37 @@
   max-block-size: 320px;
   overflow-y: auto;
 }
+
+/* Step 8, check and publish (PP4b): the preview's facts as label and value rows, the week, and the result's mark. */
+.cpw-onb-facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) 1fr;
+  gap: var(--space-2) var(--space-4);
+}
+.cpw-onb-facts dt {
+  font-weight: 700;
+}
+.cpw-onb-facts dd {
+  margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.cpw-onb-hours {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cpw-onb-done {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: var(--space-3);
+  border-radius: 999px;
+  color: var(--success);
+  border: 2px solid currentColor;
+}
+@media (max-width: 520px) {
+  .cpw-onb-facts {
+    grid-template-columns: 1fr;
+  }
+}

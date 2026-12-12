@@ -148,12 +148,6 @@
         "mobileHint": "Customers see a circle around your workshop instead of only the address.",
         "pickup": "I pick up and return cars"
       },
-      "later": {
-        "title": "Finish this step in CarPal Workshop",
-        "text": "Your business is saved. The Web UI gets this step in a later update. Meanwhile, finish it in CarPal Workshop on your phone.",
-        "open": "Open CarPal Workshop",
-        "dashboard": "Go to the dashboard"
-      },
       "loadingStep": "Opening this step",
       "portfolio": {
         "privateTitle": "Your photos stay private for now",
@@ -255,6 +249,92 @@
         "failed": "Could not make suggestions. Try again later.",
         "slow": "Suggestions are taking longer than usual. Come back to this step later to see them.",
         "none": "No new suggestions."
+      },
+      "verification": {
+        "introTitle": "You can publish while CarPal checks",
+        "intro": "A photo or a PDF of your business licence lets CarPal verify your business. It is optional: without it your profile is published with 'Verification pending'.",
+        "checking": "Checking what you sent before",
+        "add": "Add your business licence",
+        "hint": "One photo or PDF. Only CarPal's reviewers see it.",
+        "pendingTitle": "Your licence is being checked",
+        "pending": "CarPal is checking the licence you sent. Your profile can go live meanwhile.",
+        "verifiedTitle": "Your business is verified",
+        "verified": "CarPal has checked your licence.",
+        "rejectedTitle": "Your last licence was not accepted",
+        "rejected": "Send a new photo or PDF of the licence.",
+        "uploadFailed": "The licence did not upload. Remove it and try again, or continue without it.",
+        "notReady": "The licence is still being checked for safety. Wait a moment and try again, or continue without it.",
+        "notSent": "The licence was not sent. Try again, or remove it and continue without it."
+      },
+      "preview": {
+        "complete": "Your profile is {{percent}}% complete",
+        "gapsIntro": "Customers trust a fuller profile. You can publish now and fill these later.",
+        "title": "What customers will see",
+        "intro": "Built from what you entered. Customers see it once you publish.",
+        "verificationPending": "Verification pending",
+        "verified": "Verified",
+        "place": "Place",
+        "description": "About",
+        "noDescription": "No description yet",
+        "repairs": "Repairs",
+        "brands": "Brands",
+        "hours": "Hours",
+        "none": "Not set yet",
+        "photosPrivate": "Photos of your past jobs stay private.",
+        "publish": "Publish my business",
+        "finish": "Finish set-up",
+        "liveTitle": "Your profile is already live",
+        "live": "Finish the set-up to go to your dashboard.",
+        "publishNote": "You can change everything later from the dashboard.",
+        "publishFailed": "Could not publish. Check the connection and try again."
+      },
+      "gaps": {
+        "business_info": "Add a description and a way to contact you.",
+        "location_verified": "CarPal checks your place after you publish.",
+        "hours_set": "Set your opening hours.",
+        "service_categories": "Choose what you repair.",
+        "portfolio_items": "Add photos of a past job.",
+        "reviews_received": "Reviews come from your customers after their visits.",
+        "response_rate": "Your response time shows once customers message you.",
+        "appointment_availability": "Turn on appointment requests from the dashboard.",
+        "certifications": "Add certificates from the dashboard.",
+        "other": "Something else can be added later."
+      },
+      "unmet": {
+        "title": "Your profile cannot be published yet",
+        "text": "CarPal needs the items below. Fix them, then publish again.",
+        "provider_profile": "The business details are missing.",
+        "active_location": "Your business's place is missing.",
+        "service_category": "Choose at least one kind of repair.",
+        "supported_brand": "Choose at least one car brand.",
+        "organization_active": "The business is not active. Contact CarPal support.",
+        "profile_not_suspended": "The profile is suspended. Contact CarPal support.",
+        "other": "Something else is missing. Contact CarPal support."
+      },
+      "goTo": {
+        "business": "Go to Your business",
+        "location": "Go to Where",
+        "services": "Go to What you repair",
+        "brands": "Go to Brands",
+        "portfolio": "Go to Photos",
+        "hours": "Go to Hours"
+      },
+      "aiSuggestions": {
+        "title": "Suggestions from CarPal AI",
+        "intro": "Nothing is added until you accept it.",
+        "waiting": {
+          "services_one": "{{count, number}} suggested repair waits for your answer.",
+          "services_other": "{{count, number}} suggested repairs wait for your answer.",
+          "brands_one": "{{count, number}} suggested brand waits for your answer.",
+          "brands_other": "{{count, number}} suggested brands wait for your answer."
+        }
+      },
+      "result": {
+        "title": "Your business is live",
+        "text": "Customers can now find {{name}} on CarPal.",
+        "pending": "CarPal checks your business; your profile stays live meanwhile.",
+        "profile": "See your public profile",
+        "dashboard": "Go to the dashboard"
       }
     },
     "map": {

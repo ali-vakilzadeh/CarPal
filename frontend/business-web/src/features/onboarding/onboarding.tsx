@@ -1,6 +1,6 @@
 'use client';
 // Business set-up in the Web UI (provider plan PP3.T1-T3; Docs/11 Ch.2 P-ONB-01..08) at /<locale>/provider/start.
-// Eight steps; this version builds steps 1 to 6 and shows the rest as "finish in CarPal Workshop":
+// Eight steps:
 //   1 Your business  name, type, contact, descriptions per language, languages spoken, price level, preferred channel,
 //                    terms and the optional AI analysis consent (a new business only)
 //                    → org.create or org.update, provider.profile_put, org.consents_grant, onboarding.accept_terms
@@ -14,6 +14,11 @@
 //                    media.attach (portfolio-step.tsx, PP4.T1)
 //   6 Hours          the week, slot length, appointment types, buffer, how many at a time → availability rules, one a
 //                    day, and the location's hours (hours-step.tsx, PP4.T2)
+//   7 Verify         optional licence photo or PDF → org.verification_submit business_identity; publishing does not
+//                    wait for the check (verification-step.tsx, PP4b)
+//   8 Check and publish  completeness and its gaps, a preview from the business's own data, pending AI suggestions,
+//                    provider.publish with the unmet requirements in plain words; then the flow is marked completed and
+//                    the result is shown (preview-step.tsx, PP4b)
 // Every step saves its data first and then the step (onboarding.update, flow 'provider', the same row as the Workshop
 // app), so the owner can leave and continue in either app. The step is also in the address (?step=), because creating
 // the first business swaps the shell around this page: the page then opens again on the step it was on. A returning
@@ -22,7 +27,6 @@
 import type { Location, OnboardingProgress, Organization, PriceTier, ProviderProfile, ProviderType } from '@carpal/api-contracts';
 import { StateBlock } from '@carpal/business-ui';
 import { useQueryClient } from '@tanstack/react-query';
-import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Banner } from '@/components/ds/banner';
@@ -39,7 +43,6 @@ import { uuidv7 } from '@/lib/api/uuid';
 import { useLocale, useT } from '@/lib/i18n/client';
 import type { MessageKey } from '@/lib/i18n/keys';
 import {
-  BUILT_STEPS,
   PREFERRED_CHANNELS,
   PRICE_TIERS,
   PROVIDER_TYPES,
@@ -55,12 +58,15 @@ import {
   type WebStep,
 } from './model';
 
-// The map and its step load only when the owner reaches step 2; steps 5 and 6 likewise.
+// The map and its step load only when the owner reaches step 2; the later steps likewise.
 const LocationStep = lazy(() => import('./location-step'));
 const ServicesStep = lazy(() => import('./services-step'));
 const BrandsStep = lazy(() => import('./brands-step'));
 const PortfolioStep = lazy(() => import('./portfolio-step'));
 const HoursStep = lazy(() => import('./hours-step'));
+const VerificationStep = lazy(() => import('./verification-step'));
+const PreviewStep = lazy(() => import('./preview-step'));
+const PublishedView = lazy(() => import('./preview-step').then((m) => ({ default: m.PublishedView })));
 
 const FLOW = 'provider' as const;
 const LIST = { limit: 50 } as const;
@@ -202,6 +208,7 @@ function Wizard({ init }: { init: WizardInit }) {
   const queryClient = useQueryClient();
   const [step, setStepState] = useState<WebStep>(init.step);
   const [data, setData] = useState<SetupData>(init.data);
+  const [finished, setFinished] = useState(false);
   const version = useRef<number | null>(init.flow?.version ?? null);
   const heading = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
@@ -213,6 +220,11 @@ function Wizard({ init }: { init: WizardInit }) {
     if (first.current) first.current = false;
     else heading.current?.focus();
   }, [step]);
+
+  useEffect(() => {
+    // The result's title takes the focus once it shows (it loads lazily).
+    if (finished) requestAnimationFrame(() => heading.current?.focus());
+  }, [finished]);
 
   const setStep = (to: WebStep) => {
     setStepState(to);
@@ -229,8 +241,8 @@ function Wizard({ init }: { init: WizardInit }) {
   }, []);
 
   /** Saves where the owner is (best effort: the data on the server decides a resume anyway). */
-  const saveStep = async (to: WebStep, completed: WebStep) => {
-    const body = { current_step: to, completed_step: completed };
+  const saveStep = async (to: WebStep, completed: WebStep, status?: 'completed') => {
+    const body = { current_step: to, completed_step: completed, ...(status ? { status } : {}) };
     const put = () => api.api('onboarding.update', { path: { flow_type: FLOW }, body, ifMatch: ifMatchOf(version.current ?? 1) });
     try {
       version.current = (await put()).version;
@@ -257,6 +269,25 @@ function Wizard({ init }: { init: WizardInit }) {
     void queryClient.invalidateQueries({ queryKey: apiQueryKey('me.memberships_list') });
   };
 
+  /** After publishing: the flow is completed (best effort) and the result replaces the wizard. */
+  const finish = async () => {
+    await saveStep(step, step, 'completed');
+    setFinished(true);
+  };
+
+  const loading = (
+    <p className="cpw-text-caption" role="status">
+      {t('web.onboarding.loadingStep')}
+    </p>
+  );
+  if (finished && orgId)
+    return (
+      <Suspense fallback={loading}>
+        <PublishedView orgId={orgId} headingRef={heading} />
+      </Suspense>
+    );
+
+  const later = ['services', 'brands', 'portfolio', 'hours', 'verification', 'preview'] as const;
   const label = t('provider.onboarding.stepOf', { step: index + 1, total: WEB_STEPS.length });
   return (
     <div className="cpw-onb">
@@ -281,21 +312,16 @@ function Wizard({ init }: { init: WizardInit }) {
           <LocationStep orgId={orgId} data={data} onDone={done} />
         </Suspense>
       ) : null}
-      {(step === 'services' || step === 'brands' || step === 'portfolio' || step === 'hours') && orgId ? (
-        <Suspense
-          fallback={
-            <p className="cpw-text-caption" role="status">
-              {t('web.onboarding.loadingStep')}
-            </p>
-          }
-        >
+      {(later as readonly WebStep[]).includes(step) && orgId ? (
+        <Suspense fallback={loading}>
           {step === 'services' ? <ServicesStep orgId={orgId} data={data} onDone={done} /> : null}
           {step === 'brands' ? <BrandsStep orgId={orgId} data={data} onDone={done} /> : null}
           {step === 'portfolio' ? <PortfolioStep orgId={orgId} data={data} onDone={done} /> : null}
           {step === 'hours' ? <HoursStep orgId={orgId} data={data} onDone={done} /> : null}
+          {step === 'verification' ? <VerificationStep orgId={orgId} data={data} onDone={done} /> : null}
+          {step === 'preview' ? <PreviewStep orgId={orgId} data={data} onDone={done} onGoTo={setStep} onFinish={finish} /> : null}
         </Suspense>
       ) : null}
-      {!BUILT_STEPS.includes(step) ? <LaterPanel /> : null}
       {index > 0 ? (
         <div>
           <Button variant="ghost" icon="back" onClick={() => setStep(WEB_STEPS[index - 1]!)}>
@@ -304,30 +330,6 @@ function Wizard({ init }: { init: WizardInit }) {
         </div>
       ) : null}
     </div>
-  );
-}
-
-/** A step this version does not build: the business is saved; finish in CarPal Workshop. */
-function LaterPanel() {
-  const t = useT();
-  const locale = useLocale();
-  const { pwaUrl } = useSetupSettings();
-  return (
-    <Banner tone="info" icon="info" title={t('web.onboarding.later.title')} text={t('web.onboarding.later.text')}>
-      <div className="pwa-banner-actions">
-        <a
-          href={`${pwaUrl}/${locale}/provider/start`}
-          target="_blank"
-          rel="noopener"
-          className={buttonClass({ variant: 'primary', size: 'sm' })}
-        >
-          <span className="cp-btn-label">{t('web.onboarding.later.open')}</span>
-        </a>
-        <Link href={sectionPath(locale, 'dashboard')} className={buttonClass({ size: 'sm' })}>
-          <span className="cp-btn-label">{t('web.onboarding.later.dashboard')}</span>
-        </Link>
-      </div>
-    </Banner>
   );
 }
 
