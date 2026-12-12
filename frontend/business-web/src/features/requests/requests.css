@@ -1,0 +1,221 @@
+/* Requests of the provider Web UI (PP5.T2): master-detail page, request detail, answer dialogs. */
+.cpw-req-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.cpw-req-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.cpw-req-head .cpw-page-title {
+  margin-block-end: 0;
+}
+.cpw-req-split {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+}
+@media (min-width: 1024px) {
+  .cpw-req-split {
+    grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+  }
+  .cpw-req-close {
+    display: none;
+  }
+}
+@media (max-width: 1023.98px) {
+  /* One column: the chosen request takes the page, its list comes back with Close. */
+  .cpw-req-split.has-detail .cpw-req-master {
+    display: none;
+  }
+  .cpw-req-split:not(.has-detail) .cpw-req-pane {
+    display: none;
+  }
+}
+.cpw-req-master {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+.cpw-req-segments {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-inactive);
+}
+.cpw-req-segment {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: var(--tap-min);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+.cpw-req-segment[aria-current='page'] {
+  background: var(--accent-soft);
+}
+.cpw-req-segment:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+.cpw-req-segment-count {
+  min-inline-size: 24px;
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+}
+.cpw-req-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.cpw-req-list .bui-request.is-selected {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.cpw-req-pane {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+@media (min-width: 1024px) {
+  .cpw-req-pane {
+    position: sticky;
+    inset-block-start: var(--space-4);
+  }
+}
+.cpw-req-pick {
+  padding: var(--space-8) var(--space-5);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+
+/* Detail */
+.cpw-req-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  min-inline-size: 0;
+}
+.cpw-req-title {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+}
+:lang(fa) .cpw-req-title {
+  font-size: 19px;
+  line-height: 32px;
+}
+.cpw-req-section-title {
+  margin: 0;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 700;
+}
+:lang(fa) .cpw-req-section-title {
+  line-height: 30px;
+}
+.cpw-req-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.cpw-req-columns {
+  display: grid;
+  gap: var(--space-5);
+}
+@media (min-width: 1280px) {
+  .cpw-req-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.cpw-req-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border-inactive);
+  border-radius: var(--radius-lg);
+}
+.cpw-req-media {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: var(--space-2);
+}
+.cpw-req-photo,
+.cpw-req-video {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  background: var(--border-inactive);
+}
+.cpw-req-photo.is-pending {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2);
+  font-size: 13px;
+  text-align: center;
+  color: var(--ink-muted);
+}
+.cpw-req-thread {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.cpw-req-msg {
+  max-inline-size: 85%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-inactive);
+}
+.cpw-req-msg.is-mine {
+  align-self: flex-end;
+  background: var(--accent-soft);
+  border-color: transparent;
+}
+.cpw-req-ai {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-inactive);
+}
+
+/* Answer dialogs: the proposed days scroll in one row. */
+.cpw-req-days {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding-block-end: var(--space-1);
+}
+.cpw-req-days > * {
+  flex: 0 0 auto;
+}

@@ -341,6 +341,30 @@
       "loading": "Opening the map",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out"
+    },
+    "requests": {
+      "loadingOne": "Loading the request",
+      "empty": {
+        "new": "No new requests. New ones appear here and on the dashboard.",
+        "proposed": "No proposed times waiting for the customer.",
+        "upcoming": "No booked visits coming up."
+      },
+      "loadMore": "Load more",
+      "detailLabel": "Chosen request",
+      "close": "Back to the list",
+      "pick": "Choose a request to see it here."
+    },
+    "dashboard": {
+      "today": "Today’s appointments",
+      "suggestions": "AI suggestions",
+      "suggestionsWaiting": "Waiting for your decision in Business profile",
+      "health": "Your profile",
+      "completeness": "Profile {{percent}}% complete",
+      "completenessLabel": "Profile completeness",
+      "noResponseTime": "Your usual reply time shows after your first replies.",
+      "profileViews": "Profile views",
+      "requestsReceived": "Requests",
+      "directions": "Directions taps"
     }
   }
 }

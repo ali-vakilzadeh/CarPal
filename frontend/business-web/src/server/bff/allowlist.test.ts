@@ -43,6 +43,17 @@ describe('portal allowlist (SEC-WEB-5: {me}, {pub}, consumer, {org})', () => {
     expect(opOf('GET', `/v1/orgs/0193/fleet/vehicles/0194/issues`)).toBe('issues.list');
   });
 
+  it('admits what the dashboard and requests read (PP5)', () => {
+    expect(opOf('GET', `/v1/jobs/${ORG}`)).toBe('jobs.get');
+    expect(opOf('GET', `/v1/insights/${ORG}`)).toBe('ai.insight_get');
+    expect(opOf('GET', `/v1/orgs/${ORG}/provider/appointments`)).toBe('provider.appointments_list');
+    expect(opOf('GET', `/v1/orgs/${ORG}/provider/appointments/${ORG}`)).toBe('provider.appointments_get');
+    expect(opOf('POST', `/v1/orgs/${ORG}/provider/appointments/${ORG}/ai/suggestions`)).toBe('ai.appointment_suggestions');
+    expect(opOf('GET', `/v1/orgs/${ORG}/provider/insights`)).toBe('provider.insights_get');
+    expect(opOf('GET', `/v1/orgs/${ORG}/provider/calendar`)).toBe('provider.calendar');
+    expect(opOf('GET', `/v1/orgs/${ORG}/ai/suggestions`)).toBe('ai.suggestions_list');
+  });
+
   it('prefers literal segments over parameters', () => {
     for (const r of allowlist.routes) {
       const literal = r.route.path;

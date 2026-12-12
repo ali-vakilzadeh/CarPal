@@ -11,6 +11,9 @@
 @import '../features/map/map.css';
 @import '../features/media/media.css';
 @import '../features/onboarding/onboarding.css';
+@import '../components/page/page.css';
+@import '../features/requests/requests.css';
+@import '../features/dashboard/dashboard.css';
 
 @theme {
   --color-*: initial;

@@ -1,0 +1,149 @@
+/* Text and layout helpers of the provider Web UI pages (PP5). Values follow the PWA's pwa-text-* and pwa-stack
+   classes so the Workshop app and the Web UI read alike. */
+.cpw-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+.cpw-stack-sm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+.cpw-stack-xs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+.cpw-text {
+  margin: 0;
+  font-size: 17px;
+  line-height: 26px;
+}
+:lang(fa) .cpw-text {
+  line-height: 30px;
+}
+.cpw-label {
+  margin: 0;
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 700;
+}
+:lang(fa) .cpw-label {
+  line-height: 24px;
+}
+.cpw-caption {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+:lang(fa) .cpw-caption {
+  line-height: 26px;
+}
+[data-theme='sun'] .cpw-caption {
+  font-weight: 700;
+}
+.cpw-error {
+  margin: 0;
+  color: var(--danger);
+  font-weight: 700;
+}
+.cpw-user-text {
+  white-space: pre-line;
+  unicode-bidi: plaintext;
+  overflow-wrap: anywhere;
+}
+.cpw-badges,
+.cpw-inline-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.cpw-plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cpw-skeleton {
+  min-block-size: 160px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-inactive);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cpw-skeleton {
+    animation: cpw-pulse 1.4s ease-in-out infinite;
+  }
+}
+@keyframes cpw-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* Dialog (native <dialog>, dialog.tsx): the PWA's pwa-dialog. */
+.cpw-dialog {
+  inline-size: calc(100vw - var(--space-8));
+  max-inline-size: var(--measure);
+  max-block-size: calc(100dvh - var(--space-8));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: var(--shadow-2);
+}
+.cpw-dialog::backdrop {
+  background: var(--scrim);
+}
+[data-theme='sun'] .cpw-dialog {
+  border: 2px solid var(--border);
+}
+.cpw-dialog-frame {
+  display: flex;
+  flex-direction: column;
+  max-block-size: inherit;
+}
+.cpw-dialog-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-5) var(--space-2);
+}
+.cpw-dialog-title {
+  flex: 1;
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+}
+:lang(fa) .cpw-dialog-title {
+  font-size: 19px;
+  line-height: 32px;
+}
+.cpw-dialog-body {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 0 var(--space-5) var(--space-5);
+}
+.cpw-dialog-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5) var(--space-5);
+  border-block-start: 1px solid var(--divider);
+}
+.cpw-dialog-foot > .cp-btn {
+  flex: 1 1 auto;
+}

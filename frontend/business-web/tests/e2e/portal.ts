@@ -1,0 +1,88 @@
+// Shared helpers of the business web E2E (PP5): sign-in with a mailed code, calls through the BFF from a signed-in
+// page, and a business ready to publish. Moved from onboarding.spec.ts so requests.spec.ts can use them too.
+import { expect, type Page } from '@playwright/test';
+import { createUser, mailedCode, now } from './account';
+
+/** Signs a new user in through the hosted sign-in, starting at `path`; returns the email. */
+export async function signIn(page: Page, path: string, prefix = 'onb') {
+  const email = await createUser(prefix);
+  await page.goto(path);
+  await page.waitForURL(/\/id\/signin\?interaction_id=/);
+  await page.locator('html[data-hydrated="true"]').waitFor({ state: 'attached' });
+  await page.getByLabel(/^(Mobile number or email|Email)$/).fill(email);
+  const since = now();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Enter your code' })).toBeVisible({ timeout: 60_000 });
+  await page.getByRole('textbox', { name: 'Digit 1 of 6' }).fill(await mailedCode(email, since));
+  return email;
+}
+
+export type Json = Record<string, unknown>;
+
+/** A call through the BFF from the signed-in page (the CSRF token on state changes, a fresh idempotency key). */
+export async function bff(page: Page, method: string, path: string, body?: unknown): Promise<{ status: number; body: Json }> {
+  return page.evaluate(
+    async ({ method, path, body }) => {
+      const headers: Record<string, string> = { accept: 'application/json' };
+      if (method !== 'GET') {
+        const csrf = (await (await fetch('/bff/csrf', { headers: { accept: 'application/json' } })).json()) as { csrf_token: string };
+        headers['x-csrf-token'] = csrf.csrf_token;
+        headers['idempotency-key'] = crypto.randomUUID();
+        if (body !== undefined) headers['content-type'] = 'application/json';
+      }
+      const res = await fetch(`/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+      return { status: res.status, body: (await res.json().catch(() => ({}))) as Record<string, unknown> };
+    },
+    { method, path, body },
+  );
+}
+
+export async function ok(page: Page, method: string, path: string, body?: unknown): Promise<Json> {
+  const r = await bff(page, method, path, body);
+  expect(r.status, `${method} ${path}: ${JSON.stringify(r.body)}`).toBeLessThan(300);
+  return r.body;
+}
+
+/** A draft business with a place, a repair and a brand: what publishing needs (steps 1-4 have their own tests). */
+export async function readyBusiness(page: Page, name: string): Promise<string> {
+  await signIn(page, '/en/provider/start');
+  await page.waitForURL(/\/en\/provider\/start/, { timeout: 60_000 });
+  await expect(page.getByRole('heading', { name: 'Start your business' })).toBeVisible({ timeout: 30_000 });
+  await page.getByLabel('Business name').fill(`${name} ${Date.now() % 100_000}`);
+  await page.getByLabel('Business phone').fill('0912 345 6789');
+  await page.getByLabel('I accept the CarPal terms for my business.').check();
+  await page.getByRole('button', { name: 'Create the business' }).click();
+  await page.waitForURL(/step=location/, { timeout: 60_000 });
+  const memberships = (await ok(page, 'GET', '/v1/me/memberships')) as {
+    items: { role: string; organization: { id: string; status: string } | null }[];
+  };
+  const orgId = memberships.items.find((m) => m.role === 'provider_owner' && m.organization?.status === 'draft')!.organization!.id;
+  await ok(page, 'POST', `/v1/orgs/${orgId}/locations`, {
+    name: 'Main workshop',
+    address_line_1: '14 Sattarkhan Street',
+    city: 'Tehran',
+    country: 'IR',
+    pin: { lat: 35.7, lng: 51.38 },
+    public_address_visibility: 'exact',
+    timezone: 'Asia/Tehran',
+    is_primary: true,
+  });
+  const nodes = async (type: string) =>
+    ((await ok(page, 'GET', `/v1/taxonomy/nodes?type=${type}&limit=5`)) as { items: { id: string }[] }).items;
+  const [system] = await nodes('service_system');
+  const [brand] = await nodes('vehicle_brand');
+  await ok(page, 'POST', `/v1/orgs/${orgId}/provider/service-categories`, {
+    taxonomy_node_id: system!.id,
+    experience_level: 'specialist',
+    visibility: 'public',
+  });
+  await ok(page, 'POST', `/v1/orgs/${orgId}/provider/coverage`, { items: [{ brand_node_id: brand!.id, coverage_level: 'specialist' }] });
+  // A private job from step 5: it must stay private when the profile goes live.
+  await ok(page, 'POST', `/v1/orgs/${orgId}/provider/portfolio`, {
+    title: 'Brake pads',
+    content_locale: 'en',
+    service_system_node_id: system!.id,
+    visibility: 'private',
+  });
+  return orgId;
+}
