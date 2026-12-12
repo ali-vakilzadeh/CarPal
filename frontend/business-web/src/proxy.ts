@@ -15,6 +15,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { LOCALE_COOKIE, LOCALE_HEADER, PATH_HEADER, isLocale, negotiateLocale, type Locale } from './lib/i18n/locales';
 import { ONE_YEAR_S, THEME_COOKIE, isTheme } from './lib/theme';
 import { serverEnv } from './server/env';
+import { mapTileOrigins } from './server/map-config';
 import { createNonce, originsOf, pageSecurityHeaders } from './server/security-headers';
 
 function secure(response: NextResponse, headers: Record<string, string>): NextResponse {
@@ -34,6 +35,8 @@ export function proxy(request: NextRequest): NextResponse {
     https,
     // Signed display copies (workshop photos, documents) come from the storage host.
     mediaOrigins: originsOf(env.CARPAL_STORAGE_URL),
+    // A configured map style and its tiles (PP3); none by default.
+    tileOrigins: mapTileOrigins(env),
     // Outside dev every page opens over https only; env.ts refuses an http origin there and HSTS keeps browsers on it.
     hsts: https && env.CARPAL_WEB_ENV !== 'dev',
   });

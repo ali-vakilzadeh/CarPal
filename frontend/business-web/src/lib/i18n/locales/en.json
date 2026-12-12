@@ -89,6 +89,76 @@
       "phone": "Open the link on your phone, then install the app from the browser menu.",
       "desktop": "Scan this code with your phone’s camera, or type the address in your phone’s browser:",
       "qrLabel": "QR code of the CarPal Workshop address"
+    },
+    "onboarding": {
+      "steps": {
+        "business": "Your business",
+        "location": "Where",
+        "services": "What you repair",
+        "brands": "Brands",
+        "portfolio": "Photos",
+        "hours": "Hours",
+        "verification": "Verification",
+        "preview": "Preview and publish"
+      },
+      "titles": {
+        "business": "Start your business",
+        "location": "Where is the workshop?",
+        "services": "What do you repair?",
+        "brands": "Which brands do you work on?",
+        "portfolio": "Photos of your work",
+        "hours": "Opening hours",
+        "verification": "Verify your business",
+        "preview": "Check and publish"
+      },
+      "saveLater": "Save and finish later",
+      "business": {
+        "descriptionFa": "About the business in Persian (optional)",
+        "descriptionEn": "About the business in English (optional)",
+        "descriptionHint": "A few lines customers read on your page: what you do best, since when, anything special.",
+        "languages": "Languages spoken (optional)",
+        "priceTier": "Price level",
+        "priceTiers": {
+          "unspecified": "I'd rather not say",
+          "budget": "Budget",
+          "mid_range": "Mid-range",
+          "premium": "Premium"
+        },
+        "preferred": "How customers should reach you first",
+        "channels": {
+          "phone": "Phone call",
+          "whatsapp": "WhatsApp on this number",
+          "email": "E-mail"
+        },
+        "languageNames": {
+          "fa": "Persian",
+          "en": "English",
+          "ar": "Arabic",
+          "az": "Azerbaijani",
+          "ku": "Kurdish",
+          "tr": "Turkish"
+        }
+      },
+      "location": {
+        "noMap": "The map cannot open in this browser, so the pin cannot be placed here. Try another browser, or set the location in CarPal Workshop on your phone.",
+        "access": "Directions for customers (optional)",
+        "accessHint": "For example: entrance from the side alley, second door on the left.",
+        "modes": "How you work",
+        "mobile": "I also go to the customer",
+        "mobileHint": "Customers see a circle around your workshop instead of only the address.",
+        "pickup": "I pick up and return cars"
+      },
+      "later": {
+        "title": "Finish this step in CarPal Workshop",
+        "text": "Your business is saved. The Web UI gets this step in a later update. Meanwhile, open CarPal Workshop on your phone to add what you repair and your hours, then publish.",
+        "open": "Open CarPal Workshop",
+        "dashboard": "Go to the dashboard"
+      }
+    },
+    "map": {
+      "loading": "Opening the map",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out"
     }
   }
 }

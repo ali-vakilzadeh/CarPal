@@ -53,6 +53,13 @@ describe('page security headers of the business origin (SEC-WEB-4, PP1b.T4)', ()
     expect(csp).not.toMatch(/https:\/\//);
   });
 
+  it('admits a configured map style origin for images and fetches, and none by default (PP3.T3)', () => {
+    const csp = contentSecurityPolicy({ nonce: 'n', dev: false, https: true, tileOrigins: originsOf('https://tiles.example/style.json') });
+    expect(csp).toContain("img-src 'self' data: blob: https://tiles.example");
+    expect(csp).toContain("connect-src 'self' https://tiles.example");
+    expect(contentSecurityPolicy({ nonce: 'n', dev: false, https: true, tileOrigins: [] })).toContain("connect-src 'self';");
+  });
+
   it('makes a fresh nonce each time', () => {
     expect(createNonce()).not.toBe(createNonce());
     expect(atob(createNonce())).toHaveLength(16);

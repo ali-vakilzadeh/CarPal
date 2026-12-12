@@ -53,4 +53,11 @@ describe('server env (PP1.T1)', () => {
     );
     expect(() => parseEnv({ CARPAL_WEB_SESSION_STORE: 'redis' })).toThrow(/CARPAL_WEB_REDIS_URL/);
   });
+
+  it('takes an optional map style URL, https outside dev (PP3.T3)', () => {
+    expect(parseEnv({}).CARPAL_WEB_MAP_STYLE_URL).toBeUndefined();
+    expect(parseEnv({ CARPAL_WEB_MAP_STYLE_URL: 'http://localhost:8090/style.json' }).CARPAL_WEB_MAP_STYLE_URL).toBe('http://localhost:8090/style.json');
+    expect(() => parseEnv({ ...PROD, CARPAL_WEB_MAP_STYLE_URL: 'http://tiles.example/style.json' })).toThrow(/CARPAL_WEB_MAP_STYLE_URL/);
+    expect(parseEnv({ ...PROD, CARPAL_WEB_MAP_STYLE_URL: 'https://tiles.example/style.json' }).CARPAL_WEB_MAP_STYLE_URL).toBe('https://tiles.example/style.json');
+  });
 });

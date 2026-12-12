@@ -4,7 +4,8 @@
 // never a path, interaction id or business id), and private/no-store/noindex on every page (business pages carry
 // customer data). Every browser feature is off but passkey sign-in: geolocation and camera belong to the consumer origin
 // only (SEC-WEB-4), and passkeys are created in the PWA, so publickey-credentials-create stays off. The only third-party
-// origin is the storage host of signed display links. Pure functions; the proxy passes the nonce.
+// origins are the storage host of signed display links and, when an operator configures a map style
+// (CARPAL_WEB_MAP_STYLE_URL, PP3), its host for the style and tiles. Pure functions; the proxy passes the nonce.
 
 export interface CspOptions {
   nonce: string;
@@ -13,6 +14,8 @@ export interface CspOptions {
   https: boolean;
   /** Signed media URLs (the storage host): display copies of photos and portfolio media. */
   mediaOrigins?: readonly string[];
+  /** Map style and tile host (PP3 location step): only an explicitly configured style; none by default. */
+  tileOrigins?: readonly string[];
 }
 
 /** The origin of a URL for a CSP source list ([] for an empty or invalid value). */
@@ -31,15 +34,16 @@ export const TRUSTED_TYPES_POLICIES = ['nextjs', 'nextjs#bundler', 'default'] as
 export function contentSecurityPolicy(o: CspOptions): string {
   const join = (...parts: string[]) => parts.filter(Boolean).join(' ');
   const media = (o.mediaOrigins ?? []).join(' ');
+  const tiles = (o.tileOrigins ?? []).join(' ');
   const directives: [string, string][] = [
     ['default-src', "'self'"],
     ['script-src', join("'self'", `'nonce-${o.nonce}'`, "'strict-dynamic'", o.dev ? "'unsafe-eval'" : '')],
     ['style-src', join("'self'", `'nonce-${o.nonce}'`)],
-    ['img-src', join("'self'", 'data:', 'blob:', media)],
+    ['img-src', join("'self'", 'data:', 'blob:', media, tiles)],
     ...(media ? ([['media-src', join("'self'", media)]] as [string, string][]) : []),
     ['font-src', "'self'"],
-    ['connect-src', join("'self'", o.dev ? 'ws:' : '')],
-    // Same-origin workers only (the proof-of-work worker of the sign-in).
+    ['connect-src', join("'self'", tiles, o.dev ? 'ws:' : '')],
+    // Same-origin workers only: the proof-of-work worker of the sign-in and MapLibre's worker (a /_next/static/ file).
     ['worker-src', "'self'"],
     ['manifest-src', "'none'"],
     ['frame-src', "'none'"],

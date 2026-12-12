@@ -3,7 +3,7 @@
     "title": "CarPal backend integration plan: release and deploy the test editions",
     "file": "backend/BE-Integration-plan.json",
     "created": "2026-11-26",
-    "last_updated": "2026-12-11",
+    "last_updated": "2026-12-12",
     "status": "in_progress",
     "owner_request_2026_11_26": "Review backend/dev_plan.json, pwa/BR-update-plan.json and backend/BR-update-plan.json; give an end-to-end plan to release and deploy the backend as a limited test edition for the key user journeys: car owner PWA and admin console first, the provider portal second. Part vendors and fleets are postponed. The product is not released to the public: testers only, for stress testing, fault tolerance and security, which are the main targets. Move all remaining actions of the three plans into this file and move the old plans to docs/dev-history/backend/.",
     "purpose": "The one integrated plan for the backend and the client work the backend release depends on, from the frozen contract 1.5.0 to Test Edition 1 (car owner PWA + admin console) and Test Edition 2 (provider journeys). It replaces backend/dev_plan.json, backend/BR-update-plan.json and pwa/BR-update-plan.json, which are kept unchanged as history.",
@@ -974,7 +974,7 @@
           "component": "backend",
           "status": "not_started",
           "work": [
-            "In this order: PRV-BR-08 (Docs/40 SEC-WEB-5 and notifications.list wording, integration test), PRV-BR-13 (mark_read per context; P1), PRV-BR-11 (My jobs filter; P1), PRV-BR-05 (decline reason), PRV-BR-15 (review_approvals.get), PRV-BR-14 (provider.portfolio_get), PRV-BR-12 (provider summary counts), PRV-BR-16 (completion with the shop's invoice and job log), PRV-BR-17 (cost range on Awaiting parts), PRV-BR-18 (the customer's showcase consent answer on the portfolio item; recorded by PW7 on 2026-12-11)."
+            "In this order: PRV-BR-08 (Docs/40 SEC-WEB-5 and notifications.list wording, integration test), PRV-BR-13 (mark_read per context; P1), PRV-BR-11 (My jobs filter; P1), PRV-BR-05 (decline reason), PRV-BR-15 (review_approvals.get), PRV-BR-14 (provider.portfolio_get), PRV-BR-12 (provider summary counts), PRV-BR-16 (completion with the shop's invoice and job log), PRV-BR-17 (cost range on Awaiting parts), PRV-BR-18 (the customer's showcase consent answer on the portfolio item; recorded by PW7 on 2026-12-11), PRV-BR-19 (an AI draft of the business description, 'Help me write this'; recorded by PP3 on 2026-12-12)."
           ],
           "acceptance": [
             "Each operation with unit, integration and contract-sweep tests; pnpm check:clients; the PWA regenerated."
@@ -989,7 +989,8 @@
             "BR:PRV-BR-12",
             "BR:PRV-BR-16",
             "BR:PRV-BR-17",
-            "BR:PRV-BR-18"
+            "BR:PRV-BR-18",
+            "BR:PRV-BR-19"
           ]
         },
         {
@@ -3699,6 +3700,21 @@
         "task": "T5.2",
         "class": "te2_required",
         "note": "P2, recorded by provider stage PW7 on 2026-12-11; PW7 has a fallback."
+      }
+    },
+    {
+      "key": "BR:PRV-BR-19",
+      "source": "frontend/provider-dev-plan.json#backend_requests.items[PRV-BR-19]",
+      "title": "Provider backend request PRV-BR-19 (group G (PP3))",
+      "source_status": "intake_not_staged",
+      "text": {
+        "text": "PRV-BR-19 (P2: an AI draft of the business description for onboarding step 1 and the profile, 'Help me write this' in Docs/11 P-ONB-01: an ORG(P+) operation gated by the organization's AI consent that returns a draft in fa and en from the name, type, services and city, marked as an AI draft the owner edits before saving; ai.profile_helper only suggests capabilities, so no operation writes a description today)",
+        "needed_before": "provider plan PP3b (PP3 has a fallback: plain description fields in fa and en, no AI button)"
+      },
+      "assigned": {
+        "task": "T5.2",
+        "class": "te2_required",
+        "note": "P2, recorded by provider stage PP3 on 2026-12-12; PP3 has a fallback."
       }
     },
     {

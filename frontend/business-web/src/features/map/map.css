@@ -1,0 +1,132 @@
+/* Pin map of the location step (provider plan PP3.T3): the canvas, controls, attribution and MapLibre essentials of
+   pwa/src/features/map/map.css (pwa- renamed cpw-), plus the fixed centre pin of the PWA's pin map (provider.css
+   .pwa-ws-pinmap). MapLibre's own stylesheet is not used. Tokens only, logical properties. */
+
+.cpw-map {
+  position: relative;
+  inline-size: 100%;
+  min-block-size: 280px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--surface-sunken);
+  isolation: isolate;
+}
+.cpw-map-canvas {
+  position: absolute;
+  inset: 0;
+}
+.cpw-map-canvas:focus-visible,
+.cpw-map-canvas canvas:focus-visible {
+  box-shadow: inset var(--ring-focus);
+  outline: none;
+}
+.cpw-map-loading {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline: 0;
+  margin: 0;
+  text-align: center;
+}
+.cpw-map-overlay {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: var(--space-3);
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.cpw-map-overlay > * {
+  pointer-events: auto;
+  box-shadow: var(--shadow-2);
+}
+.cpw-map-controls {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: var(--space-3);
+  inset-inline-end: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.cpw-map-controls .cp-iconbtn {
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-1);
+}
+.cpw-map-attribution {
+  position: absolute;
+  z-index: 3;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  margin: 0;
+  padding: 2px var(--space-2);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 18px;
+  border-start-start-radius: var(--radius-sm);
+}
+
+/* ---------- MapLibre essentials (instead of maplibre-gl.css; the canvas container is dir=ltr, so start = left) ---------- */
+.cpw-map-canvas.maplibregl-map {
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+.cpw-map-canvas .maplibregl-canvas {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+}
+.cpw-map-canvas .maplibregl-canvas-container.maplibregl-interactive {
+  cursor: grab;
+  user-select: none;
+}
+.cpw-map-canvas .maplibregl-canvas-container.maplibregl-interactive:active {
+  cursor: grabbing;
+}
+.cpw-map-canvas .maplibregl-canvas-container.maplibregl-touch-zoom-rotate,
+.cpw-map-canvas .maplibregl-canvas-container.maplibregl-touch-zoom-rotate .maplibregl-canvas {
+  touch-action: pan-x pan-y;
+}
+.cpw-map-canvas .maplibregl-canvas-container.maplibregl-touch-drag-pan,
+.cpw-map-canvas .maplibregl-canvas-container.maplibregl-touch-drag-pan .maplibregl-canvas {
+  touch-action: pinch-zoom;
+}
+.cpw-map-canvas .maplibregl-canvas-container.maplibregl-touch-zoom-rotate.maplibregl-touch-drag-pan,
+.cpw-map-canvas .maplibregl-canvas-container.maplibregl-touch-zoom-rotate.maplibregl-touch-drag-pan .maplibregl-canvas {
+  touch-action: none;
+}
+.cpw-map-canvas .maplibregl-marker {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  will-change: transform;
+}
+
+/* ---------- The fixed centre pin ---------- */
+.cpw-pinmap {
+  position: relative;
+}
+.cpw-pinmap .cpw-map {
+  min-block-size: 340px;
+}
+.cpw-pinmap-pin {
+  position: absolute;
+  z-index: 4;
+  inset-block-start: 50%;
+  inset-inline: 0;
+  inline-size: max-content;
+  margin-inline: auto;
+  translate: 0 -100%;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+.cpw-pinmap-pin.is-set {
+  color: var(--danger);
+}
+.cpw-pinmap-hint {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--ink);
+}

@@ -76,6 +76,11 @@ const schema = z
       .enum(['0', '1'])
       .default('0')
       .transform((v) => v === '1'),
+    /**
+     * A self-hosted map style for the location step (PP3; as the PWA's CARPAL_PWA_MAP_STYLE_URL, TE-DQ-04): its origin
+     * is then admitted by the page CSP. Unset: the built-in style (plain background, the pin and the radius).
+     */
+    CARPAL_WEB_MAP_STYLE_URL: z.url().optional(),
     /** "Contact support" on the sign-in lock screen. */
     CARPAL_WEB_SUPPORT_EMAIL: z.email().default('support@carpals.ir'),
     /** BFF session store: lite = in-memory (one process; sessions end on restart), redis = shared. */
@@ -90,6 +95,8 @@ const schema = z
     if ((env.CARPAL_STRICT_AUTH || !dev) && !env.CARPAL_WEB_CLIENT_PRIVATE_JWKS?.[PORTAL_CLIENT_ID])
       issue('CARPAL_WEB_CLIENT_PRIVATE_JWKS', `needs the private key of ${PORTAL_CLIENT_ID} in strict mode and outside dev`);
     if (!dev && !env.CARPAL_STRICT_AUTH) issue('CARPAL_STRICT_AUTH', 'must be 1 outside dev');
+    if (env.CARPAL_WEB_MAP_STYLE_URL && !dev && !env.CARPAL_WEB_MAP_STYLE_URL.startsWith('https://'))
+      issue('CARPAL_WEB_MAP_STYLE_URL', 'must be https outside dev');
     if (!dev && env.CARPAL_WEB_OAUTH_REDIRECT_URI) issue('CARPAL_WEB_OAUTH_REDIRECT_URI', 'dev and E2E only; must be empty outside dev');
     if (env.CARPAL_WEB_SESSION_STORE === 'redis' && !env.CARPAL_WEB_REDIS_URL)
       issue('CARPAL_WEB_REDIS_URL', 'needed with CARPAL_WEB_SESSION_STORE=redis');

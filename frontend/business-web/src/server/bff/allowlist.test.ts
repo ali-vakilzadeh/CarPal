@@ -82,3 +82,31 @@ describe('isCanonicalPath', () => {
     expect(isCanonicalPath(path)).toBe(ok);
   });
 });
+
+describe('business set-up operations (PP3)', () => {
+  const PP3 = [
+    'me.get',
+    'onboarding.list',
+    'onboarding.update',
+    'onboarding.accept_terms',
+    'policy.current',
+    'org.create',
+    'org.get',
+    'org.update',
+    'org.consents_grant',
+    'provider.profile_get',
+    'provider.profile_put',
+    'org.locations_list',
+    'org.location_create',
+    'org.location_update',
+    'org.location_pin_check',
+    'geo.reverse',
+    'provider.service_categories_list',
+    'provider.coverage_list',
+  ] as const;
+  it.each(PP3)('forwards %s', (id) => {
+    const route = OPERATIONS[id].routes[0]!;
+    const path = route.path.replace(/\{[a-z_]+\}/g, (p) => (p === '{flow_type}' ? 'provider' : p === '{policy_key}' ? 'terms' : ORG));
+    expect(opOf(OPERATIONS[id].method, path)).toBe(id);
+  });
+});

@@ -8,6 +8,8 @@
 @import '../components/shell/frame.css';
 @import '../features/shell/shell.css';
 @import '../features/auth/auth.css';
+@import '../features/map/map.css';
+@import '../features/onboarding/onboarding.css';
 
 @theme {
   --color-*: initial;
