@@ -6,7 +6,11 @@
 // (the CarPal Workshop route group /<locale>/provider, provider plan PRV-GD-01 and PRV-BR-08: a named list of
 // operation ids, never a path prefix). Everything else — other {org} business routes, the admin plane, auth-host
 // operations — answers 404 at the BFF.
+// The matcher itself is shared with the business web app (@carpal/bff RouteAllowlist, provider plan PP2.T0).
 import { OPERATIONS, type OperationId, type OperationRoute } from '@carpal/api-contracts';
+import { RouteAllowlist, type AllowedRoute as SharedAllowedRoute, type RouteMatch as SharedRouteMatch } from '@carpal/bff';
+
+export { isCanonicalPath } from '@carpal/bff';
 
 /**
  * The provider operations the Workshop PWA calls on their /v1/orgs/{org_id}/… route (frontend/provider-dev-plan.json
@@ -73,17 +77,8 @@ export const WORKSHOP_OPERATIONS = [
 
 const WORKSHOP = new Set<string>(WORKSHOP_OPERATIONS);
 
-export interface AllowedRoute {
-  opId: OperationId;
-  method: string;
-  route: OperationRoute;
-  pattern: RegExp;
-}
-
-export type RouteMatch =
-  | { kind: 'ok'; route: AllowedRoute; params: Record<string, string> }
-  | { kind: 'method_not_allowed'; allow: string[] }
-  | { kind: 'not_found' };
+export type AllowedRoute = SharedAllowedRoute<OperationId, OperationRoute>;
+export type RouteMatch = SharedRouteMatch<OperationId, OperationRoute>;
 
 const CONSUMER_PRINCIPALS = ['USR', 'PUB', 'LNK'];
 
@@ -104,62 +99,9 @@ export function isWorkshopRoute(opId: string, route: OperationRoute): boolean {
   );
 }
 
-/** Path parameter values: one non-empty segment of unreserved or percent-encoded characters (ids, slugs, keys). */
-const SEGMENT = '((?:[A-Za-z0-9._~-]|%[0-9A-Fa-f]{2})+)';
-
-function compile(path: string): RegExp {
-  const source = path
-    .split('/')
-    .map((part) => (/^\{[a-z_]+\}$/.test(part) ? SEGMENT : part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
-    .join('/');
-  return new RegExp(`^${source}$`);
-}
-
-export class ConsumerAllowlist {
-  readonly routes: readonly AllowedRoute[];
-
+/** The PWA's audience: consumer routes (a, b) and the Workshop's organization routes (c). */
+export class ConsumerAllowlist extends RouteAllowlist<OperationId, OperationRoute> {
   constructor(operations: Readonly<Record<string, (typeof OPERATIONS)[OperationId]>> = OPERATIONS) {
-    const routes: AllowedRoute[] = [];
-    for (const [opId, op] of Object.entries(operations)) {
-      for (const route of op.routes) {
-        if (isConsumerRoute(route) || isWorkshopRoute(opId, route)) routes.push({ opId: opId as OperationId, method: op.method, route, pattern: compile(route.path) });
-      }
-    }
-    // Literal segments win over parameters (e.g. /v1/me/vehicles/transfers before /v1/me/vehicles/{vehicle_id}).
-    routes.sort((a, b) => literalWeight(b.route.path) - literalWeight(a.route.path));
-    this.routes = routes;
+    super(operations, (opId, route) => isConsumerRoute(route) || isWorkshopRoute(opId, route));
   }
-
-  match(method: string, path: string): RouteMatch {
-    const allow = new Set<string>();
-    for (const r of this.routes) {
-      const m = r.pattern.exec(path);
-      if (!m) continue;
-      if (r.method !== method) {
-        allow.add(r.method);
-        continue;
-      }
-      const params: Record<string, string> = {};
-      r.route.pathParams.forEach((name, i) => (params[name] = m[i + 1]!));
-      return { kind: 'ok', route: r, params };
-    }
-    return allow.size ? { kind: 'method_not_allowed', allow: [...allow] } : { kind: 'not_found' };
-  }
-}
-
-function literalWeight(path: string): number {
-  return path.split('/').filter((p) => p && !p.startsWith('{')).length;
-}
-
-/**
- * Rejects paths that could mean something else upstream than they mean here: encoded slashes or backslashes, dot
- * segments, empty segments, and anything outside printable ASCII.
- */
-export function isCanonicalPath(path: string): boolean {
-  if (!/^\/[\x21-\x7e]*$/.test(path)) return false;
-  if (/%2f|%5c|\\/i.test(path)) return false;
-  return path
-    .split('/')
-    .slice(1)
-    .every((seg) => seg !== '' && seg !== '.' && seg !== '..' && !/^%2e/i.test(seg));
 }

@@ -1,8 +1,9 @@
-// Token providers (GD-07, P2.T5): (a) the signed-in user's cp-web-consumer tokens, refreshed single-flight per
+// Token providers (GD-07, P2.T5): (a) the signed-in user's tokens (cp-web-consumer, cp-web-portal), refreshed single-flight per
 // session (a refresh rejected with invalid_grant ends the session, BA-12); (b) the guest's anonymous token, granted
 // lazily per pre-session and DPoP-bound to the pre-session's key so its anonymous principal survives renewals
 // (DI-17); (c) the process-wide cp-ssr client-credentials token for server rendering, with a server-held anonymous
-// token as fallback when cp-ssr is refused (DI-14).
+// token as fallback when cp-ssr is refused (DI-14). (b) and (c) only in an app with guests and a server-rendering
+// client (the PWA); the business web app has signed-in users only.
 import type { JWK } from 'jose';
 import { REFRESH_SKEW_MS, type BffConfig } from './config';
 import { generateDpopKey } from './oauth/dpop';
@@ -38,16 +39,17 @@ export class SessionTokens {
   constructor(
     private readonly sessions: SessionManager,
     private readonly client: TokenClient,
-    private readonly config: Pick<BffConfig, 'clientId'>,
+    private readonly config: Pick<BffConfig, 'clientId' | 'guests'>,
     private readonly now: () => number = Date.now,
   ) {}
 
-  /** The credential for a session's next API call: the user's token when signed in, else the anonymous one. */
+  /** The credential for a session's next API call: the user's token when signed in, else (guests only) the anonymous one. */
   async credential(r: SessionRecord): Promise<Credential> {
     if (r.user) {
       const user = r.user.accessExpiresAt - REFRESH_SKEW_MS > this.now() ? r.user : await this.refresh(r.id);
       return userCredential(r, user);
     }
+    if (!this.config.guests) throw new SessionEndedError('missing');
     const anon =
       r.anonymous && r.anonymous.expiresAt - REFRESH_SKEW_MS > this.now() && r.dpopKey
         ? { token: r.anonymous, key: r.dpopKey }
@@ -147,6 +149,7 @@ export class SsrTokens {
     if (!force && this.#ssr && this.#ssr.until > this.now()) return this.#ssr.credential;
     this.#inflight ??= (async () => {
       this.#ssrKey ??= await generateDpopKey();
+      if (!this.config.ssrClientId) throw new Error('BFF: no server-rendering client (ssrClientId) is configured');
       const t = await this.client.clientCredentials(this.config.ssrClientId, 'public.read', this.#ssrKey);
       const credential: Credential =
         t.token_type === 'DPoP'

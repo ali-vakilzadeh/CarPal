@@ -1,11 +1,11 @@
-// /api/v1/* → api host, 1:1 (SEC-WEB-1, P2.T4): only consumer-audience routes (allowlist), CSRF on state changes,
+// /api/v1/* → api host, 1:1 (SEC-WEB-1, P2.T4): only the app's audience (allowlist), CSRF on state changes,
 // the server-held token attached (user, else the pre-session's anonymous token), browser headers stripped both ways,
 // retry and poll delays passed through unchanged (SEC-RL-5). On a 401 the token is renewed once and the request
 // repeated (the API refused it before running the operation); STEP_UP_REQUIRED passes through with its
 // WWW-Authenticate challenge, which the browser client turns into a step-up sign-in (BA-11).
 import { clientHeader, MAX_BODY_BYTES, type BffConfig } from './config';
 import { checkCsrf } from './csrf';
-import { isCanonicalPath, type ConsumerAllowlist } from './allowlist';
+import { isCanonicalPath, type ApiAllowlist } from './allowlist';
 import { problem, readBody, withSecurityHeaders } from './http';
 import { FORWARDED_CLIENT_HEADER, forwardedClientHeader, type ForwardedClientSigner } from './forwarded-client';
 import { dpopProof } from './oauth/dpop';
@@ -42,9 +42,9 @@ export interface ForwarderDeps {
   config: BffConfig;
   sessions: SessionManager;
   tokens: SessionTokens;
-  allowlist: ConsumerAllowlist;
+  allowlist: ApiAllowlist;
   fetch: typeof fetch;
-  /** CarPal-Forwarded-Client signer for cp-web-consumer (PB-12); absent in lite dev. */
+  /** CarPal-Forwarded-Client signer for the app's client (PB-12); absent in lite dev. */
   forwardedClient?: ForwardedClientSigner | undefined;
 }
 
@@ -77,6 +77,8 @@ export async function forward(request: Request, d: ForwarderDeps): Promise<Respo
     body = read;
   }
 
+  // Without guests (business web app) an API call needs a signed-in user (SEC-WEB-5).
+  if (!d.config.guests && !session?.user) return problem(401, 'UNAUTHENTICATED');
   // A guest's first API call creates the pre-session that holds its anonymous token (GD-07 b).
   let setCookie: string | undefined;
   if (!session) {

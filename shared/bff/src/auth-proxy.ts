@@ -1,20 +1,13 @@
-// Dev topology of GD-05 (P2.T3): the hosted sign-in UI and the auth endpoints share the portal origin, so the auth
+// Dev topology of GD-05 (P2.T3): the hosted sign-in UI and the auth endpoints share the app's origin, so the auth
 // host's interaction cookie (__Host-cp_ia) is first-party. /id/oauth/authorize, /id/oauth/challenge, /id/v1/auth/*
 // and /id/.well-known/* go to the auth host; /oauth/token and /oauth/revoke stay server-to-server (the BFF's only).
 // Only the interaction cookie travels; the BFF session cookie never reaches the auth host.
-import { OPERATIONS } from '@carpal/api-contracts';
 import { clientHeader, INTERACTION_COOKIE, MAX_BODY_BYTES, RESUME_COOKIE, type BffConfig } from './config';
 import { checkSameOrigin } from './csrf';
 import { isCanonicalPath } from './allowlist';
 import { base64url } from './crypto';
 import { FORWARDED_CLIENT_HEADER, forwardedClientHeader, type ForwardedClientSigner } from './forwarded-client';
 import { hostCookie, parseCookies, problem, readBody } from './http';
-
-const BROWSER_OPS = new Set(
-  Object.entries(OPERATIONS)
-    .filter(([id, op]) => op.routes.some((r) => r.host === 'auth') && id !== 'auth.token' && id !== 'auth.revoke')
-    .flatMap(([, op]) => op.routes.map((r) => `${op.method} ${r.path}`)),
-);
 
 const FORWARD_REQUEST = [
   'accept',
@@ -47,15 +40,17 @@ export interface AuthProxyDeps {
   fetch: typeof fetch;
   /** The issuer (from discovery): auth-host redirects to it are rewritten to <origin>/id. */
   issuer: () => Promise<string>;
-  /** CarPal-Forwarded-Client signer for cp-web-portal (PB-12); absent in lite dev. aud and htu are the issuer's. */
+  /** CarPal-Forwarded-Client signer for the app's client (PB-12); absent in lite dev. aud and htu are the issuer's. */
   forwardedClient?: ForwardedClientSigner | undefined;
+  /** "METHOD /path" of the auth-host operations passed through (authBrowserRoutes of the app's registry). */
+  authRoutes: ReadonlySet<string>;
 }
 
 export async function proxyAuth(request: Request, d: AuthProxyDeps): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname.slice('/id'.length);
   const method = request.method.toUpperCase();
-  if (!isCanonicalPath(path) || !BROWSER_OPS.has(`${method} ${path}`)) return problem(404, 'NOT_FOUND');
+  if (!isCanonicalPath(path) || !d.authRoutes.has(`${method} ${path}`)) return problem(404, 'NOT_FOUND');
   // The auth host does not check Origin / Sec-Fetch-Site yet (DI-09); the proxy does, for state changes.
   if (checkSameOrigin(request, d.config.origin)) return problem(403, 'CSRF_FAILED');
 
@@ -198,7 +193,7 @@ export function restartUrl(info: ResumeInfo | null, config: Pick<BffConfig, 'ori
 
 /**
  * Redirects that point at the issuer or the internal auth host become <origin>/id/…; others are left alone. Dev and
- * E2E only: when the registered redirect URI differs from this origin's callback (an http portal registers the https
+ * E2E only: when the registered redirect URI differs from this origin's callback (an http app registers the https
  * URL, DI-24, OQ-10), the code goes to this origin's /bff/oauth/callback, so the browser never leaves http.
  */
 export async function rewriteLocation(location: string, d: Pick<AuthProxyDeps, 'config' | 'issuer'>): Promise<string> {

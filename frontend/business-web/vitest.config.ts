@@ -17,8 +17,9 @@ const shared = {
       // 'server-only' throws outside the React server build; tests import server modules directly.
       'server-only': join(appDir, 'tests', 'setup', 'server-only.ts'),
     },
-    // Linked packages outside this app (@carpal/business-ui) take React and the test libraries of this app (R-05).
-    dedupe: ['react', 'react-dom', '@testing-library/react'],
+    // Linked packages outside this app (@carpal/business-ui, @carpal/bff) take React, jose, the contract and the test
+    // libraries of this app (R-05).
+    dedupe: ['react', 'react-dom', '@testing-library/react', 'jose', '@carpal/api-contracts'],
   },
   server: { fs: { allow: [appDir, join(appDir, '..', '..', 'shared')] } },
 };

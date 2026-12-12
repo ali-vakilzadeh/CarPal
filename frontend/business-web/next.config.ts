@@ -11,8 +11,9 @@ const repoDir = join(appDir, '..', '..');
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  transpilePackages: ['@carpal/api-contracts', '@carpal/business-ui', '@carpal/i18n', '@carpal/region-config'],
-  turbopack: { root: appDir },
+  transpilePackages: ['@carpal/api-contracts', '@carpal/bff', '@carpal/business-ui', '@carpal/i18n', '@carpal/region-config'],
+  // @carpal/bff (provider plan PP2.T0) has no node_modules of its own: its one dependency, jose, is this app's copy.
+  turbopack: { root: appDir, resolveAlias: { jose: './node_modules/jose' } },
   experimental: {
     turbopackAdditionalRoots: {
       shared: { path: join(repoDir, 'shared') },

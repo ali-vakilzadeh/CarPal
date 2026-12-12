@@ -1,4 +1,4 @@
-// Admin BFF configuration (AC3.T1). Adapted from pwa/src/server/bff/config.ts (GD-03): one client (cp-web-admin), one
+// Admin BFF configuration (AC3.T1). Adapted from pwa/src/server/bff/config.ts (shared/bff/src/config.ts since provider plan PP2.T0) (GD-03): one client (cp-web-admin), one
 // backend audience (admin-api), staff lifetimes, and cookie names of its own. Passed in by the host
 // (src/server/bff-runtime.ts builds it from the console environment); nothing here reads process.env, so the BFF can
 // move to backend/api-gateway or a shared package unchanged.

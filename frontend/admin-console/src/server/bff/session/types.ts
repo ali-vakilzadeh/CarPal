@@ -1,4 +1,4 @@
-// The admin BFF session record (AC3.T2), adapted from pwa/src/server/bff/session/types.ts (GD-03). The browser holds
+// The admin BFF session record (AC3.T2), adapted from pwa/src/server/bff/session/types.ts (shared/bff/src/session/types.ts since provider plan PP2.T0) (GD-03). The browser holds
 // only its id in __Host-cpa_sid; everything below stays on the server. A record starts as a pre-session (CSRF secret
 // and the pending sign-in) and becomes a staff session at the OAuth callback, under a new id (no session fixation).
 // No guest state: no anonymous token and no cp-ssr credential (GD-03).

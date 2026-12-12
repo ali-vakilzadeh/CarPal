@@ -24,10 +24,13 @@
     "types": ["node"],
     "plugins": [{ "name": "next" }],
     // @carpal/business-ui (../../shared/business-ui, PRV-GD-08) has no node_modules of its own: its imports of React
-    // and of the test libraries resolve to the copies of this app (R-05, as in pwa/tsconfig.json).
+    // and of the test libraries resolve to the copies of this app (R-05, as in pwa/tsconfig.json); so do the imports of
+    // jose and the contract in @carpal/bff (../../shared/bff, PP2.T0).
     "paths": {
       "@/*": ["./src/*"],
       "react": ["./node_modules/@types/react"],
+      "jose": ["./node_modules/jose"],
+      "@carpal/api-contracts": ["../../shared/api-contracts/generated/index.ts"],
       "react/*": ["./node_modules/@types/react/*"],
       "vitest": ["./node_modules/vitest"],
       "@testing-library/react": ["./node_modules/@testing-library/react"]

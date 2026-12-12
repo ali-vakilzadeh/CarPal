@@ -1,0 +1,15 @@
+{
+  "name": "@carpal/bff",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./crypto": "./src/crypto.ts",
+    "./csrf": "./src/csrf.ts",
+    "./dpop": "./src/oauth/dpop.ts",
+    "./session-store": "./src/session/store.ts",
+    "./redis": "./src/session/redis.ts",
+    "./test-support": "./src/test-support.ts"
+  }
+}

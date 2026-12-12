@@ -1,4 +1,4 @@
-// /api/v1/admin/* → admin-api, 1:1 (AC3.T4, SEC-WEB-1), adapted from pwa/src/server/bff/forwarder.ts (GD-03):
+// /api/v1/admin/* → admin-api, 1:1 (AC3.T4, SEC-WEB-1), adapted from pwa/src/server/bff/forwarder.ts (shared/bff/src/forwarder.ts since provider plan PP2.T0) (GD-03):
 //   - only allowlisted admin operations (allowlist.ts); anything else 404 before a session is even read;
 //   - CSRF token, Origin and Sec-Fetch-Site on every state change (SEC-WEB-3); a signed-in staff session or 401;
 //   - the server-held, DPoP-bound access token attached; the browser's cookies, Origin, Sec-*, User-Agent … dropped;

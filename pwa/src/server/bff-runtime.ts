@@ -11,6 +11,7 @@ import {
   privateKeyJwt,
   RedisSessionStore,
   RespClient,
+  SESSION_COOKIE,
   type Bff,
   type BffConfig,
   type ClientAuthentication,
@@ -19,7 +20,8 @@ import {
 import { LOCALES, DEFAULT_LOCALE } from '@/lib/i18n/locales';
 import { serverEnv, type ServerEnv } from './env';
 
-export function bffConfig(): BffConfig {
+/** The PWA's settings; cp-ssr is always configured here (server rendering, ssr/api.ts). */
+export function bffConfig(): BffConfig & { ssrClientId: string } {
   const env = serverEnv();
   return {
     origin: env.CARPAL_PWA_ORIGIN.replace(/\/$/, ''),
@@ -28,6 +30,8 @@ export function bffConfig(): BffConfig {
     apiAudience: env.CARPAL_API_AUDIENCE.replace(/\/$/, ''),
     clientId: 'cp-web-consumer',
     ssrClientId: 'cp-ssr',
+    guests: true,
+    sessionCookie: SESSION_COOKIE,
     clientVersion: packageJson.version,
     strict: env.CARPAL_STRICT_AUTH,
     locales: [DEFAULT_LOCALE, ...LOCALES.filter((l) => l !== DEFAULT_LOCALE)],

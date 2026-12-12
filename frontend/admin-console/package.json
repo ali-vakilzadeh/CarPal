@@ -33,6 +33,7 @@
   },
   "dependencies": {
     "@carpal/api-contracts": "link:../../shared/api-contracts",
+    "@carpal/bff": "link:../../shared/bff",
     "@carpal/i18n": "link:../../shared/i18n",
     "@carpal/region-config": "link:../../shared/region-config",
     "@simplewebauthn/browser": "14.0.0",

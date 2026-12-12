@@ -17,7 +17,10 @@ const shared = {
       // 'server-only' throws outside the React server build; tests import server modules directly.
       'server-only': join(appDir, 'tests', 'setup', 'server-only.ts'),
     },
+    // @carpal/bff (../../shared/bff, provider plan PP2.T0) takes this app's jose.
+    dedupe: ['jose'],
   },
+  server: { fs: { allow: [appDir, join(appDir, '..', '..', 'shared')] } },
 };
 
 export default defineConfig({

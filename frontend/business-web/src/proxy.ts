@@ -62,7 +62,7 @@ export function proxy(request: NextRequest): NextResponse {
 
 export const config = {
   // Page paths only: not the BFF and API routes (/bff, /api) or the proxied auth-host endpoints (/id/oauth, /id/v1,
-  // /id/.well-known), which set their own headers (src/server/bff/http.ts); not Next.js internals or any file with an
+  // /id/.well-known), which set their own headers (@carpal/bff, shared/bff/src/http.ts); not Next.js internals or any file with an
   // extension.
   matcher: ['/((?!(?:api|bff)(?:/|$)|id/(?:oauth|v1|\\.well-known)(?:/|$)|_next/|.*\\.[A-Za-z0-9]+$).*)'],
 };

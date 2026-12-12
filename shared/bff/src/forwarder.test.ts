@@ -1,59 +1,48 @@
-// Copied from pwa/src/server/bff/forwarder.test.ts (PP1.T2): the portal is user-only (401 when signed out) and forwards
-// organization routes (SEC-WEB-5 "portal BFF: adds {org}"); guest and anonymous-token cases dropped.
 import { describe, expect, it } from 'vitest';
-import { decodeProof, problemResponse, testBff, type Recorded } from './test-support';
+import { OPERATIONS } from '@carpal/api-contracts';
+import { RouteAllowlist, type ContractRoute } from './allowlist';
+import { Browser, decodeProof, problemResponse, testBff, type Recorded } from './test-support';
 
-// Sign-in reads me.get once for the session view; the tests look at the calls the browser made after it.
-const apiCalls = (calls: Recorded[]) => calls.filter((c) => c.url.startsWith('http://api.test') && !c.url.endsWith('/v1/me'));
+const apiCalls = (calls: Recorded[]) => calls.filter((c) => c.url.startsWith('http://api.test'));
 
 describe('forwarder (/api/v1)', () => {
-  it('answers 401 UNAUTHENTICATED to a signed-out request without calling the backend', async () => {
+  it('gives a guest a pre-session and a DPoP-bound anonymous token, created lazily', async () => {
     const { browser, backend } = await testBff();
-    const res = await browser.fetch('/api/v1/config/client');
-    expect(res.status).toBe(401);
-    expect(await res.json()).toMatchObject({ code: 'UNAUTHENTICATED' });
-    expect(apiCalls(backend.calls)).toHaveLength(0);
-    expect(backend.calls.some((c) => c.url.endsWith('/oauth/token'))).toBe(false);
-  });
-
-  it('sends a DPoP-bound user token with the portal client header', async () => {
-    const { browser, backend } = await testBff();
-    await browser.signIn(backend);
     backend.api.handler = (r) =>
       r.url.endsWith('/v1/config/client') ? Response.json({ ok: 1 }, { headers: { 'carpal-request-id': 'r1' } }) : undefined;
     const res = await browser.fetch('/api/v1/config/client', { headers: { 'accept-language': 'en-US,en;q=0.9' } });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: 1 });
+    expect(res.headers.get('set-cookie')).toMatch(/^__Host-cp_sid=/);
     const call = apiCalls(backend.calls)[0]!;
-    expect(call.headers.get('authorization')).toMatch(/^DPoP at-\d+$/);
-    expect(call.headers.get('carpal-client')).toBe('cp-web-portal/0.1.0 (web 1.0)');
+    expect(call.headers.get('authorization')).toMatch(/^DPoP anon-\d+$/);
+    expect(call.headers.get('carpal-client')).toBe('cp-web-consumer/0.1.0 (web 1.0)');
     expect(call.headers.get('accept-language')).toBe('en');
     const proof = decodeProof(call.headers.get('dpop')!);
     expect(proof.header).toMatchObject({ alg: 'ES256', typ: 'dpop+jwt' });
     expect(proof.claims).toMatchObject({ htm: 'GET', htu: 'https://api.carpals.ir/v1/config/client' });
     expect(proof.claims.ath).toBeTruthy();
+    // The anonymous grant's proof names the issuer's token endpoint, not the internal host (DI-17).
+    const grant = backend.calls.find((c) => c.url.endsWith('/oauth/token'))!;
+    expect(decodeProof(grant.headers.get('dpop')!).claims.htu).toBe('https://id.carpals.ir/oauth/token');
   });
 
-  it('forwards organization routes and refuses the admin plane (SEC-WEB-5)', async () => {
-    const { browser, backend } = await testBff();
-    await browser.signIn(backend);
-    backend.api.handler = () => Response.json({ items: [] });
-    const org = '0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
-    expect((await browser.fetch(`/api/v1/orgs/${org}/members`)).status).toBe(200);
-    expect((await browser.fetch(`/api/v1/orgs/${org}/provider/appointments`)).status).toBe(200);
-    expect((await browser.fetch(`/api/v1/orgs/${org}/fleet/dashboard`)).status).toBe(200);
-    expect(apiCalls(backend.calls).map((c) => new URL(c.url).pathname)).toEqual([
-      `/v1/orgs/${org}/members`,
-      `/v1/orgs/${org}/provider/appointments`,
-      `/v1/orgs/${org}/fleet/dashboard`,
-    ]);
-    expect((await browser.fetch('/api/v1/admin/flags')).status).toBe(404);
-    expect(apiCalls(backend.calls)).toHaveLength(3);
+  it('keeps the same DPoP key across anonymous renewals, so the anonymous principal is stable (DI-17)', async () => {
+    const { browser, backend, clock, bff } = await testBff();
+    backend.api.handler = () => Response.json({});
+    await browser.fetch('/api/v1/config/client');
+    clock.now += 16 * 60_000;
+    await browser.fetch('/api/v1/config/client');
+    expect(backend.anonymousJkts).toHaveLength(2);
+    expect(backend.anonymousJkts[0]).toBeTruthy();
+    expect(backend.anonymousJkts[1]).toBe(backend.anonymousJkts[0]);
+    // Another browser gets another key.
+    await new Browser(bff).fetch('/api/v1/config/client');
+    expect(backend.anonymousJkts[2]).not.toBe(backend.anonymousJkts[0]);
   });
 
   it('strips browser headers on the way in and backend headers on the way out', async () => {
     const { browser, backend } = await testBff();
-    await browser.signIn(backend);
     backend.api.handler = () =>
       new Response('{"items":[]}', {
         status: 200,
@@ -94,7 +83,6 @@ describe('forwarder (/api/v1)', () => {
 
   it('passes retry delays through unchanged (SEC-RL-5)', async () => {
     const { browser, backend } = await testBff();
-    await browser.signIn(backend);
     backend.api.handler = () => problemResponse(429, 'RATE_LIMITED', { 'carpal-retry-after-ms': '1500', 'retry-after': '2' });
     const res = await browser.fetch('/api/v1/config/client');
     expect(res.status).toBe(429);
@@ -126,9 +114,7 @@ describe('forwarder (/api/v1)', () => {
     expect(posts[0]!.headers.get('authorization')).not.toBe(posts[1]!.headers.get('authorization'));
     expect(posts.map((p) => p.headers.get('idempotency-key'))).toEqual(['k-1', 'k-1']);
     expect(posts[1]!.body).toBe('{"nickname":"x"}');
-    // DPoP-bound (PRV-BR-10): each attempt carries its own proof.
-    expect(posts[0]!.headers.get('dpop')).toBeTruthy();
-    expect(posts[1]!.headers.get('dpop')).not.toBe(posts[0]!.headers.get('dpop'));
+    expect(posts[0]!.headers.get('dpop')).toBeNull();
   });
 
   it('refreshes an expired access token before the call, once for parallel requests', async () => {
@@ -189,7 +175,8 @@ describe('forwarder (/api/v1)', () => {
     const { browser, backend } = await testBff();
     const csrf = await browser.csrf();
     expect((await browser.fetch('/api/v1/admin/flags')).status).toBe(404);
-    expect((await browser.fetch('/api/v1/auth/signin', { method: 'POST', headers: { 'x-csrf-token': csrf } })).status).toBe(404);
+    // An organization route outside the Workshop list (provider plan PRV-BR-08).
+    expect((await browser.fetch('/api/v1/orgs/0193/members')).status).toBe(404);
     expect((await browser.fetch('/api/v1/me/%2e%2e/admin')).status).toBe(404);
     expect((await browser.fetch('/api/v2/me')).status).toBe(404);
     const wrong = await browser.fetch('/api/v1/me', { method: 'DELETE', headers: { 'x-csrf-token': csrf } });
@@ -203,6 +190,15 @@ describe('forwarder (/api/v1)', () => {
     });
     expect(big.status).toBe(413);
     expect(apiCalls(backend.calls)).toHaveLength(0);
+  });
+
+  it("forwards only the app's allowlist (fleet driver routes as the PWA's rule GD-08 b)", async () => {
+    const fleetVehicles = new RouteAllowlist<string, ContractRoute>(OPERATIONS, (_id, r) => r.host === 'api' && r.path === '/v1/orgs/{org_id}/fleet/vehicles');
+    const { browser, backend } = await testBff({}, { allowlist: fleetVehicles });
+    await browser.signIn(backend);
+    backend.api.handler = () => Response.json({ items: [] });
+    expect((await browser.fetch('/api/v1/orgs/0193aaaa/fleet/vehicles')).status).toBe(200);
+    expect((await browser.fetch('/api/v1/orgs/0193aaaa/fleet/members')).status).toBe(404);
   });
 
   it('enforces CSRF on state changes and refuses cross-site reads', async () => {
@@ -238,5 +234,29 @@ describe('forwarder (/api/v1)', () => {
     expect(all).not.toMatch(/\b(at|anon)-\d+\b/);
     expect(all).not.toMatch(/cprt_/);
     expect(all).not.toMatch(/eyJ[A-Za-z0-9_-]+\./);
+  });
+});
+
+describe('forwarder without guests (business web app, PP1.T2)', () => {
+  it('answers 401 UNAUTHENTICATED to a signed-out request without calling the backend', async () => {
+    const { browser, backend } = await testBff({ guests: false, ssrClientId: undefined });
+    const res = await browser.fetch('/api/v1/config/client');
+    expect(res.status).toBe(401);
+    expect(await res.json()).toMatchObject({ code: 'UNAUTHENTICATED' });
+    expect(apiCalls(backend.calls)).toHaveLength(0);
+    expect(backend.calls.some((c) => c.url.endsWith('/oauth/token'))).toBe(false);
+  });
+
+  it('forwards a signed-in request with the DPoP-bound user token', async () => {
+    const { browser, backend } = await testBff({ guests: false, ssrClientId: undefined, clientId: 'cp-web-portal' });
+    backend.bindUserTokens = true;
+    await browser.signIn(backend);
+    backend.api.handler = () => Response.json({ ok: true });
+    const res = await browser.fetch('/api/v1/config/client');
+    expect(res.status).toBe(200);
+    const call = apiCalls(backend.calls).at(-1)!;
+    expect(call.headers.get('authorization')).toMatch(/^DPoP at-\d+$/);
+    expect(call.headers.get('carpal-client')).toBe('cp-web-portal/0.1.0 (web 1.0)');
+    expect(decodeProof(call.headers.get('dpop')!).claims.htm).toBe('GET');
   });
 });

@@ -1,4 +1,4 @@
-// The staff member's tokens (AC3.T2), adapted from pwa/src/server/bff/tokens.ts (GD-03): cp-web-admin tokens only (no
+// The staff member's tokens (AC3.T2), adapted from pwa/src/server/bff/tokens.ts (shared/bff/src/tokens.ts since provider plan PP2.T0) (GD-03): cp-web-admin tokens only (no
 // anonymous token, no cp-ssr). Refresh is single-flight per session (two parallel calls never both spend the refresh
 // token, which would trip reuse detection); a refresh refused with invalid_grant ends the session. Every refresh also
 // re-reads admin.staff_me, so roles and the backend's session end follow changes made meanwhile (AC2 notes_for_next).

@@ -1,7 +1,7 @@
 // Session lifecycle over the store port (P2.T1): cookie → record, idle and absolute expiry, rotation at sign-in
 // (fixation), and serialized read-modify-write per session id, so two parallel requests of one browser never
 // overwrite each other's token rotation (a stale refresh token written back would trip reuse detection).
-import { SESSION_COOKIE, type BffConfig } from '../config';
+import type { BffConfig } from '../config';
 import { randomToken } from '../crypto';
 import { hostCookie, parseCookies } from '../http';
 import type { SessionStore } from './store';
@@ -16,12 +16,12 @@ export class SessionManager {
 
   constructor(
     private readonly store: SessionStore,
-    private readonly config: Pick<BffConfig, 'sessionIdleMs' | 'sessionAbsoluteMs'>,
+    private readonly config: Pick<BffConfig, 'sessionIdleMs' | 'sessionAbsoluteMs' | 'sessionCookie'>,
     private readonly now: () => number = Date.now,
   ) {}
 
   idFrom(request: Request): string | undefined {
-    const id = parseCookies(request.headers.get('cookie')).get(SESSION_COOKIE);
+    const id = parseCookies(request.headers.get('cookie')).get(this.config.sessionCookie);
     return id && ID_PATTERN.test(id) ? id : undefined;
   }
 
@@ -95,12 +95,12 @@ export class SessionManager {
 
   /** A persistent cookie up to the absolute expiry, or a browser-session cookie when "Keep me signed in" was off. */
   cookie(r: SessionRecord): string {
-    if (r.persistent === false) return hostCookie(SESSION_COOKIE, r.id, { sameSite: 'Strict' });
-    return hostCookie(SESSION_COOKIE, r.id, { sameSite: 'Strict', maxAgeS: (r.absoluteExpiresAt - this.now()) / 1000 });
+    if (r.persistent === false) return hostCookie(this.config.sessionCookie, r.id, { sameSite: 'Strict' });
+    return hostCookie(this.config.sessionCookie, r.id, { sameSite: 'Strict', maxAgeS: (r.absoluteExpiresAt - this.now()) / 1000 });
   }
 
   clearCookie(): string {
-    return hostCookie(SESSION_COOKIE, '', { sameSite: 'Strict', maxAgeS: 0 });
+    return hostCookie(this.config.sessionCookie, '', { sameSite: 'Strict', maxAgeS: 0 });
   }
 
   async #exclusive<T>(id: string, fn: () => Promise<T>): Promise<T> {

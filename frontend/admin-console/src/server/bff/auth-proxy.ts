@@ -2,7 +2,7 @@
 // so the auth host's interaction cookie (__Host-cp_ia) is first-party. /id/oauth/authorize, /id/oauth/challenge,
 // /id/v1/auth/* (incl. the staff passkey enrolment of contract 1.3.0) and /id/.well-known/* go to the auth host;
 // /oauth/token and /oauth/revoke stay server-to-server (the BFF's only). Only the interaction cookie travels; the BFF
-// session cookie never reaches the auth host. Copied from pwa/src/server/bff/auth-proxy.ts (GD-03); changes: the
+// session cookie never reaches the auth host. Copied from pwa/src/server/bff/auth-proxy.ts (shared/bff/src/auth-proxy.ts since provider plan PP2.T0) (GD-03); changes: the
 // console's resume cookie name and comments; the staff recovery routes keep their request handle server-side (AC10b,
 // recovery.ts); the visitor's address is stated in CarPal-Forwarded-Client (AC14b.T7, backend S26c.T2).
 import { OPERATIONS } from '@carpal/api-contracts';

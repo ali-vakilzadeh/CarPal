@@ -1,4 +1,4 @@
-// The admin BFF's OAuth client (AC3.T3), adapted from pwa/src/server/bff/oauth/flow.ts (GD-03):
+// The admin BFF's OAuth client (AC3.T3), adapted from pwa/src/server/bff/oauth/flow.ts (shared/bff/src/oauth/flow.ts since provider plan PP2.T0) (GD-03):
 //   /bff/login           authorization code + PKCE at aal3 through the console's own sign-in (/id/oauth/authorize,
 //                        proxied to the auth host, GD-04)
 //   /bff/reauth          step-up for an AAL3/STEP_UP action (GD-11): prompt=login, and the same staff member must sign

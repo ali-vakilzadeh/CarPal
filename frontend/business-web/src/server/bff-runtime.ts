@@ -1,6 +1,6 @@
 // The process-wide portal BFF, configured from this app's environment (GD-03: the BFF itself never reads env). Kept on
-// globalThis so every route bundle and dev hot reloads share one session store. Copied from
-// pwa/src/server/bff-runtime.ts (PP1.T2): one client (cp-web-portal), no cp-ssr.
+// globalThis so every route bundle and dev hot reloads share one session store. Modelled on
+// pwa/src/server/bff-runtime.ts (PP1.T2): one client (cp-web-portal), no cp-ssr, no guests.
 import 'server-only';
 import packageJson from '../../package.json';
 import { LOCALES } from '@/lib/i18n/locales';
@@ -11,7 +11,9 @@ import {
   LiteSessionStore,
   privateKeyJwt,
   RedisSessionStore,
+  REDIS_PREFIX,
   RespClient,
+  SESSION_COOKIE,
   type Bff,
   type BffConfig,
   type ClientAuthentication,
@@ -26,6 +28,8 @@ export function bffConfig(env: ServerEnv = serverEnv()): BffConfig {
     authUrl: env.CARPAL_AUTH_URL.replace(/\/$/, ''),
     apiAudience: env.CARPAL_API_AUDIENCE.replace(/\/$/, ''),
     clientId: PORTAL_CLIENT_ID,
+    guests: false,
+    sessionCookie: SESSION_COOKIE,
     clientVersion: packageJson.version,
     strict: env.CARPAL_STRICT_AUTH,
     locales: [env.CARPAL_WEB_DEFAULT_LOCALE, ...LOCALES.filter((l) => l !== env.CARPAL_WEB_DEFAULT_LOCALE)],
@@ -54,7 +58,7 @@ export function bff(): Bff {
   if (!holder.__carpalPortalBff) {
     const env = serverEnv();
     const store =
-      env.CARPAL_WEB_SESSION_STORE === 'redis' ? new RedisSessionStore(new RespClient(env.CARPAL_WEB_REDIS_URL!)) : new LiteSessionStore();
+      env.CARPAL_WEB_SESSION_STORE === 'redis' ? new RedisSessionStore(new RespClient(env.CARPAL_WEB_REDIS_URL!), REDIS_PREFIX) : new LiteSessionStore();
     const auth = clientAuthentication(env);
     const signer = forwardedClient(env);
     holder.__carpalPortalBff = createBff({

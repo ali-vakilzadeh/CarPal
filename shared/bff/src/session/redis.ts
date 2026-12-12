@@ -1,6 +1,7 @@
 // Redis session store (GD-08 'full'; written, not verified against a real Redis — OQ-06). Uses a minimal RESP2
 // client over node:net (GET, SET PX, DEL, AUTH, SELECT) instead of a client library, so the BFF keeps no extra
-// dependency. Keys: cp:bff:sess:<id>.
+// dependency. Keys: <prefix><id>, the prefix per app (default cp:bff:sess:, the PWA's; cp:web:sess: business web;
+// cp:admin:sess: console).
 import { connect, type Socket } from 'node:net';
 import type { SessionStore } from './store';
 import type { SessionRecord } from './types';
@@ -65,7 +66,7 @@ export class RespClient {
   constructor(url: string) {
     this.#url = new URL(url);
     if (this.#url.protocol !== 'redis:')
-      throw new Error('CARPAL_PWA_REDIS_URL must be a redis:// URL (rediss:// is not supported by the minimal client)');
+      throw new Error('The session store URL must be a redis:// URL (rediss:// is not supported by the minimal client)');
   }
 
   async command(...args: string[]): Promise<Reply> {
@@ -139,20 +140,24 @@ const check = (r: Reply): Reply => {
   return r;
 };
 
-export class RedisSessionStore implements SessionStore {
-  constructor(private readonly client: Pick<RespClient, 'command' | 'close'>) {}
+export class RedisSessionStore<R extends { id: string } = SessionRecord> implements SessionStore<R> {
+  /** prefix: one key space per app (PWA cp:bff:sess:, business web app cp:web:sess:, console cp:admin:sess:). */
+  constructor(
+    private readonly client: Pick<RespClient, 'command' | 'close'>,
+    private readonly prefix = PREFIX,
+  ) {}
 
-  async get(id: string): Promise<SessionRecord | null> {
-    const r = check(await this.client.command('GET', PREFIX + id));
-    return typeof r === 'string' ? (JSON.parse(r) as SessionRecord) : null;
+  async get(id: string): Promise<R | null> {
+    const r = check(await this.client.command('GET', this.prefix + id));
+    return typeof r === 'string' ? (JSON.parse(r) as R) : null;
   }
 
-  async set(record: SessionRecord, ttlMs: number): Promise<void> {
-    check(await this.client.command('SET', PREFIX + record.id, JSON.stringify(record), 'PX', String(Math.max(1, Math.ceil(ttlMs)))));
+  async set(record: R, ttlMs: number): Promise<void> {
+    check(await this.client.command('SET', this.prefix + record.id, JSON.stringify(record), 'PX', String(Math.max(1, Math.ceil(ttlMs)))));
   }
 
   async delete(id: string): Promise<void> {
-    check(await this.client.command('DEL', PREFIX + id));
+    check(await this.client.command('DEL', this.prefix + id));
   }
 
   async close(): Promise<void> {

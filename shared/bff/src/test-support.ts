@@ -1,16 +1,37 @@
-// Copied from pwa/src/server/bff/test-support.ts (PP1.T2): the portal client, its origin, no anonymous or
-// client_credentials grant (the portal is user-only, SEC-WEB-5).
 // Test support for the BFF unit tests: an in-memory stand-in for the auth host and the api host behind a fetch
 // function, with the same wire formats as the backend (discovery, Ed25519 JWKS, ID tokens, RFC 6749 errors,
 // problem+json). Never imported by application code.
 import { SignJWT, decodeJwt, decodeProtectedHeader, exportJWK, generateKeyPair, type JWK } from 'jose';
-import { DEFAULT_LIFETIMES, type BffConfig } from './config';
+import { OPERATIONS } from '@carpal/api-contracts';
+import { RouteAllowlist, authBrowserRoutes, type ContractRoute } from './allowlist';
+import type { BffConfig } from './config';
 import { createBff, type Bff, type BffOptions } from './index';
+import { jwkThumbprint } from './oauth/dpop';
 import { LiteSessionStore } from './session/store';
 
-export const ORIGIN = 'http://localhost:3400';
+export const ORIGIN = 'http://localhost:3000';
 export const ISSUER = 'https://id.carpals.ir';
 export const AUDIENCE = 'https://api.carpals.ir';
+
+/** The PWA's session lifetimes (12 h idle, 7 d absolute), the defaults of these tests. */
+export const TEST_LIFETIMES = { sessionIdleMs: 12 * 60 * 60_000, sessionAbsoluteMs: 7 * 24 * 60 * 60_000 } as const;
+
+type RegistryRoute = ContractRoute & { principals: readonly (readonly { tag: string }[])[] };
+
+/**
+ * The audience of these tests: api-host routes outside /v1/orgs/{org_id}/… that admit a USR, PUB or LNK principal
+ * (the PWA's rule (a)); each app tests its own allowlist next to its wrapper.
+ */
+export const testAllowlist = new RouteAllowlist<string, RegistryRoute>(
+  OPERATIONS as unknown as Record<string, { method: string; routes: readonly RegistryRoute[] }>,
+  (_id, r) =>
+    r.host === 'api' &&
+    !r.path.startsWith('/v1/orgs/{org_id}') &&
+    r.principals.some((alt) => alt.some((t) => ['USR', 'PUB', 'LNK'].includes(t.tag))),
+);
+
+/** The auth-host routes the /id proxy passes. */
+export const testAuthRoutes = authBrowserRoutes(OPERATIONS);
 
 export function testConfig(over: Partial<BffConfig> = {}): BffConfig {
   return {
@@ -18,11 +39,14 @@ export function testConfig(over: Partial<BffConfig> = {}): BffConfig {
     apiUrl: 'http://api.test',
     authUrl: 'http://auth.test',
     apiAudience: AUDIENCE,
-    clientId: 'cp-web-portal',
+    clientId: 'cp-web-consumer',
+    ssrClientId: 'cp-ssr',
+    guests: true,
+    sessionCookie: '__Host-cp_sid',
     clientVersion: '0.1.0',
     strict: false,
     locales: ['fa', 'en'],
-    ...DEFAULT_LIFETIMES,
+    ...TEST_LIFETIMES,
     ...over,
   };
 }
@@ -48,6 +72,9 @@ export interface FakeBackend {
   codes: Map<string, { sub: string; nonce: string; acr: string; authTime?: number }>;
   refreshTokens: Set<string>;
   revoked: string[];
+  anonymousJkts: (string | undefined)[];
+  /** Answer DPoP-bound user tokens to a code or refresh grant that carries a proof (cp-web-portal, PRV-BR-10). */
+  bindUserTokens: boolean;
   issueCode(o: { nonce: string; sub?: string; acr?: string; authTime?: number }): string;
   idTokenNonce?: string;
 }
@@ -73,6 +100,8 @@ export async function fakeBackend(): Promise<FakeBackend> {
     codes: new Map(),
     refreshTokens: new Set(),
     revoked: [],
+    anonymousJkts: [],
+    bindUserTokens: false,
     issueCode(o) {
       const code = `code-${++counter}`;
       fb.codes.set(code, { sub: o.sub ?? 'user-1', nonce: o.nonce, acr: o.acr ?? 'aal1', ...(o.authTime ? { authTime: o.authTime } : {}) });
@@ -129,8 +158,7 @@ export async function fakeBackend(): Promise<FakeBackend> {
               fb.refreshTokens.add(rt);
               return Response.json({
                 access_token: `at-${counter}`,
-                // cp-web-portal is DPoP-bound (PRV-BR-10): a token request with a proof gets a DPoP token.
-                token_type: rec.headers.get('dpop') ? 'DPoP' : 'Bearer',
+                token_type: fb.bindUserTokens && rec.headers.get('dpop') ? 'DPoP' : 'Bearer',
                 expires_in: 300,
                 refresh_token: rt,
                 id_token: idToken,
@@ -144,13 +172,26 @@ export async function fakeBackend(): Promise<FakeBackend> {
               fb.refreshTokens.add(next);
               return Response.json({
                 access_token: `at-${counter}`,
-                // cp-web-portal is DPoP-bound (PRV-BR-10): a token request with a proof gets a DPoP token.
-                token_type: rec.headers.get('dpop') ? 'DPoP' : 'Bearer',
+                token_type: fb.bindUserTokens && rec.headers.get('dpop') ? 'DPoP' : 'Bearer',
                 expires_in: 300,
                 refresh_token: next,
                 scope: 'openid offline_access',
               });
             }
+            case 'urn:carpal:params:oauth:grant-type:anonymous': {
+              const proof = rec.headers.get('dpop');
+              let jkt: string | undefined;
+              if (proof) jkt = await jwkThumbprint(decodeProtectedHeader(proof).jwk as JWK);
+              fb.anonymousJkts.push(jkt);
+              return Response.json({
+                access_token: `anon-${++counter}`,
+                token_type: jkt ? 'DPoP' : 'Bearer',
+                expires_in: 900,
+                scope: 'public.read search',
+              });
+            }
+            case 'client_credentials':
+              return Response.json({ access_token: `ssr-${++counter}`, token_type: 'Bearer', expires_in: 300, scope: 'public.read' });
           }
           return oauthError(400, 'unsupported_grant_type');
         }
@@ -179,7 +220,7 @@ export async function fakeBackend(): Promise<FakeBackend> {
       if (u.origin === 'http://api.test') {
         const custom = await fb.api.handler(rec);
         if (custom) return custom;
-        if (u.pathname === '/v1/me' && /^(Bearer|DPoP) at-/.test(rec.headers.get('authorization') ?? ''))
+        if (u.pathname === '/v1/me' && rec.headers.get('authorization')?.startsWith('Bearer at-'))
           return Response.json({ id: 'user-1', full_name: 'Sara Example', display_name: 'Sara', locale: 'fa' });
         return problemResponse(404, 'NOT_FOUND');
       }
@@ -240,11 +281,22 @@ export class Browser {
   }
 }
 
-export async function testBff(over: Partial<BffConfig> = {}, o: Pick<BffOptions, 'forwardedClient'> = {}): Promise<TestBff> {
+export async function testBff(
+  over: Partial<BffConfig> = {},
+  o: Partial<Pick<BffOptions, 'forwardedClient' | 'allowlist' | 'authRoutes'>> = {},
+): Promise<TestBff> {
   const backend = await fakeBackend();
   const store = new LiteSessionStore({ sweepMs: 0 });
   const clock = { now: Date.now() };
-  const bff = createBff({ config: testConfig(over), store, fetch: backend.fetch, now: () => clock.now, ...o });
+  const bff = createBff({
+    config: testConfig(over),
+    allowlist: testAllowlist,
+    authRoutes: testAuthRoutes,
+    store,
+    fetch: backend.fetch,
+    now: () => clock.now,
+    ...o,
+  });
   return { bff, backend, store, browser: new Browser(bff), clock };
 }
 

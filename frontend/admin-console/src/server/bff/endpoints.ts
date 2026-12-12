@@ -1,4 +1,4 @@
-// /bff/session, /bff/csrf and the pending-action store (AC3.T2, AC3.T3), adapted from pwa/src/server/bff/endpoints.ts
+// /bff/session, /bff/csrf and the pending-action store (AC3.T2, AC3.T3), adapted from pwa/src/server/bff/endpoints.ts (shared/bff/src/endpoints.ts since provider plan PP2.T0)
 // (GD-03). The session view never contains tokens: who is signed in, the staff roles, assurance, language, time zone
 // and when the session ends (idle and absolute), so the shell can warn before the 30-minute idle limit.
 import { randomToken } from './crypto';

@@ -2,7 +2,6 @@
 // Sec-Fetch-Site: same-origin and an Origin equal to the app origin. Safe requests are refused when the browser says
 // they come from another site (defence in depth; the SameSite=Strict cookie already keeps the session out of them).
 import { timingSafeEqual } from './crypto';
-import type { SessionRecord } from './session/types';
 
 export const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -16,7 +15,7 @@ export function checkSameOrigin(request: Request, origin: string): CsrfFailure |
   return null;
 }
 
-export function checkCsrf(request: Request, origin: string, session: SessionRecord | null): CsrfFailure | null {
+export function checkCsrf(request: Request, origin: string, session: { csrf: string } | null): CsrfFailure | null {
   const sameOrigin = checkSameOrigin(request, origin);
   if (sameOrigin || SAFE_METHODS.has(request.method)) return sameOrigin;
   if (!session) return 'no_session';

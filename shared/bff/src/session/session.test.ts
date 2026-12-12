@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DEFAULT_LIFETIMES } from '../config';
+import { TEST_LIFETIMES } from '../test-support';
 import { SessionManager } from './manager';
 import { encodeCommand, parseReply, RedisSessionStore, RespClient } from './redis';
 import { LiteSessionStore } from './store';
@@ -10,7 +10,7 @@ const H = 3_600_000;
 function setup() {
   const clock = { now: 1_000_000 };
   const store = new LiteSessionStore({ now: () => clock.now, sweepMs: 0 });
-  const sessions = new SessionManager(store, DEFAULT_LIFETIMES, () => clock.now);
+  const sessions = new SessionManager(store, { ...TEST_LIFETIMES, sessionCookie: '__Host-cp_sid' }, () => clock.now);
   return { clock, store, sessions };
 }
 

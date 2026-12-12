@@ -1,4 +1,4 @@
-// Server-to-server client of the authorization server (40 §6.2), adapted from pwa/src/server/bff/oauth/token-client.ts
+// Server-to-server client of the authorization server (40 §6.2), adapted from pwa/src/server/bff/oauth/token-client.ts (shared/bff/src/oauth/token-client.ts since provider plan PP2.T0)
 // (GD-03, AC3.T1): discovery and JWKS (cached), the token endpoint (authorization_code and refresh_token only: no
 // anonymous grant, no cp-ssr client credentials, no proof of work), and revocation. The BFF calls the auth host
 // directly. Strict mode (backend S12): private_key_jwt client authentication, and DPoP proofs whose htu is the

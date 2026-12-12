@@ -1,6 +1,6 @@
 // Response helpers of the admin BFF: problem+json in the contract's Problem shape (40 §4.2) for errors the BFF raises
 // itself, the security headers of every BFF response, and cookie parsing/serialization. Adapted from
-// pwa/src/server/bff/http.ts (GD-03, AC3.T6): no referrer at all (the console's page policy, D-05), and the codes of
+// pwa/src/server/bff/http.ts (shared/bff/src/http.ts since provider plan PP2.T0) (GD-03, AC3.T6): no referrer at all (the console's page policy, D-05), and the codes of
 // the admin plane.
 import { uuidv7 } from './crypto';
 

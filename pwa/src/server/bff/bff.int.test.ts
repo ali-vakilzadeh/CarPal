@@ -8,10 +8,18 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { uuidv7 } from './crypto';
-import { DEFAULT_LIFETIMES } from './config';
-import { createBff, dpopProof, FORWARDED_CLIENT_HEADER, forwardedClientHeader, TokenEndpointError, type Bff } from './index';
-import { LiteSessionStore } from './session/store';
+import {
+  createBff,
+  DEFAULT_LIFETIMES,
+  dpopProof,
+  FORWARDED_CLIENT_HEADER,
+  forwardedClientHeader,
+  LiteSessionStore,
+  SESSION_COOKIE,
+  TokenEndpointError,
+  uuidv7,
+  type Bff,
+} from './index';
 import { policyVersion, StrictBrowser, STRICT, ssrSigner, strictOptions } from '../../../tests/support/strict-bff';
 import { secretOf, totp } from '../../../tests/support/totp';
 import { CONSUMER_TEMPLATE_KEYS } from '@/features/notifications/catalog';
@@ -49,6 +57,8 @@ beforeAll(async () => {
       apiAudience: 'https://api.carpals.ir',
       clientId: 'cp-web-consumer',
       ssrClientId: 'cp-ssr',
+      guests: true,
+      sessionCookie: SESSION_COOKIE,
       clientVersion: '0.1.0',
       strict: STRICT,
       locales: ['fa', 'en'],

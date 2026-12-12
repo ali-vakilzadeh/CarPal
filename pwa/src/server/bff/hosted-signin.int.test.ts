@@ -5,11 +5,17 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { readResumeCookie, restartUrl, resumeUrl } from './auth-proxy';
-import { DEFAULT_LIFETIMES } from './config';
-import { uuidv7 } from './crypto';
-import { createBff, type Bff } from './index';
-import { LiteSessionStore } from './session/store';
+import {
+  createBff,
+  DEFAULT_LIFETIMES,
+  LiteSessionStore,
+  readResumeCookie,
+  restartUrl,
+  resumeUrl,
+  SESSION_COOKIE,
+  uuidv7,
+  type Bff,
+} from './index';
 import { policyVersion, StrictBrowser as Browser, STRICT, strictOptions } from '../../../tests/support/strict-bff';
 
 const API = process.env.CARPAL_API_URL ?? 'http://127.0.0.1:8080';
@@ -30,6 +36,8 @@ beforeAll(async () => {
       apiAudience: 'https://api.carpals.ir',
       clientId: 'cp-web-consumer',
       ssrClientId: 'cp-ssr',
+      guests: true,
+      sessionCookie: SESSION_COOKIE,
       clientVersion: '0.1.0',
       strict: STRICT,
       locales: ['fa', 'en'],

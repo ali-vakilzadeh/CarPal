@@ -1,4 +1,4 @@
-// Test support for the admin BFF unit tests (AC3.T7), adapted from pwa/src/server/bff/test-support.ts: an in-memory
+// Test support for the admin BFF unit tests (AC3.T7), adapted from pwa/src/server/bff/test-support.ts (shared/bff/src/test-support.ts since provider plan PP2.T0): an in-memory
 // stand-in for the auth host and admin-api behind a fetch function, with the backend's wire formats (discovery, Ed25519
 // JWKS, ID tokens with acr and auth_time, RFC 6749 errors, problem+json, admin.staff_me), and a browser that keeps the
 // BFF's cookies. Never imported by application code.

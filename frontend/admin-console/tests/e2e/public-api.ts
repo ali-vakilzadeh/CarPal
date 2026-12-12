@@ -2,7 +2,7 @@
 // its flags and exchange rates. The console's own BFF cannot do it: the api host refuses admin tokens (BR-18), and
 // the console forwards admin-api operations only. So the test asks the auth host for an anonymous cp-mobile token
 // (SEC-AU-14: DPoP-bound; in strict mode the attestation is a proof of work, SEC-BF-7) and calls config.client with
-// a DPoP proof, like the PWA BFF does for visitors (pwa/src/server/bff/oauth/token-client.ts).
+// a DPoP proof, like the PWA BFF does for visitors (pwa/src/server/bff/oauth/token-client.ts (shared/bff/src/oauth/token-client.ts since provider plan PP2.T0)).
 import { createHash, randomBytes } from 'node:crypto';
 import { SignJWT, exportJWK, generateKeyPair, type JWK } from 'jose';
 

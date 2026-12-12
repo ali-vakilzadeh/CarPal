@@ -1,4 +1,4 @@
-// Session lifecycle over the store port (AC3.T2), adapted from pwa/src/server/bff/session/manager.ts (GD-03): cookie →
+// Session lifecycle over the store port (AC3.T2), adapted from pwa/src/server/bff/session/manager.ts (shared/bff/src/session/manager.ts since provider plan PP2.T0) (GD-03): cookie →
 // record, idle (30 min) and absolute (8 h) expiry, rotation at sign-in (fixation), and serialized read-modify-write per
 // session id, so two parallel requests of one browser never overwrite each other's token rotation (a stale refresh
 // token written back would trip reuse detection). Admin changes: the cookie is always a browser-session cookie (no
