@@ -1,0 +1,38 @@
+{
+  // Type-checks the app, tools, tests and @carpal/business-ui. Same strictness as pwa/tsconfig.json (copied).
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["dom", "dom.iterable", "ES2024"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    // The tools written as plain .js/.mjs (they run without a TypeScript loader) are imported by their tests.
+    "allowJs": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "exactOptionalPropertyTypes": false,
+    "useUnknownInCatchVariables": true,
+    "isolatedModules": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "incremental": true,
+    "esModuleInterop": true,
+    "types": ["node"],
+    "plugins": [{ "name": "next" }],
+    // @carpal/business-ui (../../shared/business-ui, PRV-GD-08) has no node_modules of its own: its imports of React
+    // and of the test libraries resolve to the copies of this app (R-05, as in pwa/tsconfig.json).
+    "paths": {
+      "@/*": ["./src/*"],
+      "react": ["./node_modules/@types/react"],
+      "react/*": ["./node_modules/@types/react/*"],
+      "vitest": ["./node_modules/vitest"],
+      "@testing-library/react": ["./node_modules/@testing-library/react"]
+    }
+  },
+  "include": ["next-env.d.ts", "src", "../../shared/business-ui/src", "tools", "tests", "*.ts", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
+  "exclude": ["node_modules", ".next", "public"]
+}

@@ -1,0 +1,15 @@
+/* Tailwind CSS v4, used for layout only (as in the PWA and the admin console). PP2 loads the design system's tokens
+   and switches Tailwind's own scales off so a utility can only name a token. Logical properties only: no left/right. */
+@import 'tailwindcss';
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+}
+
+main {
+  padding-block: 2rem;
+  padding-inline: 1.5rem;
+  max-inline-size: 48rem;
+  margin-inline: auto;
+}

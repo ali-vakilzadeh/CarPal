@@ -1,0 +1,27 @@
+{
+  "web": {
+    "app": {
+      "name": "CarPal Business",
+      "metaTitle": "CarPal for businesses",
+      "home": {
+        "title": "CarPal for businesses",
+        "text": "The business web app for workshops, parts sellers and fleets is being built."
+      }
+    },
+    "system": {
+      "notFound": {
+        "metaTitle": "Page not found",
+        "title": "This page does not exist",
+        "text": "Check the address, or go back to the start page."
+      },
+      "error": {
+        "metaTitle": "Something went wrong",
+        "title": "Something went wrong",
+        "text": "Try again in a moment.",
+        "retry": "Try again",
+        "reference": "Reference: {{digest}}"
+      },
+      "home": "Start page"
+    }
+  }
+}

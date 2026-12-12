@@ -3,7 +3,7 @@ import { calculateJwkThumbprint, exportJWK, generateKeyPair, SignJWT } from 'jos
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CryptoServices, uuidv7 } from '#libs/crypto/index.js';
 import { MemoryKeyValueStore } from '#libs/infra/index.js';
-import { Authenticator, JwtKeyRing, SessionStore, TokenService, type AuthRequest } from './index.js';
+import { Authenticator, CLIENTS, JwtKeyRing, SessionStore, TokenService, type AuthRequest } from './index.js';
 
 const crypto = new CryptoServices('test-master-secret-0123456789-abcdefghij');
 const ring = JwtKeyRing.derived(crypto.keys);
@@ -63,6 +63,13 @@ async function userToken(
   });
   return { userId, sid, token };
 }
+
+describe('CLIENTS', () => {
+  it('binds every client to DPoP, the portal BFF included (PRV-BR-10), with the 40 §2.2 portal lifetimes', () => {
+    for (const [id, c] of Object.entries(CLIENTS)) expect(c.binding, id).toBe('dpop');
+    expect(CLIENTS['cp-web-portal']).toMatchObject({ kind: 'confidential', refreshIdleMs: 8 * 3_600_000, sessionAbsoluteMs: 7 * 86_400_000 });
+  });
+});
 
 describe('TokenService', () => {
   it('issues EdDSA at+jwt tokens and publishes a JWKS', async () => {

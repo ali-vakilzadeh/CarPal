@@ -4,7 +4,7 @@
     "created": "2026-11-15",
     "last_updated": "2026-12-12",
     "status": "in_development",
-    "status_note": "The proposal of 2026-11-15 was reviewed against Docs/11 and converted into this development plan on 2026-11-16 with the owner's decisions (decisions_2026_11_16). Stages PW1, PW2 and PW3 were built on 2026-11-26 (committed in 4954ec3), PW4 on 2026-11-26 (committed in e19ea09) and PW5 on 2026-11-30 (committed in dca4fb8), PW7 on 2026-12-11 and PW8 on 2026-12-12 (both uncommitted; see progress_log, open_questions PRV-OQ-12..17 and recommendations_2026_11_26); On 2026-12-12 every open item of PW1-PW8, PW6 included, was consolidated into stage PW-Closing (after PP13, before FT1a), and PP1 was started; all other stages are not started. frontend/provider-portal/ holds only the mockup, which still shows the old /workshop paths; mockup_coverage maps every mockup screen to a stage.",
+    "status_note": "The proposal of 2026-11-15 was reviewed against Docs/11 and converted into this development plan on 2026-11-16 with the owner's decisions (decisions_2026_11_16). Stages PW1, PW2 and PW3 were built on 2026-11-26 (committed in 4954ec3), PW4 on 2026-11-26 (committed in e19ea09) and PW5 on 2026-11-30 (committed in dca4fb8), PW7 on 2026-12-11 and PW8 on 2026-12-12 (both committed in 1bf8a63; see progress_log, open_questions PRV-OQ-12..17 and recommendations_2026_11_26). On 2026-12-12 every open item of PW1-PW8, PW6 included, was consolidated into stage PW-Closing (after PP13, before FT1a), and PP1 was built (T1-T3 and PRV-BR-10, uncommitted; T4-T6 continue as PP1b); all other stages are not started. frontend/provider-portal/ holds only the mockup, which still shows the old /workshop paths; mockup_coverage maps every mockup screen to a stage.",
     "owner": "project owner",
     "deliverables": [
       {
@@ -316,7 +316,7 @@
         }
       },
       {
-        "id": "PRV-BR-10", "group": "A — before PP1", "priority": "P0", "status": "handed_over", "needed_by": "PP1",
+        "id": "PRV-BR-10", "group": "A — before PP1", "priority": "P0", "status": "done in PP1 2026-12-12 (uncommitted): binding dpop in backend/libs/auth CLIENTS, a cp-web-portal key pair and the localhost :3400/:3500 redirect URIs in backend/tools/int-env.mjs. Still open for staging and prod: register the portal's public key in CARPAL_OAUTH_CLIENT_JWKS of the deployed backend (deploy kit, with web.<DOMAIN>).", "needed_by": "PP1",
         "request": "cp-web-portal as a working BFF client: DPoP binding and private_key_jwt like cp-web-consumer (backend/libs/auth CLIENTS still says binding 'mtls', backend NI-08), a registered key in CARPAL_OAUTH_CLIENT_JWKS, redirect URIs for web.<DOMAIN> and local development, hosted sign-in under /id of the portal origin.",
         "why": "The portal BFF cannot sign in in strict mode without it.",
         "fallback": "PP1 builds and tests against lite mode (CARPAL_STRICT_AUTH=0); strict sign-in is checked in FT1a."
@@ -900,7 +900,7 @@
         "pwa/src/features/provider and pwa/src/server/bff/allowlist.ts"
       ],
       "tasks": [
-        "A1 Commit PW7 and PW8 (uncommitted since 2026-12-11/12): refresh the audit diff snapshot, run the audit, fix or report its findings, then commit. The project agents named in CLAUDE.md are still missing (R-09); add them or run the audit by hand.",
+        "A1 Done 2026-12-12: PW7 and PW8 were committed in 1bf8a63 ('PW8 built + PW integration'). The project agents named in CLAUDE.md are still missing (R-09); add them so later commits are audited by them.",
         "B1 (was PW6.T1) shared/business-ui: a comment thread with the shop's reply. Needs PRV-BR-01 and PRV-BR-03 (fallback: the reply names the customer).",
         "B2 (was PW6.T2) Comments tab in REPLY_TABS (replies-model.ts) with the unreplied filter and its count, and the count on Today. Needs PRV-BR-02; add the organization comment inbox to WORKSHOP_OPERATIONS (PRV-BR-08 list).",
         "B3 (was PW6.T3) Reply page at /replies/comments/<id>, replacing WorkshopSoon('comments'); show author_organization as the Shop badge on the PWA's public comment lists too. Push for comment.created needs PRV-BR-04 (fallback: no push). Acceptance: the reply shows on W-PUB-05 with the Shop badge.",
@@ -927,7 +927,7 @@
       ],
       "split_point": "Run A, D, E, F and G as PW-Closing a (no backend needed). B and C run as PW-Closing b when their requests are done; a request still open at FT1a keeps its fallback and is listed in the FT1b.T5 final report.",
       "acceptance": [
-        "PW7 and PW8 are committed after an audit",
+        "PW7 and PW8 are committed (done 2026-12-12, 1bf8a63)",
         "The reply to a comment shows on W-PUB-05 with the Shop badge (B, once PRV-BR-01..03 are done)",
         "No fallback remains for a backend request that is done; each one still open is named in the FT1b.T5 report",
         "The consumer faults R-03, R-11, R-13, R-14 and R-19 are fixed",
@@ -940,7 +940,22 @@
       "id": "PP1",
       "deliverable": "D1",
       "title": "Business web app foundation: package, cp-web-portal BFF, contract generator, security headers, sign-in",
-      "status": "not_started",
+      "status": "built",
+      "status_note": "PP1 (T1-T3 and PRV-BR-10) built 2026-12-12, uncommitted; PP1b (T4-T6) not started.",
+      "decisions_2026_12_12": [
+        "Package frontend/business-web, @carpal/business-web, dev port 3400, Playwright port 3500 (after the PWA's 3000/3100 and the console's 3200/3300).",
+        "BFF copied now (owner): pwa/src/server/bff copied with a provenance header in each file; pwa and admin-console untouched. The shared BFF package (R-01/R-12, console GD-03) is PP2.T0.",
+        "PRV-BR-10 done inside PP1 (owner) instead of the lite-mode fallback, so strict sign-in can be checked in PP1b.",
+        "Language cookie cpw_locale (cookies on localhost are shared across ports, so not the PWA's or the console's); own i18n namespace 'web'; variables CARPAL_WEB_*.",
+        "The portal allowlist is computed, not listed: consumer routes as in the PWA plus every api-host route under /v1/orgs/{org_id}; admin-api, auth and storage hosts answer 404 (SEC-WEB-5)."
+      ],
+      "result_2026_12_12": {
+        "summary": "T1-T3 and PRV-BR-10 built, uncommitted. T1: frontend/business-web from the admin console's setup, with the console's UI layer removed (design system, shell, admin kit, staff session, theme); minimal root layout, home placeholder, 404 and 500; @carpal/business-ui wired as in the PWA (R-05). T2: BFF from pwa/src/server/bff as cp-web-portal: private_key_jwt and DPoP on every token call, no anonymous or cp-ssr grant, 8 h idle / 7 days absolute session (Docs/40 §2.2), a signed-out /api call answers 401 without reaching the backend, the portal allowlist above. T3: tools/contract/generate.ts writes src/lib/api/generated from @carpal/api-contracts 1.5.0: 214 organization operations with their role groups, 10 membership roles and the role table; contract:check passes. PRV-BR-10: see backend_requests.",
+        "checks": "business-web: typecheck, lint (eslint + logical CSS), 15 test files / 145 tests, contract:check, i18n:check (55 keys, namespaces common, format, web), next build. Backend: the unit project passes (pnpm test, 56 files / 376 tests), with a new test that every client, cp-web-portal included, is DPoP-bound. Integration: apps/testing/s11.int.test.ts passes (22; the portal case still answers invalid_client because client authentication runs before the DPoP check). The rest of the integration project was not run.",
+        "acceptance": "'An admin-plane path answers 404 at the BFF' holds in unit tests (forwarder.test.ts: /api/v1/admin/flags, /api/v1/auth/signin). 'Sign-in with a code works against the dev backend' is not yet shown: it needs the hosted sign-in under /id (T4) and the sign-in page (T6), so it moves to PP1b with a strict run (pnpm int:env init --force, then pnpm int:env env for CARPAL_WEB_CLIENT_PRIVATE_JWKS).",
+        "deviations": "No E2E spec yet (Playwright config only). The page security headers are the console's (minus its theme); PP1b.T4 reviews them against SEC-WEB-4, its permissions policy still allows WebAuthn.",
+        "next": "PP1b: T4-T6, then the strict sign-in. pnpm int:env init without --force keeps an existing backend/.env.test, which has no portal key: run it with --force once."
+      },
       "load": "full",
       "depends_on": [],
       "needs_backend": ["PRV-BR-10 (fallback: lite mode until FT1a)"],
@@ -971,6 +986,7 @@
       "screens": ["S-SHARED-06", "S-SHARED-07"],
       "operations": ["me.memberships_list", "subscription.org_get", "notifications.list/unread_count/mark_read"],
       "tasks": [
+        "T0 (added 2026-12-12, from PP1's copy-now decision) Extract the three BFF copies (pwa, admin-console, business-web) into one shared package (backend R-01/R-12, console GD-03): a framework-free core with per-app allowlist, client id and session lifetimes, wired like @carpal/business-ui. Do it before T1, with the PWA and console checks and their strict int suites green.",
         "T1 Design system synced from shared/design-system; EN and FA with RTL; three themes; link shared/business-ui.",
         "T2 Shell: left navigation (Docs/90 §6.1 sections), top bar with the organization switcher and notifications bell, banners (Verification pending, trial days left). The navigation matches the mockup, including Parts and Job log as greyed-out, disabled entries (PRV-GD-11).",
         "T3 Role gating from the role table; the server's 403 shows S-SHARED-07.",
@@ -1328,6 +1344,7 @@
     },
     {"date": "2026-12-11", "stage": "PW7", "summary": "PW5 committed earlier (dca4fb8). PW6 reviewed: nothing to finish, blocked on backend T5.3 group C (PRV-BR-01..03); the owner chose PW7 first. Stage PW7 built (T1-T6, one session), uncommitted: in-browser resize in the upload kit; business-ui ShowcaseSteps, ShowcaseCard, PhotoCheck; Photos list with 'Jobs ready for photos'; New before/after; Check and caption (Blur by default, Keep explicit, AI caption as an approved draft, tags, cover); Send for approval gated on finished blurs; Publish with Ask again. pnpm check green (900 tests), build green, strict smoke EN and FA passed up to Being reviewed, with Sara approving on the /l/cn consent page; that run found and fixed a P11 bug (the consent page said 'link incomplete' after Approve when the customer had logged in first). Found: the backend never sends problem detail, so the customer's answer is not readable (PRV-BR-18 new). Next: PW8 (PW6 waits for the backend)."},
     {"date": "2026-12-12", "stage": "PW8", "summary": "Prerequisites reviewed: PW3-PW5 committed, PW7 built (uncommitted); PRV-BR-06/09/04/13 still open, their fallbacks allow the build. Stage PW8 built (T1-T5 and PW-SYS-01, one session), uncommitted: Workshop manifest per locale with its own id, scope and icons, linked only from /provider; the entry page opens Set up this phone on a device's first run; Set up this phone (business, Add to Home Screen with iOS and 'open in Safari' steps, notifications only after a tap, Sunlight); push switch in the Workshop menu; business pushes open the business notifications list, which switches business and opens the row; the consumer list hands unknown ids to the Workshop for provider members; membership-removed notice after a refused business call. Budget: /provider routes add 67 KB gzip over the app shell (within 120 KB; 147 KB over the strictest base, for FT1b); fixed the largest item, the consumer account menu loading every Workshop screen (/home −46.5 KB gzip). pnpm check green (919 tests), build green, Chromium manifest check clean, strict smoke EN and FA passed (found and fixed an axe listitem error). Push cannot run end to end until PRV-BR-06 (no sender, no VAPID key). Next: FT1a/FT1b for D2; PW6 waits for the backend."},
-    {"date": "2026-12-12", "stage": "PW-Closing", "summary": "Every open item of PW1-PW8 consolidated into the new stage PW-Closing (after PP13, before FT1a): A commit PW7 and PW8 after an audit; B PW6 merged in (comments as the shop, PRV-BR-01..04); C swap each backend fallback when its request lands (PRV-BR-05, 06, 09, 11-18); D split the Workshop chunk per tab and load the media kit only where used; E consumer faults R-03, R-11, R-13, R-14, R-19 (checked open by grep); F staff seed helper and staff and moderation smokes; G owner decisions (PRV-OQ-17 currency, R-16, R-21) and backend/doc hand-overs. R-04, R-06, R-08 and R-17 marked done. FT1b keeps device installs, LCP, axe and the document corrections. Nothing built."}
+    {"date": "2026-12-12", "stage": "PW-Closing", "summary": "Every open item of PW1-PW8 consolidated into the new stage PW-Closing (after PP13, before FT1a): A commit PW7 and PW8 after an audit; B PW6 merged in (comments as the shop, PRV-BR-01..04); C swap each backend fallback when its request lands (PRV-BR-05, 06, 09, 11-18); D split the Workshop chunk per tab and load the media kit only where used; E consumer faults R-03, R-11, R-13, R-14, R-19 (checked open by grep); F staff seed helper and staff and moderation smokes; G owner decisions (PRV-OQ-17 currency, R-16, R-21) and backend/doc hand-overs. R-04, R-06, R-08 and R-17 marked done. FT1b keeps device installs, LCP, axe and the document corrections. Nothing built."},
+    {"date":"2026-12-12","stage":"PP1","summary":"Business web app foundation built in frontend/business-web (uncommitted): package (T1), cp-web-portal BFF copied from the PWA with the computed portal allowlist (T2), organization contract generator, 214 operations and the role table (T3), and PRV-BR-10 in the backend (DPoP binding, portal key and localhost redirect URIs in int-env). typecheck, lint, 145 tests, contract and i18n checks, and the build pass. T4-T6 and the strict sign-in continue as PP1b; the shared BFF package is PP2.T0. See PP1.result_2026_12_12."}
   ]
 }

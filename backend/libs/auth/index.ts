@@ -31,8 +31,9 @@ const D = 24 * H;
  * Registered OAuth clients (40 §2.2): access-token lifetime, refresh-token
  * idle (sliding) and absolute lifetimes (= session lifetime), client kind and
  * token binding. Redirect URIs are configuration (CARPAL_OAUTH_REDIRECT_URIS). The BFF clients are DPoP-bound
- * (GD-06 amendment 2026-11-04); cp-web-admin since S12 (contract 1.3.0, admin console BR-01); cp-web-portal follows
- * when its BFF exists (NI-08).
+ * (GD-06 amendment 2026-11-04); cp-web-admin since S12 (contract 1.3.0, admin console BR-01); cp-web-portal since
+ * its BFF exists (frontend/business-web, provider plan PP1, PRV-BR-10; NI-08). In strict mode the token endpoint
+ * refuses a DPoP-bound client's request without a proof.
  */
 export const CLIENTS = {
   'cp-mobile': { accessTtlS: 300, refreshIdleMs: 30 * D, sessionAbsoluteMs: 90 * D, kind: 'public', binding: 'dpop', audience: 'api' },
@@ -49,7 +50,7 @@ export const CLIENTS = {
     refreshIdleMs: 8 * H,
     sessionAbsoluteMs: 7 * D,
     kind: 'confidential',
-    binding: 'mtls',
+    binding: 'dpop',
     audience: 'api',
   },
   'cp-web-admin': {

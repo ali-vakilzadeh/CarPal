@@ -132,7 +132,7 @@ describe('strict mode: BFF clients (GD-06 amendment 2026-11-04)', () => {
     await refused({ ...base, ...type, client_assertion: await assertion('cp-ssr', ssrKey, { expIn: 3600 }) });
     // Signed with the other client's key.
     await refused({ ...base, ...type, client_assertion: await assertion('cp-ssr', consumerKey) });
-    // A client with no registered key (its BFF does not exist yet, NI-08).
+    // Another client's assertion signed with the wrong key (cp-web-portal: no key registered, or not this one).
     const portal = await token(
       {
         grant_type: 'refresh_token',

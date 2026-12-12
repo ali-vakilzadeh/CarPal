@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// One strict backend for the integration tests of the admin console and the PWA (R-11, backend S25b), without
-// hand-set variables. Plain .mjs without dependencies, like setup-local-node.mjs.
+// One strict backend for the integration tests of the admin console and the PWA (R-11, backend S25b), and for
+// signing in to the business web app (frontend/business-web, PRV-BR-10), without hand-set variables. Plain .mjs without dependencies, like setup-local-node.mjs.
 //
 //   pnpm int:env init [--force]        write backend/.env.test (the backend's side: strict auth, the public keys of
-//                                      cp-web-consumer, cp-ssr and cp-web-admin, redirect URIs, WebAuthn origins,
+//                                      cp-web-consumer, cp-ssr, cp-web-admin and cp-web-portal, redirect URIs, WebAuthn origins,
 //                                      rate-limit scale) and backend/.env.test-clients (the clients' side: their
 //                                      private keys). Both are git-ignored; --force makes new keys.
 //   pnpm int:env backend [--lite]      pnpm dev with backend/.env.test (strict; --lite: CARPAL_STRICT_AUTH=0)
@@ -41,12 +41,13 @@ const STAFF_DOMAIN = 'staff.carpals.test';
 const STAFF_PREFIXES = 'e2e-,bff-int-'; // tools/db/staff.ts TEST_STAFF_PREFIXES
 
 // Redirect URIs and WebAuthn origins of the dev servers and test runs: PWA :3000 and its Playwright :3100 (pwa/README),
-// console :3200 and its Playwright :3300 (frontend/admin-console/README "Integration tests"); cp-mobile and
-// cp-web-portal keep the dev defaults of libs/config (the variable replaces the whole map).
+// console :3200 and its Playwright :3300 (frontend/admin-console/README "Integration tests"), business web app :3400
+// and its Playwright :3500 (frontend/business-web/README); cp-mobile keeps the dev default of libs/config (the variable
+// replaces the whole map).
 const REDIRECT_URIS = {
   'cp-mobile': ['https://carpals.ir/oauth/callback'],
   'cp-web-consumer': ['https://localhost:3000/bff/oauth/callback', 'https://localhost:3100/bff/oauth/callback'],
-  'cp-web-portal': ['https://web.carpals.ir/bff/oauth/callback'],
+  'cp-web-portal': ['https://localhost:3400/bff/oauth/callback', 'https://localhost:3500/bff/oauth/callback'],
   'cp-web-admin': ['https://localhost:3200/bff/oauth/callback', 'https://localhost:3300/bff/oauth/callback'],
 };
 const WEBAUTHN_ORIGINS = ['https://localhost:3000', 'http://localhost:3200', 'http://localhost:3300'];
@@ -70,8 +71,9 @@ function init(force) {
   }
   const pwaKeys = { 'cp-web-consumer': keyPair(), 'cp-ssr': keyPair() };
   const adminKeys = { 'cp-web-admin': keyPair() };
+  const portalKeys = { 'cp-web-portal': keyPair() };
   const publicJwks = Object.fromEntries(
-    Object.entries({ ...pwaKeys, ...adminKeys }).map(([client, key]) => [client, { keys: [publicHalf(key)] }]),
+    Object.entries({ ...pwaKeys, ...adminKeys, ...portalKeys }).map(([client, key]) => [client, { keys: [publicHalf(key)] }]),
   );
   const header = (side) =>
     [
@@ -96,10 +98,11 @@ function init(force) {
   writeFileSync(
     CLIENT_ENV,
     [
-      header('client side: the console and the PWA'),
+      header('client side: the console, the PWA and the business web app'),
       'CARPAL_STRICT_AUTH=1',
       `CARPAL_ADMIN_CLIENT_PRIVATE_JWKS=${quoted(adminKeys)}`,
       `CARPAL_PWA_CLIENT_PRIVATE_JWKS=${quoted(pwaKeys)}`,
+      `CARPAL_WEB_CLIENT_PRIVATE_JWKS=${quoted(portalKeys)}`,
       `CARPAL_API_URL=${API}`,
       `CARPAL_AUTH_URL=${AUTH}`,
       '',

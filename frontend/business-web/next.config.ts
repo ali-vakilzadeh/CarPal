@@ -1,0 +1,23 @@
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { NextConfig } from 'next';
+
+const appDir = dirname(fileURLToPath(import.meta.url));
+const repoDir = join(appDir, '..', '..');
+
+// Copied from pwa/next.config.ts. The linked packages (@carpal/api-contracts, @carpal/business-ui, @carpal/i18n,
+// @carpal/region-config) live in ../../shared and ship TypeScript sources; Turbopack keeps this app as its root and
+// follows the pnpm links into shared/ through an additional root, instead of widening the root to the repository.
+const nextConfig: NextConfig = {
+  reactStrictMode: true,
+  poweredByHeader: false,
+  transpilePackages: ['@carpal/api-contracts', '@carpal/business-ui', '@carpal/i18n', '@carpal/region-config'],
+  turbopack: { root: appDir },
+  experimental: {
+    turbopackAdditionalRoots: {
+      shared: { path: join(repoDir, 'shared') },
+    },
+  },
+};
+
+export default nextConfig;
