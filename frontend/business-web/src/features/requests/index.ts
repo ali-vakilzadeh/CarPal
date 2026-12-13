@@ -12,3 +12,6 @@ export {
   wallDate,
   wallTime,
 } from './model';
+// The AI job runner and the service prefill, shared with the portfolio's showcase editor (PP8).
+export { aiOff, runInsightJob } from './ai-job';
+export { prefillNode } from './job-model';

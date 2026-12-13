@@ -1,0 +1,203 @@
+/* Portfolio of the provider Web UI (PP8): master-detail page, new showcase form, showcase editor with the photo board. */
+.cpw-port-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.cpw-port-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.cpw-port-head .cpw-page-title {
+  margin-block-end: 0;
+}
+.cpw-port-head-actions,
+.cpw-port-actions,
+.cpw-port-item-actions,
+.cpw-port-confirm,
+.cpw-port-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.cpw-port-split {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+}
+@media (min-width: 1024px) {
+  .cpw-port-split {
+    grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+  }
+  .cpw-port-close {
+    display: none;
+  }
+}
+@media (max-width: 1023.98px) {
+  /* One column: the chosen showcase takes the page, the list comes back with Close. */
+  .cpw-port-split.has-detail .cpw-port-master {
+    display: none;
+  }
+  .cpw-port-split:not(.has-detail) .cpw-port-pane {
+    display: none;
+  }
+}
+.cpw-port-master,
+.cpw-port-pane,
+.cpw-port-ready,
+.cpw-port-list,
+.cpw-port-form,
+.cpw-port-editor,
+.cpw-port-step,
+.cpw-port-section,
+.cpw-port-preview,
+.cpw-port-draft {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+.cpw-port-list,
+.cpw-port-photos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cpw-port-label {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.cpw-port-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+.cpw-port-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.cpw-port-filter {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-min);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-inactive);
+  color: var(--ink);
+  text-decoration: none;
+}
+.cpw-port-filter[aria-current] {
+  background: var(--accent-soft);
+  font-weight: 700;
+}
+.cpw-port-filter:focus-visible,
+.cpw-port-close:focus-visible,
+.cpw-port-job:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+.cpw-port-job {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  text-decoration: none;
+}
+.cpw-port-job-body {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+.cpw-port-close {
+  align-self: flex-start;
+}
+.cpw-port-pick {
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  border: 1px dashed var(--border-inactive);
+  text-align: center;
+}
+.cpw-port-form-head,
+.cpw-port-editor-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.cpw-port-editor-title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+.cpw-port-uploads,
+.cpw-port-board {
+  display: grid;
+  gap: var(--space-4);
+}
+@media (min-width: 720px) {
+  .cpw-port-uploads,
+  .cpw-port-board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.cpw-port-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-inactive);
+  min-block-size: 160px;
+}
+.cpw-port-col.is-over {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.cpw-port-photos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.cpw-port-photo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  cursor: grab;
+}
+.cpw-port-photo:active {
+  cursor: grabbing;
+}
+.cpw-port-photo-moves {
+  display: flex;
+  gap: var(--space-1);
+}
+.cpw-port-status {
+  margin: 0;
+  min-block-size: 1lh;
+}
+.cpw-port-cover {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 480px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+}
+.cpw-port-draft {
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+}

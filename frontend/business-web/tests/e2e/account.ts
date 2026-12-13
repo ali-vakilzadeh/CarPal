@@ -33,7 +33,7 @@ interface Mail {
 }
 
 /** The newest mail of `template` to `to` after `since`. */
-async function readMail(to: string, template: string, since: string): Promise<Mail> {
+export async function readMail(to: string, template: string, since: string): Promise<Mail> {
   let found: Mail | undefined;
   await expect
     .poll(

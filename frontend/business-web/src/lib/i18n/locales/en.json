@@ -580,6 +580,43 @@
           "other": "Other"
         }
       }
+    },
+    "portfolio": {
+      "create": "Create showcase",
+      "loadMore": "Load more",
+      "detailLabel": "Showcase",
+      "close": "Back to the portfolio",
+      "pick": "Choose a showcase to edit it, or create a new one.",
+      "pickOnly": "Choose a showcase to see it.",
+      "visitError": "This visit could not be loaded.",
+      "consent": {
+        "not_required": "Customer not asked yet",
+        "requested": "Waiting for the customer",
+        "granted": "Customer approved",
+        "withdrawn": "Customer withdrew approval"
+      },
+      "arrange": {
+        "empty": "Drag a photo here.",
+        "movesLabel": "Move photo {{n, number}}",
+        "toAfter": "Move to After",
+        "toBefore": "Move to Before",
+        "earlier": "Move earlier",
+        "later": "Move later",
+        "moved": "Moved to {{column}}, place {{n, number}}.",
+        "hint": "Drag photos between Before and After, or use the move buttons. The first Before photo is shown with the first After photo, and so on."
+      },
+      "saveDraft": "Save draft",
+      "saved": "Draft saved.",
+      "archive": "Archive",
+      "archiveAsk": "Archive this showcase? It will leave your portfolio.",
+      "archiveLive": "Archive this showcase? Customers will no longer see it on your page.",
+      "archiveConfirm": "Yes, archive",
+      "viewPublic": "View public page",
+      "rejected": "CarPal did not publish this showcase.",
+      "blurFailed": "Blurring failed, so this photo cannot be sent to the customer.",
+      "noVisit": "This showcase is not linked to a visit, so the customer cannot be asked.",
+      "attachFailed_one": "One photo could not be added to the showcase.",
+      "attachFailed_other": "{{count, number}} photos could not be added to the showcase."
     }
   }
 }
