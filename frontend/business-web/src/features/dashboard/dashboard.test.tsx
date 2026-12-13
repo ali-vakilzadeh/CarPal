@@ -34,7 +34,14 @@ const job = (o: Partial<Appointment>): Appointment =>
     id: 'j',
     created_at: new Date(Date.now() - 3_600_000).toISOString(),
     status: 'confirmed',
-    vehicle: { id: 'v', brand: { text: 'Peugeot', locale: 'en' }, model: { text: '206', locale: 'en' }, series: null, year: 2015, nickname: null },
+    vehicle: {
+      id: 'v',
+      brand: { text: 'Peugeot', locale: 'en' },
+      model: { text: '206', locale: 'en' },
+      series: null,
+      year: 2015,
+      nickname: null,
+    },
     safety_flag: false,
     urgency_level: 'medium',
     confirmed_start_at: new Date().toISOString(),
@@ -47,7 +54,11 @@ const job = (o: Partial<Appointment>): Appointment =>
   }) as Appointment;
 
 const handlers: Handlers = {
-  'provider.profile_get': () => ({ profile_completeness: 60, completeness_gaps: ['hours_set', 'portfolio_items', 'reviews'], measured_response_time_minutes: 95 }),
+  'provider.profile_get': () => ({
+    profile_completeness: 60,
+    completeness_gaps: ['hours_set', 'portfolio_items', 'reviews'],
+    measured_response_time_minutes: 95,
+  }),
   'provider.appointments_list': (a) => {
     switch (a.query?.group) {
       case 'new':
@@ -102,13 +113,17 @@ describe('Dashboard (PP5.T1)', () => {
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
       '/en/provider/requests?s=upcoming&r=brakes',
       '/en/provider/requests?s=upcoming&r=calm',
-      '/en/provider/requests?s=upcoming&r=lift',
+      '/en/provider/requests?s=workshop&r=lift', // checked in: the workshop segment (PP5b)
     ]);
     expect(await screen.findByText('1 safety-critical')).toBeInTheDocument();
     expect(await screen.findByText('1 review without a reply · 1 approval request')).toBeInTheDocument();
     expect(screen.getByText('Profile 60% complete')).toBeInTheDocument();
     const finish = screen.getByTestId('finish-items');
-    expect(within(finish).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/en/provider/profile', '/en/provider/portfolio']);
+    expect(
+      within(finish)
+        .getAllByRole('link')
+        .map((a) => a.getAttribute('href')),
+    ).toEqual(['/en/provider/profile', '/en/provider/portfolio']);
     expect(await screen.findByTestId('dashboard-figures')).toHaveTextContent('120');
     expect(calls).toContain('provider.insights_get');
     expect(calls).toContain('review_approvals.list');

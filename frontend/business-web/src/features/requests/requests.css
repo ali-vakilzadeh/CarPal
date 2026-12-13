@@ -219,3 +219,35 @@
 .cpw-req-days > * {
   flex: 0 0 auto;
 }
+
+/* PP5b: the job, Close job and the team side of a request. */
+.cpw-job-pair {
+  display: grid;
+  gap: var(--space-3);
+}
+@media (min-width: 640px) {
+  .cpw-job-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* PRV-GD-11: the parts actions are there but greyed out until parts search (PX1). */
+.cpw-job-soon {
+  opacity: 0.6;
+}
+.cpw-req-msg.is-internal {
+  max-inline-size: 100%;
+  background: var(--surface-2, transparent);
+  border-inline-start: 3px solid var(--border-inactive);
+}
+.cpw-team-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.cpw-team-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}

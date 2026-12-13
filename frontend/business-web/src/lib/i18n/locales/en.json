@@ -347,12 +347,14 @@
       "empty": {
         "new": "No new requests. New ones appear here and on the dashboard.",
         "proposed": "No proposed times waiting for the customer.",
-        "upcoming": "No booked visits coming up."
+        "upcoming": "No booked visits coming up.",
+        "workshop": "No cars in the workshop right now."
       },
       "loadMore": "Load more",
       "detailLabel": "Chosen request",
       "close": "Back to the list",
-      "pick": "Choose a request to see it here."
+      "pick": "Choose a request to see it here.",
+      "workshop": "In the workshop"
     },
     "dashboard": {
       "today": "Today’s appointments",
@@ -365,6 +367,61 @@
       "profileViews": "Profile views",
       "requestsReceived": "Requests",
       "directions": "Directions taps"
+    },
+    "jobs": {
+      "findParts": "Find parts",
+      "askVendor": "Ask a vendor",
+      "partsSoon": "Parts search comes in a later version.",
+      "estimateFailed": "The status changed, but the cost estimate was not saved. Put the amount in a note for the customer.",
+      "cancelled": "This visit was cancelled."
+    },
+    "internalNotes": {
+      "title": "Internal notes",
+      "hint": "Only your team sees these.",
+      "empty": "No internal notes yet.",
+      "error": "Internal notes could not be loaded.",
+      "label": "New internal note",
+      "add": "Add note"
+    },
+    "team": {
+      "title": "Assigned staff",
+      "empty": "No one is assigned yet.",
+      "member": "Team member",
+      "role": "Role",
+      "roles": {
+        "service_advisor": "Service advisor",
+        "technician": "Technician"
+      },
+      "choose": "Choose a member",
+      "loadingMembers": "Loading members",
+      "chooseFirst": "Choose a member first.",
+      "add": "Assign",
+      "removeShort": "Remove",
+      "remove": "Remove {{name}}",
+      "already": "This person already has this role on the job.",
+      "notMember": "This person is no longer an active member.",
+      "failed": "That did not work. Try again.",
+      "error": "The assigned staff could not be loaded.",
+      "membersError": "The team list could not be loaded.",
+      "askOwner": "Only the owner or a manager can change who is assigned."
+    },
+    "customerNotes": {
+      "title": "Private notes about this customer",
+      "hint": "Only your team sees these notes about {{name}}. They stay with the customer across visits.",
+      "unavailable": "Private notes are not available for this request.",
+      "empty": "No notes about this customer yet.",
+      "error": "The notes could not be loaded.",
+      "label": "New note",
+      "add": "Save note",
+      "editLabel": "Edit note",
+      "editAria": "Edit note: {{text}}",
+      "deleteAria": "Delete note: {{text}}",
+      "edit": "Edit",
+      "save": "Save",
+      "delete": "Delete",
+      "confirmDelete": "Delete this note?",
+      "required": "Write the note first.",
+      "changed": "Someone else changed this note. The latest version is shown."
     }
   }
 }

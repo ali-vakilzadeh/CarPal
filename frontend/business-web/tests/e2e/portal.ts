@@ -86,3 +86,23 @@ export async function readyBusiness(page: Page, name: string): Promise<string> {
   });
   return orgId;
 }
+
+/** A JPEG drawn in the browser. */
+export async function jpeg(page: Page, w: number, h: number): Promise<Buffer> {
+  const b64 = await page.evaluate(
+    async ({ w, h }) => {
+      const c = new OffscreenCanvas(w, h);
+      const g = c.getContext('2d')!;
+      for (let i = 0; i < 200; i++) {
+        g.fillStyle = `hsl(${(i * 37) % 360} 60% 50%)`;
+        g.fillRect((i * 97) % w, (i * 53) % h, 40, 40);
+      }
+      const bytes = new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg', quality: 0.9 })).arrayBuffer());
+      let s = '';
+      for (const b of bytes) s += String.fromCharCode(b);
+      return btoa(s);
+    },
+    { w, h },
+  );
+  return Buffer.from(b64, 'base64');
+}

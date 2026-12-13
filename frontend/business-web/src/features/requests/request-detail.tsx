@@ -7,7 +7,8 @@
 // (on request, a labelled draft; the screen works with the AI off) and the customer-visible messages.
 // Opening a new request moves it to provider_reviewing once per request (StrictMode-safe); a refused move only
 // reloads. Every change puts the server's appointment into the cache and refreshes the lists the dashboard and the
-// list share. Not here yet: the job page of a booked visit, the participants and the private notes (PP5b).
+// list share. PP5b (T3-T4): a booked visit shows its job (job-panel.tsx: status actions and Close job), and every
+// request shows the team side (team.tsx): internal notes, the assigned staff and the private customer notes.
 import type { AiInsight, Appointment, AppointmentNote, MediaAttachmentView, PreVisitReport as Report } from '@carpal/api-contracts';
 import { PreVisitReport, StateBlock, StatusChip, appointmentTone, urgencyTone, type PreVisitData } from '@carpal/business-ui';
 import { useQueryClient } from '@tanstack/react-query';
@@ -24,6 +25,8 @@ import { useT } from '@/lib/i18n/client';
 import type { MessageKey, Translate } from '@/lib/i18n/keys';
 import { aiOff, runInsightJob } from './ai-job';
 import { AnswerSheet, type SheetMode } from './answer-sheet';
+import { JobPanel } from './job-panel';
+import { hasJobPage } from './job-model';
 import {
   answersOf,
   durationText,
@@ -35,6 +38,7 @@ import {
   slotSuggestion,
   vehicleLine,
 } from './model';
+import { InternalNotes, JobTeam } from './team';
 
 const POLL_MS = 30_000;
 
@@ -59,6 +63,15 @@ export function RequestDetail({ orgId, appointmentId }: { orgId: string; appoint
   const changed = (next: Appointment) => {
     queryClient.setQueryData(apiQueryKey('provider.appointments_get', { path }), next);
     void queryClient.invalidateQueries({ queryKey: ['provider.appointments_list'] });
+  };
+
+  /** A 409 INVALID_TRANSITION on the job: reload and say what it is now. */
+  const stale = async () => {
+    const fresh = await api.api('provider.appointments_get', { path }).catch(() => null);
+    if (fresh) {
+      changed(fresh);
+      setChangedTo(t(`provider.status.${fresh.status}` as MessageKey));
+    } else void q.refetch();
   };
 
   // Opening a new request starts the review (requested → provider_reviewing), once per request.
@@ -90,6 +103,8 @@ export function RequestDetail({ orgId, appointmentId }: { orgId: string; appoint
   const r = report.data ?? null;
   const answers = answersOf(a);
   const visible = (notes.data?.items ?? []).filter((n) => n.note_type === 'customer_visible');
+  const internal = (notes.data?.items ?? []).filter((n) => n.note_type === 'internal');
+  const job = hasJobPage(a);
 
   return (
     <article className="cpw-req-detail" aria-labelledby="req-title" data-testid="request-detail">
@@ -144,9 +159,23 @@ export function RequestDetail({ orgId, appointmentId }: { orgId: string; appoint
           text={t('provider.requests.detail.booked', { time: shop.date(a.confirmed_start_at, 'dateTime') })}
         />
       ) : null}
+      {job ? (
+        <JobPanel
+          key={a.id}
+          a={a}
+          orgId={orgId}
+          readAt={q.dataUpdatedAt}
+          onChanged={(next) => {
+            setChangedTo(null);
+            changed(next);
+            void notes.refetch();
+          }}
+          onStale={() => void stale()}
+        />
+      ) : null}
       {isDeclined(a) ? (
         <p className="cpw-text">{t('provider.requests.detail.declined')}</p>
-      ) : a.status === 'cancelled' && a.cancellation_reason ? (
+      ) : a.status === 'cancelled' && a.cancellation_reason && !job ? (
         <p className="cpw-text cpw-user-text" dir="auto">
           {t('provider.requests.detail.reason', { reason: a.cancellation_reason })}
         </p>
@@ -181,6 +210,8 @@ export function RequestDetail({ orgId, appointmentId }: { orgId: string; appoint
             </section>
           ) : null}
           <Messages notes={visible} failed={notes.isError} />
+          <InternalNotes a={a} orgId={orgId} notes={internal} failed={notes.isError} onAdded={() => void notes.refetch()} />
+          <JobTeam a={a} orgId={orgId} />
         </div>
       </div>
 

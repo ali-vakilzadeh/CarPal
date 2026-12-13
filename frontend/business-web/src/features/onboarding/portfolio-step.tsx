@@ -10,13 +10,13 @@
 import type { PortfolioItem } from '@carpal/api-contracts';
 import { StateBlock } from '@carpal/business-ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { useId, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Badge } from '@/components/ds/badge';
 import { Banner } from '@/components/ds/banner';
 import { Button } from '@/components/ds/button';
-import { cx } from '@/components/ds/cx';
 import { Icon } from '@/components/ds/icon';
 import { TextField } from '@/components/ds/text-field';
+import { SelectField } from '@/components/fields/select-field';
 import { UploadZone, discardGroup, releaseGroup, uploadsOf, useUploads, whenReady } from '@/features/media';
 import { ApiProblem } from '@/lib/api/problem';
 import { apiQueryKey, useApiClient, useApiQuery } from '@/lib/api/query';
@@ -320,54 +320,5 @@ function JobForm({ orgId, beforeGroup, afterGroup }: { orgId: string; beforeGrou
         ) : null}
       </div>
     </form>
-  );
-}
-
-/** A native select in the design system's field (the app has no SelectField yet). */
-function SelectField({
-  label,
-  value,
-  onChange,
-  options,
-  placeholder,
-  error,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  options: readonly { value: string; label: string }[];
-  placeholder: string;
-  error?: string;
-}) {
-  const id = `cpw-sel${useId()}`;
-  return (
-    <div className={cx('cp-field', !!error && 'is-error')}>
-      <label className="cp-field-label" htmlFor={id}>
-        {label}
-      </label>
-      <div className="cp-field-box">
-        <select
-          id={id}
-          className="cp-field-input"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-d` : undefined}
-        >
-          <option value="">{placeholder}</option>
-          {options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-      </div>
-      {error ? (
-        <p id={`${id}-d`} className="cp-field-hint">
-          <Icon name="alert" size={16} />
-          {error}
-        </p>
-      ) : null}
-    </div>
   );
 }

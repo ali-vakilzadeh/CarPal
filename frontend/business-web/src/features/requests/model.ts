@@ -45,12 +45,23 @@ export function oldestWaitingMinutes(items: readonly Pick<Appointment, 'status' 
 /**
  * P-REQ-01 segments. 'new' and 'proposed' share one read (provider.appointments_list group=new holds requested,
  * provider_reviewing and alternative_proposed, backend PROVIDER_GROUPS) split in the browser; 'upcoming' is the
- * confirmed visits (group=upcoming).
+ * confirmed visits (group=upcoming); 'workshop' the checked-in ones (group=in_progress).
  */
-export const SEGMENTS = ['new', 'proposed', 'upcoming'] as const;
+export const SEGMENTS = ['new', 'proposed', 'upcoming', 'workshop'] as const;
 export type Segment = (typeof SEGMENTS)[number];
 
-export const segmentGroup = (s: Segment): 'new' | 'upcoming' => (s === 'upcoming' ? 'upcoming' : 'new');
+/** 'workshop' (PP5.T3): the cars in the shop after check-in (group=in_progress), so a job stays listed while worked on. */
+export const segmentGroup = (s: Segment): 'new' | 'upcoming' | 'in_progress' =>
+  s === 'upcoming' ? 'upcoming' : s === 'workshop' ? 'in_progress' : 'new';
+
+/** The segment that lists a request now, for links into the list (the dashboard's appointments). */
+export function segmentOf(a: Pick<Appointment, 'status'>): Segment {
+  if (a.status === 'requested' || a.status === 'provider_reviewing') return 'new';
+  if (a.status === 'alternative_proposed') return 'proposed';
+  if (a.status === 'checked_in' || a.status === 'in_progress' || a.status === 'awaiting_parts' || a.status === 'ready_for_pickup')
+    return 'workshop';
+  return 'upcoming';
+}
 
 export const isSegment = (s: string | null): s is Segment => (SEGMENTS as readonly (string | null)[]).includes(s);
 

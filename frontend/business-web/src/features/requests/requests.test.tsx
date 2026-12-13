@@ -135,7 +135,11 @@ describe('Requests list (PP5.T2, P-REQ-01)', () => {
     nav.search = 's=proposed';
     const calls = renderPage({ 'provider.appointments_list': newPage });
     const list = await screen.findByTestId('request-list');
-    expect(within(list).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/en/provider/requests?s=proposed&r=prop']);
+    expect(
+      within(list)
+        .getAllByRole('link')
+        .map((a) => a.getAttribute('href')),
+    ).toEqual(['/en/provider/requests?s=proposed&r=prop']);
     expect(calls.filter((c) => c.opId === 'provider.appointments_list').map((c) => c.args.query?.group)).toEqual(['new']);
   });
 
@@ -164,7 +168,12 @@ describe('Chosen request (PP5.T2, P-REQ-02)', () => {
       'provider.appointments_list': newPage,
       'provider.appointments_get': () => current,
       'provider.appointments_transition': (a) => {
-        current = { ...current, status: (a.body as { to: Appointment['status'] }).to, version: 2, allowed_transitions: ['confirmed', 'alternative_proposed', 'cancelled'] };
+        current = {
+          ...current,
+          status: (a.body as { to: Appointment['status'] }).to,
+          version: 2,
+          allowed_transitions: ['confirmed', 'alternative_proposed', 'cancelled'],
+        };
         return current;
       },
     });

@@ -2,7 +2,7 @@
 // run: README "Strict sign-in"). A customer files two requests with a published business, one safety-critical; the
 // owner's requests page lists the safety one first, opening it marks it as being reviewed and shows the safety banner,
 // and the owner proposes another time with a note the customer can read. The dashboard flags the safety-critical one.
-// Completion (Ch.7) and private notes are PP5b.
+// Completion (Ch.7) and private customer notes are jobs.spec.ts (PP5b).
 import { expect, test, type Page } from '@playwright/test';
 import { backendUp } from './account';
 import { ok, readyBusiness, signIn, type Json } from './portal';

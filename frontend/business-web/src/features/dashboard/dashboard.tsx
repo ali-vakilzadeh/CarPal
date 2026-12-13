@@ -16,7 +16,7 @@ import { Banner } from '@/components/ds/banner';
 import { Button, buttonClass } from '@/components/ds/button';
 import { Icon } from '@/components/ds/icon';
 import { Meter } from '@/components/ds/meter';
-import { isSafetyCritical, oldestWaitingMinutes } from '@/features/requests';
+import { isSafetyCritical, oldestWaitingMinutes, segmentOf } from '@/features/requests';
 import { providerMay, sectionPath, startPath, useActiveBusiness } from '@/features/shell';
 import { useApiQuery } from '@/lib/api/query';
 import { useFormat } from '@/lib/format/client';
@@ -128,7 +128,7 @@ function TodaysAppointments({ orgId }: { orgId: string }) {
     void today.refetch();
     void floor.refetch();
   };
-  const requestHref = (a: Appointment) => `${sectionPath(locale, 'requests')}?s=upcoming&r=${encodeURIComponent(a.id)}`;
+  const requestHref = (a: Appointment) => `${sectionPath(locale, 'requests')}?s=${segmentOf(a)}&r=${encodeURIComponent(a.id)}`;
   return (
     <section className="cpw-stack-sm cpw-dash-card" aria-labelledby="dash-today">
       <h2 id="dash-today" className="cpw-onb-section-title">

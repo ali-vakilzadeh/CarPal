@@ -95,7 +95,7 @@ export function RequestsPage() {
                   data-segment={seg}
                   replace
                 >
-                  {t(`provider.requests.segments.${seg}`)}
+                  {seg === 'workshop' ? t('web.requests.workshop') : t(`provider.requests.segments.${seg}`)}
                   {n !== null && n > 0 ? <span className="cpw-req-segment-count">{f.number(n)}</span> : null}
                 </Link>
               );

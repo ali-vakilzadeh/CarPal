@@ -2,9 +2,9 @@
 // acceptance run: README "Strict sign-in"). Step 1 creates the business, the wizard moves to the location step and
 // the business becomes the active one; leaving and coming back resumes where the owner left. The map needs WebGL:
 // when the headless browser has none, the step shows its no-map notice and the test checks the resume without a pin.
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { backendUp } from './account';
-import { bff, ok, readyBusiness, signIn, type Json } from './portal';
+import { bff, jpeg, ok, readyBusiness, signIn, type Json } from './portal';
 
 test.beforeEach(async ({ request }) => {
   test.skip(!(await backendUp(request)), 'needs the backend (`pnpm int:env backend` in backend/)');
@@ -80,26 +80,6 @@ test('a new owner creates a business, reaches the location step and resumes ther
     { timeout: 30_000 },
   );
 });
-
-/** A JPEG drawn in the browser. */
-async function jpeg(page: Page, w: number, h: number): Promise<Buffer> {
-  const b64 = await page.evaluate(
-    async ({ w, h }) => {
-      const c = new OffscreenCanvas(w, h);
-      const g = c.getContext('2d')!;
-      for (let i = 0; i < 200; i++) {
-        g.fillStyle = `hsl(${(i * 37) % 360} 60% 50%)`;
-        g.fillRect((i * 97) % w, (i * 53) % h, 40, 40);
-      }
-      const bytes = new Uint8Array(await (await c.convertToBlob({ type: 'image/jpeg', quality: 0.9 })).arrayBuffer());
-      let s = '';
-      for (const b of bytes) s += String.fromCharCode(b);
-      return btoa(s);
-    },
-    { w, h },
-  );
-  return Buffer.from(b64, 'base64');
-}
 
 test('steps 5 and 6: a private photo job, then hours that become availability rules @pilot', async ({ page }) => {
   await signIn(page, '/en/provider/start');
