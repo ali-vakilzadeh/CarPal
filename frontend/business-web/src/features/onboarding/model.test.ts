@@ -147,9 +147,14 @@ describe('the profile step 1 writes', () => {
     expect(preferredOf(null)).toBe('phone');
   });
 
-  it('a new profile gets the modes of its type; a changed type resets them', () => {
+  it('a new profile gets the modes of its type; a changed type resets them but keeps pick-up and travelling', () => {
     expect(profileWrite(null, choices({ type: 'mobile_mechanic' })).service_modes).toEqual(['mobile']);
-    expect(profileWrite(profile(), choices({ type: 'body_shop' })).service_modes).toEqual(['in_shop']);
+    expect(profileWrite(profile(), choices({ type: 'body_shop' })).service_modes).toEqual(['in_shop', 'pickup_dropoff']);
+    expect(profileWrite(profile({ service_modes: ['in_shop'] }), choices({ type: 'body_shop' })).service_modes).toEqual(['in_shop']);
+    // Travelling was the old type's base, not a choice: it does not follow the shop to a new type.
+    expect(
+      profileWrite(profile({ provider_type: 'mobile_mechanic', service_modes: ['mobile'] }), choices({ type: 'body_shop' })).service_modes,
+    ).toEqual(['in_shop']);
     expect(profileWrite(null, choices()).warranty_offered).toBe(false);
   });
 });

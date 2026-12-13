@@ -104,6 +104,91 @@ export default function PreviewStep({ orgId, data, onDone, onGoTo, onFinish }: P
   );
 }
 
+// ---------------------------------------------------------------- profile editor (PP7.T3)
+
+export interface ProfilePreviewProps {
+  orgId: string;
+  data: SetupData;
+  onGoTo: (step: WebStep) => void;
+  /** provider.publish is P+. */
+  canPublish: boolean;
+}
+
+/**
+ * P-PROF-05 in the profile editor: what customers see, the completeness with its gaps, and publishing. Saved changes of
+ * a published profile are live at once (provider.profile_put writes the public row; there is no second copy to
+ * publish), so publishing is offered only while the business is not public yet.
+ */
+export function ProfilePreview({ orgId, data, onGoTo, canPublish }: ProfilePreviewProps) {
+  const t = useT();
+  const locale = useLocale();
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  const { pwaUrl } = useSetupSettings();
+  const path = { org_id: orgId };
+  const profile = useApiQuery('provider.profile_get', { path }, { refetchOnMount: 'always' });
+  const org = useApiQuery('org.get', { path });
+  const [unmet, setUnmet] = useState<string[] | null>(null);
+  const [failed, setFailed] = useState<MessageKey | null>(null);
+  const [saving, setSaving] = useState(false);
+  const live = profile.data?.public_status === 'published';
+  const slug = org.data?.slug;
+
+  const publish = async () => {
+    setUnmet(null);
+    setFailed(null);
+    setSaving(true);
+    try {
+      await api.api('provider.publish', { path });
+      await Promise.all(
+        (['provider.profile_get', 'org.get', 'me.memberships_list'] as const).map((op) =>
+          queryClient.invalidateQueries({ queryKey: apiQueryKey(op) }),
+        ),
+      );
+    } catch (err) {
+      if (err instanceof ApiProblem && err.code === 'PUBLISH_REQUIREMENTS_UNMET') setUnmet([...err.requirements]);
+      else {
+        console.warn('profile not published', err);
+        setFailed('web.onboarding.preview.publishFailed');
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="cpw-onb-form">
+      {profile.data ? (
+        live ? (
+          <Banner tone="success" icon="check" title={t('web.profile.liveTitle')} text={t('web.profile.live')}>
+            {slug ? (
+              <div className="pwa-banner-actions">
+                <a href={`${pwaUrl}/${locale}/shop/${encodeURIComponent(slug)}`} target="_blank" rel="noopener" className="cpw-link">
+                  {t('web.profile.openPublic')}
+                </a>
+              </div>
+            ) : null}
+          </Banner>
+        ) : (
+          <Banner tone="info" icon="info" title={t('web.profile.draftTitle')} text={t(canPublish ? 'web.profile.draft' : 'web.profile.draftAsk')} />
+        )
+      ) : null}
+      {unmet ? <UnmetList requirements={unmet} onGoTo={onGoTo} /> : null}
+      <StepFailed message={failed} />
+      {profile.data && !live && canPublish ? (
+        <div className="cpw-onb-actions">
+          <Button variant="primary" loading={saving} onClick={() => void publish()}>
+            {t('web.onboarding.preview.publish')}
+          </Button>
+        </div>
+      ) : null}
+      <Preview orgId={orgId} data={data} />
+      <Completeness orgId={orgId} onGoTo={onGoTo} />
+      <AiSuggestions orgId={orgId} onGoTo={onGoTo} />
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- completeness
 
 function Completeness({ orgId, onGoTo }: { orgId: string; onGoTo: (s: WebStep) => void }) {

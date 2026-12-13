@@ -154,11 +154,21 @@ export function profileWrite(existing: ProviderProfile | null, c: ProfileChoices
     provider_type: c.type,
     ...(Object.keys(description).length ? { description_translations: description } : {}),
     ...(c.languages.length ? { languages_spoken: [...c.languages] } : {}),
-    service_modes: existing && existing.provider_type === c.type ? existing.service_modes : serviceModesFor(c.type),
+    service_modes: existing && existing.provider_type === c.type ? existing.service_modes : modesForNewType(existing, c.type),
     price_tier: c.priceTier,
     warranty_offered: existing?.warranty_offered ?? false,
     contact_channels: channels,
   };
+}
+
+/**
+ * A new business type brings its base modes. Pick-up and travelling the shop chose on top of its old
+ * type stay (the profile editor saves live), but a mode that was only the old type's base does not.
+ */
+function modesForNewType(existing: ProviderProfile | null, type: ProviderType): ServiceMode[] {
+  const oldBase = existing ? serviceModesFor(existing.provider_type) : [];
+  const chosen = (existing?.service_modes ?? []).filter((m) => (m === 'mobile' || m === 'pickup_dropoff') && !oldBase.includes(m));
+  return [...new Set([...serviceModesFor(type), ...chosen])];
 }
 
 /** The channel the profile marks as preferred, as step 1 offers it. */
@@ -419,7 +429,13 @@ export function hoursFromSpec(spec: HoursSpec | null | undefined): DayHours[] | 
 }
 
 /** Appointment types offered (AppointmentType), in the order of Docs/11 step 6. */
-export const APPOINTMENT_TYPES = ['diagnosis', 'repair', 'inspection', 'bodywork_estimate', 'parts_installation'] as const satisfies readonly AppointmentType[];
+export const APPOINTMENT_TYPES = [
+  'diagnosis',
+  'repair',
+  'inspection',
+  'bodywork_estimate',
+  'parts_installation',
+] as const satisfies readonly AppointmentType[];
 
 /** Slot lengths offered (AvailabilityRuleWrite.slot_duration_minutes 15-480). */
 export const SLOT_CHOICES = [30, 45, 60, 90, 120] as const;
@@ -436,7 +452,12 @@ export interface Capacity {
 }
 
 /** One appointment at a time and no buffer: what every plan allows (the rest needs the capacity tools). */
-export const DEFAULT_CAPACITY: Capacity = { slotMinutes: 60, types: ['diagnosis', 'repair', 'inspection'], bufferMinutes: 0, concurrent: 1 };
+export const DEFAULT_CAPACITY: Capacity = {
+  slotMinutes: 60,
+  types: ['diagnosis', 'repair', 'inspection'],
+  bufferMinutes: 0,
+  concurrent: 1,
+};
 
 /** A buffer or more than one appointment at a time needs appointment_capacity_tools_enabled (else ENTITLEMENT_REQUIRED). */
 export const needsCapacityTools = (c: Capacity) => c.concurrent > 1 || c.bufferMinutes > 0;
@@ -496,7 +517,12 @@ export type RuleChange =
  * rules made in the Workshop app, must not leave two rules a day). Creates and updates come first and deletes last,
  * so a refusal of the settings (ENTITLEMENT_REQUIRED on the first write) leaves the saved week as it was.
  */
-export function planRules(hours: readonly DayHours[], c: Capacity, locationId: string, existing: readonly AvailabilityRule[]): RuleChange[] {
+export function planRules(
+  hours: readonly DayHours[],
+  c: Capacity,
+  locationId: string,
+  existing: readonly AvailabilityRule[],
+): RuleChange[] {
   const mine = existing.filter((r) => r.location_id === locationId && r.status !== 'inactive');
   const used = new Set<string>();
   const writes: RuleChange[] = [];

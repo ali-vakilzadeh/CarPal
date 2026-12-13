@@ -1,0 +1,25 @@
+/* Profile section of the provider Web UI (PP7: P-PROF-01..05). Logical properties only. */
+.cpw-prof-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.cpw-prof-page .cpw-page-title {
+  margin-block-end: 0;
+}
+.cpw-prof-tabs {
+  align-self: flex-start;
+  flex-wrap: wrap;
+}
+.cpw-prof-saved {
+  color: var(--success);
+  font-weight: 600;
+}
+/* An empty live region stays in the accessibility tree but takes no gap slot. */
+.cpw-prof-status:empty {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

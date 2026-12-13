@@ -21,3 +21,16 @@ export {
   type DayHours,
   type RuleChange,
 } from './model';
+
+// The business set-up's step forms, reused by the profile editor (PP7.T1) in its editing mode (SetupProvider editing),
+// and the preview with publishing (PP7.T3).
+export {
+  BusinessStep,
+  ProfilePreview,
+  SetupProvider,
+  SetupSteps,
+  type SetupData,
+  type SetupSettings,
+  type StepDone,
+} from './onboarding';
+export { regionCountry, type WebStep } from './model';

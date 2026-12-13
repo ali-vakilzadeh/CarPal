@@ -1,14 +1,16 @@
-// A section of the provider Web UI (PP2b.T3). Built sections (PP5: Dashboard, Requests; PP6: Calendar) render their page; until its
+// A section of the provider Web UI (PP2b.T3). Built sections (PP5: Dashboard, Requests; PP6: Calendar; PP7: Profile) render their page; until its
 // stage builds it, each other section shows its name and the stage that builds it. SectionGate shows S-SHARED-07 to a role that may not open the section; the soon sections (Parts,
 // Job log; PRV-GD-11) and unknown names have no page.
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { CalendarPage } from '@/features/calendar';
 import { DashboardPage } from '@/features/dashboard';
+import { ProfilePage } from '@/features/profile';
 import { RequestsPage } from '@/features/requests';
 import { OPEN_SECTIONS, SECTION_SEGMENT, SectionGate, sectionOfSegment, type SectionKey } from '@/features/shell';
 import { getTranslator } from '@/lib/i18n/dictionary';
 import { isLocale } from '@/lib/i18n/locales';
+import { setupSettings } from '../setup-settings';
 import { SectionPlaceholder } from './placeholder';
 
 type Params = Promise<{ locale: string; section: string }>;
@@ -18,6 +20,7 @@ const BUILT: Partial<Record<SectionKey, () => React.ReactNode>> = {
   dashboard: () => <DashboardPage />,
   requests: () => <RequestsPage />,
   calendar: () => <CalendarPage />,
+  profile: () => <ProfilePage settings={setupSettings()} />,
 };
 
 export const dynamicParams = false;

@@ -27,6 +27,8 @@ export const PURPOSE_KINDS: Partial<Record<UploadPurpose, readonly UploadKind[]>
   appointment_photo: ['image', 'video'],
   // CarPal Workshop's optional licence photo (provider plan PW2.T6); private, owned by the organization.
   verification_document: ['image', 'pdf'],
+  // The business web's certificates (provider plan PP7.T2); private, owned by the organization.
+  certification_document: ['image', 'pdf'],
   // CarPal Workshop Close job: the invoice photo on the job log of a completed visit (provider plan PW4.T3); private, owned by the organization.
   job_log_photo: ['image'],
   // CarPal Workshop before/after showcase photos (provider plan PW7); public once published, owned by the organization.

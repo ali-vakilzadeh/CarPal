@@ -15,6 +15,7 @@
 @import '../features/requests/requests.css';
 @import '../features/dashboard/dashboard.css';
 @import '../features/calendar/calendar.css';
+@import '../features/profile/profile.css';
 
 @theme {
   --color-*: initial;

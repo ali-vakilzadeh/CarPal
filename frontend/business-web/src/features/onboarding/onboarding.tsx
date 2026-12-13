@@ -68,6 +68,11 @@ const VerificationStep = lazy(() => import('./verification-step'));
 const PreviewStep = lazy(() => import('./preview-step'));
 const PublishedView = lazy(() => import('./preview-step').then((m) => ({ default: m.PublishedView })));
 
+/** The step forms the profile editor reuses (provider plan PP7.T1), still loaded only when shown. */
+export const SetupSteps = { location: LocationStep, services: ServicesStep, brands: BrandsStep, portfolio: PortfolioStep } as const;
+/** The preview, completeness and publish of the profile editor (PP7.T3). */
+export const ProfilePreview = lazy(() => import('./preview-step').then((m) => ({ default: m.ProfilePreview })));
+
 const FLOW = 'provider' as const;
 const LIST = { limit: 50 } as const;
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -91,6 +96,18 @@ export function useSetupSettings(): SetupSettings {
   const s = useContext(Settings);
   if (!s) throw new Error('useSetupSettings outside the business set-up');
   return s;
+}
+
+/** True inside the profile editor (PP7): a step form then saves in place, with one "Save" and no "finish later". */
+const Editing = createContext(false);
+
+/** The settings (and for the profile editor, its mode) of the step forms outside the wizard. */
+export function SetupProvider({ settings, editing = false, children }: { settings: SetupSettings; editing?: boolean; children: ReactNode }) {
+  return (
+    <Settings.Provider value={settings}>
+      <Editing.Provider value={editing}>{children}</Editing.Provider>
+    </Settings.Provider>
+  );
 }
 
 /** What the wizard knows about the business being set up; each step updates its part. */
@@ -337,7 +354,7 @@ function Wizard({ init }: { init: WizardInit }) {
 
 type Errors = Partial<Record<'name' | 'phone' | 'email' | 'terms', MessageKey>>;
 
-function BusinessStep({ data, onDone }: { data: SetupData; onDone: StepDone }) {
+export function BusinessStep({ data, onDone }: { data: SetupData; onDone: StepDone }) {
   const t = useT();
   const api = useApiClient();
   const locale = useLocale();
@@ -606,9 +623,18 @@ export function StepFailed({ message }: { message: MessageKey | null }) {
   ) : null;
 }
 
-/** The primary "next" (a submit) and "Save and finish later". */
+/** The primary "next" (a submit) and "Save and finish later"; in the profile editor one "Save changes". */
 export function StepActions({ saving, onLater, children }: { saving: 'next' | 'later' | null; onLater: () => void; children: ReactNode }) {
   const t = useT();
+  const editing = useContext(Editing);
+  if (editing)
+    return (
+      <div className="cpw-onb-actions">
+        <Button type="submit" variant="primary" loading={saving !== null}>
+          {t('web.profile.save')}
+        </Button>
+      </div>
+    );
   return (
     <div className="cpw-onb-actions">
       <Button type="submit" variant="primary" loading={saving === 'next'} disabled={saving === 'later'}>
