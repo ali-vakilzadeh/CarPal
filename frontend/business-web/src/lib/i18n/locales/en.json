@@ -422,6 +422,83 @@
       "confirmDelete": "Delete this note?",
       "required": "Write the note first.",
       "changed": "Someone else changed this note. The latest version is shown."
+    },
+    "calendar": {
+      "tabsLabel": "Calendar sections",
+      "tabs": {
+        "calendar": "Calendar",
+        "hours": "Hours and capacity",
+        "timeoff": "Time off"
+      },
+      "loadError": "The calendar did not load.",
+      "noLocation": "Add your shop address first to use the calendar.",
+      "location": "Location",
+      "prevDay": "Previous day",
+      "prevWeek": "Previous week",
+      "nextDay": "Next day",
+      "nextWeek": "Next week",
+      "today": "Today",
+      "viewLabel": "Calendar view",
+      "views": {
+        "day": "Day",
+        "week": "Week"
+      },
+      "blockTime": "Block time",
+      "truncated": "This range has more visits than the calendar can show. Pick a shorter range.",
+      "dayOff": "Closed for time off",
+      "closed": "Closed",
+      "load": "{{used}} of {{max}} booked",
+      "lane": "Lift {{n}}",
+      "timeOff": "Time off",
+      "noVisits": "No visits in this range.",
+      "waiting": "Waiting for a reply",
+      "waitingError": "Waiting requests did not load.",
+      "noWaiting": "No requests are waiting.",
+      "allRequests": "See all requests",
+      "hours": {
+        "intro": "Opening hours and how many cars you take at once. Changes apply to new bookings only.",
+        "readOnly": "Only owners and managers can change hours.",
+        "saveFailed": "Hours were not saved. Try again.",
+        "concurrentHint": "How many cars you take at the same time, from 1 to {{max}}.",
+        "saved": "Hours saved.",
+        "save": "Save hours"
+      },
+      "off": {
+        "intro": "Block whole days when the shop is closed. Customers cannot book on blocked days.",
+        "readOnly": "Only owners and managers can block time.",
+        "errors": {
+          "from": "Pick the first day.",
+          "to": "Pick the last day.",
+          "order": "The last day cannot be before the first day.",
+          "past": "Pick today or a later day.",
+          "long": "Block at most {{max}} days at a time.",
+          "reason": "Keep the note shorter."
+        },
+        "createdOne": "{{day}} is blocked.",
+        "createdMany": "{{from}} to {{to}} is blocked.",
+        "add": "Block days",
+        "from": "First day",
+        "to": "Last day",
+        "toHint": "The last day is blocked too.",
+        "where": "Where",
+        "everywhere": "All locations",
+        "reason": "Note (optional)",
+        "reasonHint": "Only your team sees this.",
+        "saveFailed": "The days were not blocked. Try again.",
+        "save": "Block these days",
+        "conflictsTitle_one": "{{count, number}} booked visit falls on these days",
+        "conflictsTitle_other": "{{count, number}} booked visits fall on these days",
+        "conflictsText": "Blocking does not cancel them. Contact these customers or cancel the visits yourself.",
+        "conflictsMore_one": "And {{n}} more visit.",
+        "conflictsMore_other": "And {{n}} more visits.",
+        "conflictOpen": "Open visit",
+        "listTitle": "Upcoming time off",
+        "loadError": "Time off did not load.",
+        "none": "No time off is planned.",
+        "cancel": "Unblock",
+        "cancelFailed": "Could not unblock. Try again.",
+        "more": "Only the first 50 are shown."
+      }
     }
   }
 }

@@ -1,0 +1,23 @@
+// The pure hours and availability-rule helpers of the business set-up (PP4.T2), shared with the calendar's settings
+// (PP6.T2): both save the same rules (one per open day) and then the location's hours.
+export {
+  APPOINTMENT_TYPES,
+  BUFFER_CHOICES,
+  DEFAULT_CAPACITY,
+  MAX_CONCURRENT,
+  SLOT_CHOICES,
+  badDays,
+  capacityFrom,
+  hoursFromRules,
+  hoursFromSpec,
+  hoursSpec,
+  ifMatchOf,
+  needsCapacityTools,
+  openDays,
+  planRules,
+  presetHours,
+  weekOrder,
+  type Capacity,
+  type DayHours,
+  type RuleChange,
+} from './model';
