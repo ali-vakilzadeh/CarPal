@@ -17,6 +17,7 @@
 @import '../features/calendar/calendar.css';
 @import '../features/profile/profile.css';
 @import '../features/portfolio/portfolio.css';
+@import '../features/reviews/reviews.css';
 
 @theme {
   --color-*: initial;

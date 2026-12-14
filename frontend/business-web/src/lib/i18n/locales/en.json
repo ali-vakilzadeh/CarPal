@@ -735,6 +735,21 @@
         "maybeSaved": "This post may already be saved. Check the list before saving it again."
       },
       "typeLocked": "The type cannot be changed after the post is saved."
+    },
+    "reviews": {
+      "loadingOne": "Loading the review",
+      "loadMore": "Load more",
+      "detailLabel": "Chosen review or approval",
+      "close": "Back to the list",
+      "pick": "Choose a review to read it and reply here.",
+      "pickApproval": "Choose an approval request to answer it here.",
+      "stars": "Stars",
+      "anyStars": "All ratings",
+      "starsN_one": "{{count, number}} star",
+      "starsN_other": "{{count, number}} stars",
+      "emptyStars_one": "No {{count, number}}-star reviews here",
+      "emptyStars_other": "No {{count, number}}-star reviews here",
+      "flagNote": "Think this review breaks the rules, or want CarPal to step in? Contact CarPal support."
     }
   }
 }

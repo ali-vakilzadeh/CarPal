@@ -60,6 +60,13 @@ describe('provider shell model (PP2b)', () => {
     expect(providerRouteOf('/fa/provider/requests/123')).toEqual({ kind: 'page' });
   });
 
+  it('sends a review deep link to the reviews page with the review chosen, keeping the business', () => {
+    expect(providerRouteOf('/en/provider/reviews/rv-1?org=o-1')).toEqual({ kind: 'redirect', to: '/en/provider/reviews?org=o-1&r=rv-1' });
+    expect(providerRouteOf('/fa/provider/reviews/rv%202')).toEqual({ kind: 'redirect', to: '/fa/provider/reviews?r=rv+2' });
+    expect(providerRouteOf('/fa/provider/reviews')).toEqual({ kind: 'page' });
+    expect(providerRouteOf('/fa/provider/reviews/a/b')).toEqual({ kind: 'page' });
+  });
+
   it('lists provider businesses once each, at the highest role, active memberships only', () => {
     const list = providerBusinesses([
       membership('a', 'provider_staff'),

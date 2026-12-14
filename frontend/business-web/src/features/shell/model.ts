@@ -111,6 +111,18 @@ export function providerRouteOf(path: string): ProviderRoute {
   const [, locale, area, segment, ...rest] = pathname.replace(/\/+$/, '').split('/');
   if (area !== 'provider' || !locale) return { kind: 'page' };
   if (segment === undefined) return { kind: 'redirect', to: `/${locale}/provider/dashboard${q < 0 ? '' : path.slice(q)}` };
+  // The Workshop app's "Flag or request mediation" link opens reviews/<id>: the reviews page chooses it from ?r= (PP9).
+  if (segment === 'reviews' && rest.length === 1 && rest[0]) {
+    const query = new URLSearchParams(q < 0 ? '' : path.slice(q + 1));
+    let id = rest[0];
+    try {
+      id = decodeURIComponent(id);
+    } catch {
+      // A broken escape stays as written: the page then says the review is not found.
+    }
+    query.set('r', id);
+    return { kind: 'redirect', to: `/${locale}/provider/reviews?${query.toString()}` };
+  }
   if (segment === 'start' || rest.length > 0) return { kind: 'page' };
   const s = sectionOfSegment(segment);
   return s && !('soon' in s) ? { kind: 'page' } : { kind: 'missing' };

@@ -129,6 +129,18 @@ describe('Dashboard (PP5.T1)', () => {
     expect(calls).toContain('review_approvals.list');
   });
 
+  it('opens the reviews page on its Approvals tab when only approvals are waiting (PP9)', async () => {
+    const own = handlers['reviews.org_list'];
+    handlers['reviews.org_list'] = () => page([]);
+    try {
+      renderDashboard('provider_owner');
+      const caption = await screen.findByText('1 approval request');
+      expect(caption.closest('a')).toHaveAttribute('href', '/en/provider/reviews?t=approvals');
+    } finally {
+      handlers['reviews.org_list'] = own;
+    }
+  });
+
   it('never asks staff for the P+ reads', async () => {
     const calls = renderDashboard('provider_staff');
     await screen.findByTestId('todays-appointments');

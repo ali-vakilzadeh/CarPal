@@ -1,5 +1,6 @@
 // Shared helpers of the business web E2E (PP5): sign-in with a mailed code, calls through the BFF from a signed-in
 // page, and a business ready to publish. Moved from onboarding.spec.ts so requests.spec.ts can use them too.
+import { createHash } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { createUser, mailedCode, now } from './account';
 
@@ -20,10 +21,16 @@ export async function signIn(page: Page, path: string, prefix = 'onb') {
 export type Json = Record<string, unknown>;
 
 /** A call through the BFF from the signed-in page (the CSRF token on state changes, a fresh idempotency key). */
-export async function bff(page: Page, method: string, path: string, body?: unknown): Promise<{ status: number; body: Json }> {
+export async function bff(
+  page: Page,
+  method: string,
+  path: string,
+  body?: unknown,
+  extra: Record<string, string> = {},
+): Promise<{ status: number; body: Json }> {
   return page.evaluate(
-    async ({ method, path, body }) => {
-      const headers: Record<string, string> = { accept: 'application/json' };
+    async ({ method, path, body, extra }) => {
+      const headers: Record<string, string> = { accept: 'application/json', ...extra };
       if (method !== 'GET') {
         const csrf = (await (await fetch('/bff/csrf', { headers: { accept: 'application/json' } })).json()) as { csrf_token: string };
         headers['x-csrf-token'] = csrf.csrf_token;
@@ -33,8 +40,46 @@ export async function bff(page: Page, method: string, path: string, body?: unkno
       const res = await fetch(`/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
       return { status: res.status, body: (await res.json().catch(() => ({}))) as Record<string, unknown> };
     },
-    { method, path, body },
+    { method, path, body, extra },
   );
+}
+
+const zeroBits = (h: Buffer) => {
+  let n = 0;
+  for (const byte of h) {
+    if (byte === 0) {
+      n += 8;
+      continue;
+    }
+    return n + Math.clz32(byte) - 24;
+  }
+  return n;
+};
+
+/** A proof of work for an attested operation (strict mode), solved here from a challenge the page asks for. */
+async function powFor(page: Page, purpose: string): Promise<string> {
+  const c = await page.evaluate(async (purpose) => {
+    const res = await fetch('/id/oauth/challenge', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ purpose }),
+    });
+    return { status: res.status, body: (await res.json().catch(() => ({}))) as Record<string, unknown> };
+  }, purpose);
+  expect(c.status, `pow challenge: ${JSON.stringify(c.body)}`).toBeLessThan(300);
+  const { challenge_id, prefix, difficulty_bits } = c.body as { challenge_id: string; prefix: string; difficulty_bits: number };
+  for (let i = 0; ; i++) {
+    if (zeroBits(createHash('sha256').update(prefix + i).digest()) >= difficulty_bits) return `${challenge_id}.${i}`;
+    if (i % 20_000 === 0) await new Promise<void>((r) => setImmediate(r));
+  }
+}
+
+/** `ok` for an attested operation: repeated with a proof of work when the server asks for one. */
+export async function okAttested(page: Page, purpose: string, method: string, path: string, body?: unknown): Promise<Json> {
+  let r = await bff(page, method, path, body);
+  if (r.status === 403 && r.body.code === 'ATTESTATION_REQUIRED') r = await bff(page, method, path, body, { 'carpal-pow': await powFor(page, purpose) });
+  expect(r.status, `${method} ${path}: ${JSON.stringify(r.body)}`).toBeLessThan(300);
+  return r.body;
 }
 
 export async function ok(page: Page, method: string, path: string, body?: unknown): Promise<Json> {

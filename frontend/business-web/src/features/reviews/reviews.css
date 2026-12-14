@@ -1,0 +1,40 @@
+/* Reviews of the provider Web UI (PP9; P-REV-01/02/04). The page reuses the requests master-detail layout
+   (cpw-req-split, cpw-req-master, cpw-req-pane); these rules add the filter row, the chosen review card and the
+   approval items of the approvals tab. Logical properties only. */
+.cpw-rev-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+.cpw-req-list .bui-review.is-selected {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.cpw-rev-approval {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: inherit;
+  text-decoration: none;
+  min-block-size: var(--tap-min);
+}
+.cpw-rev-approval:hover {
+  border-color: var(--accent);
+}
+.cpw-rev-approval:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+.cpw-rev-approval.is-selected {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.cpw-rev-approval-body {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
