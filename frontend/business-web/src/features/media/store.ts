@@ -148,11 +148,12 @@ export function removeUpload(id: string, o: { keep?: boolean } = {}) {
 
 /**
  * Hands a group's uploads over to whoever waits on them (whenReady): they leave the group's list but keep running,
- * and drop out of the store once settled — their assets are kept (they are being attached).
+ * and drop out of the store once settled — their assets are kept (they are being attached). `only` limits it to those
+ * uploads (the ones a save took; files added while it ran stay in the list).
  */
-export function releaseGroup(group: string) {
+export function releaseGroup(group: string, only?: readonly string[]) {
   for (const e of [...entries.values()]) {
-    if (e.group !== group) continue;
+    if (e.group !== group || (only && !only.includes(e.id))) continue;
     e.group = `released:${group}`;
     void e.settled.then(() => {
       if (entries.get(e.id) !== e) return;
