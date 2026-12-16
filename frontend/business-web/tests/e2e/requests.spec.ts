@@ -89,11 +89,16 @@ test('Ch.5: the safety request first, reviewing on open, and a proposed time wit
   await page.getByLabel('Note to the customer (optional)').fill(note);
   await page.getByRole('button', { name: 'Send proposal' }).click();
   await expect.poll(() => status(urgent), { timeout: 30_000 }).toBe('alternative_proposed');
-  const notes = ((await ok(page, 'GET', `/v1/orgs/${orgId}/provider/appointments/${urgent}/notes?limit=20`)) as { items: Json[] }).items;
-  expect(
-    notes.some((n) => n.body === note && n.note_type === 'customer_visible'),
-    JSON.stringify(notes),
-  ).toBe(true);
+  // The page posts the note in a second call, after the proposal.
+  await expect
+    .poll(
+      async () => {
+        const r = (await ok(page, 'GET', `/v1/orgs/${orgId}/provider/appointments/${urgent}/notes?limit=20`)) as { items: Json[] };
+        return r.items.map((n) => [n.body, n.note_type]);
+      },
+      { timeout: 30_000 },
+    )
+    .toContainEqual([note, 'customer_visible']);
 
   // It moved to the Proposed segment.
   await page.goto('/en/provider/requests?s=proposed');

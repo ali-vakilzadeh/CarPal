@@ -98,6 +98,9 @@ export interface SavedReply {
 export const savedReply = (d: ReviewResponse | null | undefined): SavedReply | null =>
   d ? { id: d.id, version: d.version, text: d.response_text, insightId: d.ai_draft_insight_id ?? null } : null;
 
+/** The same text to the server, which trims and NFC-normalizes what it stores. */
+export const sameText = (a: string, b: string) => a.normalize('NFC').trim() === b.normalize('NFC').trim();
+
 export type SaveStep = 'create' | 'recreate' | 'update' | 'none';
 
 /**
@@ -113,9 +116,87 @@ export type SaveStep = 'create' | 'recreate' | 'update' | 'none';
 export function saveStep(saved: SavedReply | null, current: { text: string; insightId: string | null }): SaveStep {
   if (!saved) return 'create';
   if (current.insightId && current.insightId !== saved.insightId) return 'recreate';
-  if (current.text !== saved.text) return 'update';
+  if (!sameText(current.text, saved.text)) return 'update';
   return 'none';
 }
+
+// ---------------------------------------------------------------- reply box
+
+/** An AI draft waiting for the person's choice, because the box held their own words. */
+export interface PendingDraft {
+  insight: AiInsight;
+  text: string;
+  tone: ReplyTone | null;
+}
+
+/**
+ * The reply box. `base` is the server's draft the box was loaded from or last saved as: saving, If-Match and deleting
+ * go by it and never by a draft that a refetch brought in, so a colleague's newer draft is not overwritten unseen.
+ */
+export interface ReplyBox {
+  base: ReviewResponse | null;
+  text: string;
+  /** The AI draft the text started from, its insight when asked here, and its text as it came. */
+  insightId: string | null;
+  insight: AiInsight | null;
+  aiUsed: boolean;
+  lastAiText: string | null;
+  pending: PendingDraft | null;
+  /** A draft someone else saved while this box held other words: the person chooses before anything is saved. */
+  theirs: ReviewResponse | null;
+}
+
+/** The box as a server draft fills it; empty without one. */
+export const boxOf = (d: ReviewResponse | null): ReplyBox => ({
+  base: d,
+  text: d?.response_text ?? '',
+  insightId: d?.ai_draft_insight_id ?? null,
+  insight: null,
+  aiUsed: !!d?.ai_assisted,
+  lastAiText: null,
+  pending: null,
+  theirs: null,
+});
+
+export const sameDraft = (a: ReviewResponse | null, b: ReviewResponse | null) =>
+  a === b || (!!a && !!b && a.id === b.id && a.version === b.version);
+
+/** True when the box holds something the server does not have. */
+export const isTouched = (b: ReplyBox) =>
+  b.pending !== null || !sameText(b.text, b.base?.response_text ?? '') || b.insightId !== (b.base?.ai_draft_insight_id ?? null);
+
+/**
+ * The box after the server's draft was read again. An untouched box follows the server. A touched one keeps its
+ * words: another draft then waits in `theirs`, and a draft that is gone leaves the words as a new, unsaved reply.
+ */
+export function reconcileBox(b: ReplyBox, live: ReviewResponse | null): ReplyBox {
+  // The same draft, or an older answer that arrived after this box saved a newer version.
+  if (sameDraft(live, b.base) || (live && b.base && live.id === b.base.id && live.version < b.base.version))
+    return b.theirs ? { ...b, theirs: null } : b;
+  if (!isTouched(b)) return boxOf(live);
+  if (!live) return { ...b, base: null, theirs: null };
+  // The same words: this box's own save whose answer was lost.
+  if (sameText(live.response_text, b.text)) return { ...b, base: live, insightId: live.ai_draft_insight_id ?? null, theirs: null };
+  return { ...b, theirs: live };
+}
+
+/** "Keep my text": the next save replaces the draft the person has now seen. */
+export const keepMine = (b: ReplyBox): ReplyBox => ({ ...b, base: b.theirs ?? b.base, theirs: null });
+
+/** Puts an AI draft in the box. */
+export const withAiDraft = (b: ReplyBox, p: PendingDraft): ReplyBox => ({
+  ...b,
+  text: p.text,
+  insight: p.insight,
+  insightId: p.insight.id,
+  lastAiText: p.text,
+  aiUsed: true,
+  pending: null,
+});
+
+/** A new AI draft: into an empty box or over an untouched earlier AI draft, else it waits beside the person's words. */
+export const offerAiDraft = (b: ReplyBox, p: PendingDraft): ReplyBox =>
+  !b.text.trim() || b.text === b.lastAiText ? withAiDraft(b, p) : { ...b, pending: p };
 
 /** Language of a reply's text: Persian letters → fa, Latin letters → en, else the fallback. */
 export function textLocale(text: string, fallback: 'en' | 'fa'): 'en' | 'fa' {

@@ -6,6 +6,7 @@ import {
   approvalBody,
   approvalVehicle,
   approvalWork,
+  boxOf,
   daysLeft,
   daysSince,
   draftOf,
@@ -13,7 +14,11 @@ import {
   findApproval,
   isReplyTab,
   isReviewFilter,
+  isTouched,
+  keepMine,
   needsReplyFirst,
+  offerAiDraft,
+  reconcileBox,
   replyState,
   replyText,
   reviewVehicle,
@@ -164,6 +169,42 @@ describe('saving a reply (ai_assisted and edited_after_ai stay true)', () => {
     expect(draftOf(insight({ structured_payload: { draft_text: '  ', tone: 'brief' } as never }))).toBeNull();
     expect(draftOf(insight({ insight_type: 'triage_summary' }))).toBeNull();
     expect(draftOf(null)).toBeNull();
+  });
+});
+
+describe('the reply box and a colleague', () => {
+  const mine = { ...boxOf(response()), text: 'My words' };
+  const theirs = response({ version: response().version + 1, response_text: 'Their words' });
+
+  it('counts text the server stores the same as saved (trimmed, NFC)', () => {
+    expect(isTouched({ ...boxOf(response({ response_text: 'Caf\u00e9' })), text: ' Cafe\u0301\n' })).toBe(false);
+    expect(saveStep(savedReply(response()), { text: 'Thank you, Sara.\n', insightId: 'ins1' })).toBe('none');
+    expect(isTouched(mine)).toBe(true);
+  });
+
+  it('follows the server while untouched and never when touched', () => {
+    expect(reconcileBox(boxOf(response()), theirs)).toEqual(boxOf(theirs));
+    expect(reconcileBox(boxOf(response()), null)).toEqual(boxOf(null));
+    expect(reconcileBox(mine, theirs)).toEqual({ ...mine, theirs });
+    expect(reconcileBox(mine, null)).toEqual({ ...mine, base: null });
+  });
+
+  it('ignores an older answer, and drops a choice that is gone', () => {
+    const saved = { ...boxOf(theirs), text: 'My words' };
+    expect(reconcileBox(saved, response())).toBe(saved);
+    expect(reconcileBox({ ...mine, base: null, theirs }, null)).toEqual({ ...mine, base: null });
+  });
+
+  it('keeps my text against the draft the person has seen', () => {
+    expect(keepMine({ ...mine, theirs })).toEqual({ ...mine, base: theirs });
+  });
+
+  it('offers an AI draft beside own words and puts it over an untouched earlier AI draft', () => {
+    const p = { insight: { id: 'ins2' } as AiInsight, text: 'AI words', tone: null };
+    expect(offerAiDraft(mine, p)).toEqual({ ...mine, pending: p });
+    const filled = offerAiDraft(boxOf(null), p);
+    expect(filled).toMatchObject({ text: 'AI words', insightId: 'ins2', pending: null });
+    expect(offerAiDraft(filled, { ...p, text: 'Other AI words' }).text).toBe('Other AI words');
   });
 });
 

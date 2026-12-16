@@ -62,6 +62,7 @@ describe('provider shell model (PP2b)', () => {
 
   it('sends a review deep link to the reviews page with the review chosen, keeping the business', () => {
     expect(providerRouteOf('/en/provider/reviews/rv-1?org=o-1')).toEqual({ kind: 'redirect', to: '/en/provider/reviews?org=o-1&r=rv-1' });
+    expect(providerRouteOf('/en/provider/reviews/rv-1?t=approvals&a=x')).toEqual({ kind: 'redirect', to: '/en/provider/reviews?r=rv-1' });
     expect(providerRouteOf('/fa/provider/reviews/rv%202')).toEqual({ kind: 'redirect', to: '/fa/provider/reviews?r=rv+2' });
     expect(providerRouteOf('/fa/provider/reviews')).toEqual({ kind: 'page' });
     expect(providerRouteOf('/fa/provider/reviews/a/b')).toEqual({ kind: 'page' });

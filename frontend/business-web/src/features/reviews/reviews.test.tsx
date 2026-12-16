@@ -5,7 +5,8 @@
  * published by one click, and is saved so that the backend's AI marks stay true: created with the insight id, an
  * untouched draft published without an update, an edited saved draft updated with If-Match, another AI draft
  * recreating the saved one, and a new draft never put over the person's own words. A draft saved meanwhile by someone
- * else is loaded. With the AI off the editor still works. The approval pane shows the name, date and kind of work
+ * else fills an untouched box and otherwise waits for a choice: typed words are never lost, also while another filter
+ * or review is chosen, and nobody's newer draft is overwritten, published or deleted unseen. With the AI off the editor still works. The approval pane shows the name, date and kind of work
  * only, never reads the review, answers with the contract's values, keeps the answer on screen after the list drops
  * it, and says "Already answered" when the approval is gone or answered twice.
  */
@@ -131,7 +132,10 @@ const approval = (id: string, o: Partial<ReviewApprovalView> = {}): ReviewApprov
 
 const page = <T,>(items: T[], next_cursor: string | null = null) => ({ items, next_cursor });
 
-function renderPage(handlers: Handlers, role: ProviderRole = 'provider_owner') {
+const renderPage = (handlers: Handlers, role?: ProviderRole) => renderWithAgain(handlers, role).calls;
+
+/** Also gives `again`: renders the same page after the address changed. */
+function renderWithAgain(handlers: Handlers, role: ProviderRole = 'provider_owner') {
   const calls: Call[] = [];
   const all: Handlers = {
     'reviews.org_list': () => page([]),
@@ -150,7 +154,7 @@ function renderPage(handlers: Handlers, role: ProviderRole = 'provider_owner') {
     etags: new EtagCache(),
     gate: new OperationGate(),
   } as unknown as ApiClient;
-  render(
+  const ui = () => (
     <I18nProvider locale="en" resources={pickNamespaces(BUNDLED.en, NAMESPACES)}>
       <FormatProvider timeZone="UTC" distanceUnit="km">
         <ApiProvider client={client}>
@@ -159,9 +163,10 @@ function renderPage(handlers: Handlers, role: ProviderRole = 'provider_owner') {
           </StaticProviderContext>
         </ApiProvider>
       </FormatProvider>
-    </I18nProvider>,
+    </I18nProvider>
   );
-  return calls;
+  const view = render(ui());
+  return { calls, again: () => view.rerender(ui()) };
 }
 
 const ops = (calls: Call[], opId: string) => calls.filter((c) => c.opId === opId);
@@ -169,7 +174,6 @@ const ops = (calls: Call[], opId: string) => calls.filter((c) => c.opId === opId
 /** A review whose state changes with the reply operations, like the server. */
 function server(initial: OrgReview, o: { insights?: AiInsight[] } = {}) {
   let current = initial;
-  let version = initial.response_draft?.version ?? 0;
   const insights = [...(o.insights ?? [insight()])];
   const handlers: Handlers = {
     'reviews.org_get': () => current,
@@ -178,12 +182,12 @@ function server(initial: OrgReview, o: { insights?: AiInsight[] } = {}) {
     'ai.insight_get': () => insights.shift() ?? insight(),
     'review_responses.create': (a) => {
       const b = a.body as { response_text: string; ai_draft_insight_id?: string };
-      version = 1;
+      if (current.response_draft) throw new ApiProblem(409, { code: 'DUPLICATE' });
       current = {
         ...current,
         response_draft: draft({
           id: `resp-${b.ai_draft_insight_id ?? 'own'}`,
-          version,
+          version: 1,
           response_text: b.response_text,
           ai_draft_insight_id: b.ai_draft_insight_id,
         }),
@@ -191,10 +195,12 @@ function server(initial: OrgReview, o: { insights?: AiInsight[] } = {}) {
       return current.response_draft;
     },
     'review_responses.update': (a) => {
-      version += 1;
+      const d = current.response_draft;
+      if (!d) throw new ApiProblem(404, { code: 'NOT_FOUND' });
+      if (a.ifMatch !== `"v${d.version}"`) throw new ApiProblem(412, { code: 'VERSION_MISMATCH' });
       current = {
         ...current,
-        response_draft: { ...current.response_draft!, version, response_text: (a.body as { response_text: string }).response_text },
+        response_draft: { ...d, version: d.version + 1, response_text: (a.body as { response_text: string }).response_text },
       };
       return current.response_draft;
     },
@@ -212,7 +218,11 @@ function server(initial: OrgReview, o: { insights?: AiInsight[] } = {}) {
       return { ...d, status: 'published' };
     },
   };
-  return { handlers };
+  /** A colleague's change on the server, not yet read by this page. */
+  const change = (patch: Partial<OrgReview>) => {
+    current = { ...current, ...patch };
+  };
+  return { handlers, change };
 }
 
 beforeEach(() => {
@@ -240,10 +250,14 @@ describe('Reviews inbox (P-REV-01)', () => {
     expect(ops(calls, 'reviews.org_get')).toHaveLength(0);
     expect(ops(calls, 'reviews.org_list')[0]!.args.query).toEqual({ status: 'published', has_response: false, limit: 50 });
 
-    const tabs = screen.getByRole('navigation', { name: EN.tabsLabel });
+    const tabs = screen.getByRole('navigation', { name: WEB.tabsLabel });
     expect(within(tabs).getByRole('link', { name: /Reviews/ }).textContent).toContain('2');
     await waitFor(() => expect(within(tabs).getByRole('link', { name: /Approvals/ }).textContent).toContain('1'));
-    expect(within(tabs).getByRole('link', { name: /Approvals/ }).getAttribute('href')).toBe('/en/provider/reviews?t=approvals');
+    expect(
+      within(tabs)
+        .getByRole('link', { name: /Approvals/ })
+        .getAttribute('href'),
+    ).toBe('/en/provider/reviews?t=approvals');
   });
 
   it('reads the chosen stars and the All filter from the address, without a count it cannot know', async () => {
@@ -253,7 +267,7 @@ describe('Reviews inbox (P-REV-01)', () => {
     expect(ops(calls, 'reviews.org_list')[0]!.args.query).toEqual({ limit: 50, rating: 2 });
     fireEvent.change(screen.getByLabelText(WEB.stars), { target: { value: '' } });
     expect(nav.replace).toEqual(['/en/provider/reviews?f=all']);
-    expect(within(screen.getByRole('navigation', { name: EN.tabsLabel })).getByRole('link', { name: /Reviews/ }).textContent).not.toMatch(
+    expect(within(screen.getByRole('navigation', { name: WEB.tabsLabel })).getByRole('link', { name: /Reviews/ }).textContent).not.toMatch(
       /\d/,
     );
   });
@@ -262,14 +276,14 @@ describe('Reviews inbox (P-REV-01)', () => {
     nav.search = 't=approvals';
     renderPage({
       'review_approvals.list': () =>
-        page([
-          approval('late', { due_at: new Date(Date.now() + 6 * DAY).toISOString(), author_display_name: 'Late L.' }),
-          approval('h'),
-        ]),
+        page([approval('late', { due_at: new Date(Date.now() + 6 * DAY).toISOString(), author_display_name: 'Late L.' }), approval('h')]),
     });
     const list = await screen.findByTestId('approval-list');
     const rows = within(list).getAllByRole('link');
-    expect(rows.map((r) => r.getAttribute('href'))).toEqual(['/en/provider/reviews?t=approvals&a=h', '/en/provider/reviews?t=approvals&a=late']);
+    expect(rows.map((r) => r.getAttribute('href'))).toEqual([
+      '/en/provider/reviews?t=approvals&a=h',
+      '/en/provider/reviews?t=approvals&a=late',
+    ]);
     expect(rows[0]!.textContent).toContain('Hossein A.');
     expect(rows[0]!.textContent).toContain('5 days left');
     expect(screen.getByText(WEB.pickApproval)).toBeTruthy();
@@ -280,6 +294,7 @@ describe('Reviews inbox (P-REV-01)', () => {
     const calls = renderPage({ 'reviews.org_list': () => page([review()]) }, 'provider_staff');
     expect(await screen.findByText(EN.approvals.staff)).toBeTruthy();
     expect(screen.queryByTestId('approval-detail')).toBeNull();
+    expect(screen.queryByText(WEB.pickApproval)).toBeNull();
     expect(ops(calls, 'review_approvals.list')).toHaveLength(0);
   });
 });
@@ -294,7 +309,11 @@ describe('Reply to a review (P-REV-02)', () => {
     const calls = open(server(review()));
     const pane = await screen.findByTestId('review-detail');
     expect(within(pane).getByTestId('review-body')).toBeTruthy();
-    expect(within(await screen.findByTestId('review-list')).getAllByRole('link')[0]!.closest('.is-selected')).toBeTruthy();
+    expect(
+      within(await screen.findByTestId('review-list'))
+        .getAllByRole('link')[0]!
+        .closest('.is-selected'),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: EN.review.tones.friendly }));
     const box = (await screen.findByDisplayValue(AI_TEXT)) as HTMLTextAreaElement;
     expect(screen.getByText(EN.review.risk.none)).toBeTruthy();
@@ -311,7 +330,11 @@ describe('Reply to a review (P-REV-02)', () => {
       ai_draft_insight_id: 'ins1',
     });
     expect(ops(calls, 'review_responses.update')).toHaveLength(0);
-    expect(ops(calls, 'review_responses.publish')[0]!.args.path).toMatchObject({ org_id: ORG, review_id: 'sara', response_id: 'resp-ins1' });
+    expect(ops(calls, 'review_responses.publish')[0]!.args.path).toMatchObject({
+      org_id: ORG,
+      review_id: 'sara',
+      response_id: 'resp-ins1',
+    });
     expect(within(await screen.findByTestId('published-reply')).getByText(edited)).toBeTruthy();
     // The inbox is read again, so the review leaves "Needs a reply".
     await waitFor(() => expect(ops(calls, 'reviews.org_list').length).toBeGreaterThan(1));
@@ -360,21 +383,313 @@ describe('Reply to a review (P-REV-02)', () => {
     expect(ops(calls, 'review_responses.update')).toHaveLength(0);
   });
 
-  it('loads the draft someone else saved meanwhile', async () => {
-    let reads = 0;
-    const theirs = draft({ id: 'other', response_text: 'Their reply', ai_draft_insight_id: undefined, ai_assisted: false });
-    const calls = open(server(review()), 'provider_manager', {
-      'reviews.org_get': () => (++reads > 1 ? review({ response_draft: theirs }) : review()),
-      'review_responses.create': () => {
-        throw new ApiProblem(409, { code: 'DUPLICATE' });
+  describe('when someone else saves a draft meanwhile', () => {
+    const start = () => server(review({ response_draft: draft({ response_text: AI_TEXT }) }));
+    const theirs = (o: Partial<ReviewResponse> = {}) =>
+      draft({ version: 3, response_text: 'Their reply', responded_by_display: 'Mina', ...o });
+    const refresh = () => fireEvent.click(screen.getByRole('button', { name: EN.refresh }));
+    const type = (from: string, to: string) => fireEvent.change(screen.getByDisplayValue(from), { target: { value: to } });
+    const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+    it('loads it into an untouched box', async () => {
+      const s = start();
+      const calls = open(s);
+      await screen.findByDisplayValue(AI_TEXT);
+      s.change({ response_draft: theirs() });
+      refresh();
+      expect(await screen.findByDisplayValue('Their reply')).toBeTruthy();
+      expect(screen.queryByTestId('their-draft')).toBeNull();
+      type('Their reply', 'Their reply, edited');
+      press(EN.review.editor.save);
+      await screen.findByText(EN.review.saved);
+      expect(ops(calls, 'review_responses.update')[0]!.args.ifMatch).toBe('"v3"');
+    });
+
+    it('keeps typed words after a refetch and saves them only once the person chose', async () => {
+      const s = start();
+      const calls = open(s);
+      await screen.findByDisplayValue(AI_TEXT);
+      type(AI_TEXT, 'My words');
+      s.change({ response_draft: theirs() });
+      refresh();
+      const choice = await screen.findByTestId('their-draft');
+      expect(within(choice).getByText('Their reply')).toBeTruthy();
+      expect(choice.textContent).toContain('Mina');
+      expect(screen.getByDisplayValue('My words')).toBeTruthy();
+      expect((screen.getByRole('button', { name: EN.review.editor.save }) as HTMLButtonElement).disabled).toBe(true);
+      expect((screen.getByRole('button', { name: EN.review.editor.publish }) as HTMLButtonElement).disabled).toBe(true);
+      press(EN.review.ai.keep);
+      press(EN.review.editor.save);
+      await screen.findByText(EN.review.saved);
+      const updates = ops(calls, 'review_responses.update');
+      expect(updates).toHaveLength(1);
+      expect(updates[0]!.args).toMatchObject({ ifMatch: '"v3"', body: { response_text: 'My words' } });
+    });
+
+    it('sends the version the box was loaded from, and a mismatch offers their draft', async () => {
+      const s = start();
+      const calls = open(s);
+      await screen.findByDisplayValue(AI_TEXT);
+      type(AI_TEXT, 'My words');
+      s.change({ response_draft: theirs() });
+      press(EN.review.editor.publish);
+      const choice = await screen.findByTestId('their-draft');
+      expect(ops(calls, 'review_responses.update')[0]!.args.ifMatch).toBe('"v2"');
+      expect(ops(calls, 'review_responses.publish')).toHaveLength(0);
+      expect(screen.getByDisplayValue('My words')).toBeTruthy();
+      fireEvent.click(within(choice).getByRole('button', { name: EN.review.ai.use }));
+      expect(screen.getByDisplayValue('Their reply')).toBeTruthy();
+      expect(screen.queryByTestId('their-draft')).toBeNull();
+    });
+
+    it('keeps the first reply typed when a draft exists already (409 DUPLICATE)', async () => {
+      const s = server(review());
+      open(s, 'provider_manager');
+      fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'My reply' } });
+      s.change({ response_draft: theirs() });
+      press(EN.review.editor.save);
+      expect(await screen.findByTestId('their-draft')).toBeTruthy();
+      expect(screen.getByDisplayValue('My reply')).toBeTruthy();
+    });
+
+    it('takes its own save whose answer was lost as saved', async () => {
+      const s = server(review());
+      open(s);
+      fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'My reply' } });
+      s.change({ response_draft: theirs({ version: 1, response_text: 'My reply', ai_draft_insight_id: undefined }) });
+      press(EN.review.editor.save);
+      expect(await screen.findByText(EN.review.saved)).toBeTruthy();
+      expect(await screen.findByTestId('draft-saved')).toBeTruthy();
+      expect(screen.queryByTestId('their-draft')).toBeNull();
+    });
+
+    it('never publishes or deletes a version that was not on screen', async () => {
+      const s = start();
+      const calls = open(s);
+      await screen.findByDisplayValue(AI_TEXT);
+      s.change({ response_draft: theirs() });
+      press(EN.review.editor.publish);
+      expect(await screen.findByDisplayValue('Their reply')).toBeTruthy();
+      expect(screen.getByText(EN.review.errors.draftExists)).toBeTruthy();
+      s.change({ response_draft: theirs({ version: 4, response_text: 'Their second reply' }) });
+      press(EN.review.editor.discard);
+      expect(await screen.findByDisplayValue('Their second reply')).toBeTruthy();
+      expect(ops(calls, 'review_responses.publish')).toHaveLength(0);
+      expect(ops(calls, 'review_responses.delete')).toHaveLength(0);
+    });
+
+    // Like fetch: late, and rejected when the query is cancelled.
+    const late = (s: ReturnType<typeof server>, isLate: () => boolean): Handlers => ({
+      ...s.handlers,
+      'reviews.org_get': (a) => {
+        if (a.path!.review_id === 'b') return review({ id: 'b', body: 'Another review' });
+        if (!isLate()) return s.handlers['reviews.org_get']!(a);
+        const signal = (a as { signal?: AbortSignal }).signal;
+        return new Promise((resolve, reject) => {
+          const timer = setTimeout(() => resolve(s.handlers['reviews.org_get']!(a)), 50);
+          signal?.addEventListener('abort', () => {
+            clearTimeout(timer);
+            reject(signal.reason as Error);
+          });
+        });
       },
     });
-    const box = await screen.findByRole('textbox');
-    fireEvent.change(box, { target: { value: 'My reply' } });
+
+    it.each(['publish', 'delete', 'recreate'] as const)('stops a %s also when another review is opened during the check', async (what) => {
+      const s = server(review({ response_draft: draft({ response_text: AI_TEXT }) }), { insights: [insight('ins2', 'Other AI words')] });
+      let slow = false;
+      nav.search = 'r=sara';
+      const { calls, again } = renderWithAgain(late(s, () => slow));
+      await screen.findByDisplayValue(AI_TEXT);
+      if (what === 'recreate') {
+        press(EN.review.tones.formal);
+        fireEvent.click(within(await screen.findByTestId('ai-pending')).getByRole('button', { name: EN.review.ai.use }));
+      }
+      s.change({ response_draft: theirs() });
+      slow = true;
+      const before = ops(calls, 'reviews.org_get').length;
+      press(what === 'delete' ? EN.review.editor.discard : what === 'publish' ? EN.review.editor.publish : EN.review.editor.save);
+      await waitFor(() => expect(ops(calls, 'reviews.org_get').length).toBeGreaterThan(before));
+      nav.search = 'r=b';
+      again();
+      await screen.findByText('Another review');
+      await new Promise((done) => setTimeout(done, 200));
+      expect(calls.filter((c) => c.opId.startsWith('review_responses.'))).toEqual([]);
+    });
+
+    it.each([null, 'Their reply'])('keeps the words when the draft it just saved is gone at publish (now: %s)', async (now) => {
+      const s = start();
+      open(s, 'provider_owner', {
+        'review_responses.publish': () => {
+          s.change({ response_draft: now ? theirs({ id: 'resp9', version: 1 }) : null });
+          throw new ApiProblem(404, { code: 'NOT_FOUND' });
+        },
+      });
+      await screen.findByDisplayValue(AI_TEXT);
+      type(AI_TEXT, 'My words');
+      press(EN.review.editor.publish);
+      if (now) expect(await screen.findByTestId('their-draft')).toBeTruthy();
+      else expect(await screen.findByText(EN.review.errors.changed)).toBeTruthy();
+      expect(screen.getByDisplayValue('My words')).toBeTruthy();
+    });
+
+    it('keeps the words when the draft is gone at publish and the next read fails too', async () => {
+      const s = start();
+      let down = false;
+      const calls = open(s, 'provider_owner', {
+        'reviews.org_get': (a) => {
+          if (down) throw new ApiProblem(500, { code: 'INTERNAL' });
+          return s.handlers['reviews.org_get']!(a);
+        },
+        'review_responses.publish': () => {
+          s.change({ response_draft: null });
+          down = true;
+          throw new ApiProblem(404, { code: 'NOT_FOUND' });
+        },
+      });
+      await screen.findByDisplayValue(AI_TEXT);
+      type(AI_TEXT, 'My words');
+      press(EN.review.editor.publish);
+      expect(await screen.findByText(EN.review.errors.failed)).toBeTruthy();
+      down = false;
+      const before = ops(calls, 'reviews.org_get').length;
+      refresh();
+      await waitFor(() => expect(ops(calls, 'reviews.org_get').length).toBeGreaterThan(before));
+      await new Promise((done) => setTimeout(done, 50));
+      expect(screen.getByDisplayValue('My words')).toBeTruthy();
+    });
+
+    it('does not show the own save as another draft when more was typed and another review opened', async () => {
+      const s = start();
+      let finish = () => {};
+      nav.search = 'r=sara';
+      const { calls, again } = renderWithAgain({
+        ...late(s, () => false),
+        'review_responses.update': (a) =>
+          new Promise((resolve) => {
+            finish = () => resolve(s.handlers['review_responses.update']!(a));
+          }),
+      });
+      await screen.findByDisplayValue(AI_TEXT);
+      type(AI_TEXT, 'My words');
+      press(EN.review.editor.save);
+      await waitFor(() => expect(ops(calls, 'review_responses.update')).toHaveLength(1));
+      type('My words', 'My words and more');
+      nav.search = 'r=b';
+      again();
+      await screen.findByText('Another review');
+      finish();
+      await new Promise((done) => setTimeout(done, 50));
+      nav.search = 'r=sara';
+      again();
+      expect(await screen.findByDisplayValue('My words and more')).toBeTruthy();
+      await new Promise((done) => setTimeout(done, 50));
+      expect(screen.queryByTestId('their-draft')).toBeNull();
+    });
+
+    it('keeps the words when publish fails after another review was opened', async () => {
+      const s = start();
+      let failNow = () => {};
+      nav.search = 'r=sara';
+      const { calls, again } = renderWithAgain({
+        ...late(s, () => false),
+        'review_responses.publish': () =>
+          new Promise((_, reject) => {
+            failNow = () => reject(new ApiProblem(404, { code: 'NOT_FOUND' }));
+          }),
+      });
+      await screen.findByDisplayValue(AI_TEXT);
+      type(AI_TEXT, 'My words');
+      press(EN.review.editor.publish);
+      await waitFor(() => expect(ops(calls, 'review_responses.publish')).toHaveLength(1));
+      nav.search = 'r=b';
+      again();
+      await screen.findByText('Another review');
+      s.change({ response_draft: theirs({ id: 'resp9', version: 1 }) });
+      const before = ops(calls, 'reviews.org_get').length;
+      failNow();
+      await waitFor(() => expect(ops(calls, 'reviews.org_get').length).toBeGreaterThan(before));
+      nav.search = 'r=sara';
+      again();
+      expect(await screen.findByDisplayValue('My words')).toBeTruthy();
+      expect(await screen.findByTestId('their-draft')).toBeTruthy();
+    });
+
+    it('saves kept words as new when the draft is gone on return', async () => {
+      const s = start();
+      nav.search = 'r=sara';
+      const { calls, again } = renderWithAgain(late(s, () => false));
+      await screen.findByDisplayValue(AI_TEXT);
+      type(AI_TEXT, 'My words');
+      s.change({ response_draft: theirs() });
+      refresh();
+      await screen.findByTestId('their-draft');
+      nav.search = 'r=b';
+      again();
+      await screen.findByText('Another review');
+      s.change({ response_draft: null });
+      refresh();
+      nav.search = 'r=sara';
+      again();
+      expect(await screen.findByDisplayValue('My words')).toBeTruthy();
+      await waitFor(() => expect(screen.queryByTestId('their-draft')).toBeNull());
+      press(EN.review.editor.save);
+      await screen.findByText(EN.review.saved);
+      expect(ops(calls, 'review_responses.create')).toHaveLength(1);
+    });
+
+    it('keeps the words when the draft was deleted, and the next save creates a new one', async () => {
+      const s = start();
+      const calls = open(s);
+      await screen.findByDisplayValue(AI_TEXT);
+      type(AI_TEXT, 'My words');
+      s.change({ response_draft: null });
+      press(EN.review.editor.save);
+      expect(await screen.findByText(EN.review.errors.changed)).toBeTruthy();
+      expect(screen.getByDisplayValue('My words')).toBeTruthy();
+      press(EN.review.editor.save);
+      await screen.findByText(EN.review.saved);
+      expect(ops(calls, 'review_responses.create')[0]!.args.body).toMatchObject({ response_text: 'My words' });
+    });
+  });
+
+  it('keeps unsaved words while a filter or another review is chosen', async () => {
+    const s = server(review());
+    nav.search = 'r=sara';
+    const { again } = renderWithAgain({
+      ...s.handlers,
+      'reviews.org_get': (a) => (a.path!.review_id === 'sara' ? review() : review({ id: 'b', body: 'Another review' })),
+    });
+    fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'Half a reply' } });
+    fireEvent.click(screen.getByRole('button', { name: EN.filters.all }));
+    fireEvent.change(screen.getByLabelText(WEB.stars), { target: { value: '4' } });
+    expect(nav.replace).toEqual(['/en/provider/reviews?r=sara&f=all', '/en/provider/reviews?r=sara&stars=4']);
+    nav.search = 'r=sara&f=all';
+    again();
+    expect(await screen.findByDisplayValue('Half a reply')).toBeTruthy();
+    nav.search = 'r=b';
+    again();
+    expect(await screen.findByText('Another review')).toBeTruthy();
+    expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('');
+    nav.search = 'r=sara';
+    again();
+    expect(await screen.findByDisplayValue('Half a reply')).toBeTruthy();
+  });
+
+  it('publishes a saved reply without an update when the server only trimmed it', async () => {
+    const s = server(review());
+    const calls = open(s, 'provider_owner', {
+      'review_responses.create': (a) => {
+        const body = a.body as { response_text: string };
+        return s.handlers['review_responses.create']!({ ...a, body: { ...body, response_text: body.response_text.trim() } });
+      },
+    });
+    fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'My words\n' } });
     fireEvent.click(screen.getByRole('button', { name: EN.review.editor.save }));
-    expect(await screen.findByText(EN.review.errors.draftExists)).toBeTruthy();
-    expect(screen.getByDisplayValue('Their reply')).toBeTruthy();
-    expect(ops(calls, 'review_responses.publish')).toHaveLength(0);
+    await screen.findByText(EN.review.saved);
+    fireEvent.click(screen.getByRole('button', { name: EN.review.editor.publish }));
+    await screen.findByText(EN.review.publishedDone);
+    expect(ops(calls, 'review_responses.update')).toHaveLength(0);
   });
 
   it("works with the AI off and saves the person's own reply in its language", async () => {
@@ -469,6 +784,38 @@ describe('Approval request (P-REV-04)', () => {
     });
     expect(await screen.findByRole('heading', { level: 2, name: AP.question })).toBeTruthy();
     expect(ops(calls, 'review_approvals.list').some((c) => (c.args.query as { cursor?: string }).cursor === 'c2')).toBe(true);
+  });
+
+  it('keeps the answer of a deep-linked approval on screen and forgets the lookup', async () => {
+    nav.search = 't=approvals&a=h';
+    let answered = false;
+    renderPage({
+      'review_approvals.list': (a) =>
+        (a.query as { cursor?: string }).cursor ? page(answered ? [] : [approval('h')]) : page([approval('other')], 'c2'),
+      'review_approvals.answer': () => {
+        answered = true;
+        return { ok: true };
+      },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: AP.yes }));
+    const done = await screen.findByText(AP.done.confirmed);
+    await waitFor(() => expect(document.activeElement?.contains(done)).toBe(true));
+    expect(document.activeElement?.getAttribute('role')).toBe('status');
+    expect(screen.queryByText(AP.gone.title)).toBeNull();
+  });
+
+  it('keeps a typed note while another approval is open', async () => {
+    nav.search = 't=approvals&a=h';
+    const { again } = renderWithAgain({
+      'review_approvals.list': () => page([approval('h'), approval('i', { author_display_name: 'Ines I.' })]),
+    });
+    fireEvent.change(await screen.findByLabelText(AP.note), { target: { value: 'Half a note' } });
+    nav.search = 't=approvals&a=i';
+    again();
+    await waitFor(() => expect((screen.getByLabelText(AP.note) as HTMLTextAreaElement).value).toBe(''));
+    nav.search = 't=approvals&a=h';
+    again();
+    expect(await screen.findByDisplayValue('Half a note')).toBeTruthy();
   });
 
   it('sends the note with a no and says "Already answered" for a second answer', async () => {

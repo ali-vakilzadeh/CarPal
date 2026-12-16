@@ -87,7 +87,7 @@ function RepliesTile({ orgId, plus }: { orgId: string; plus: boolean }) {
       caption={failed ? t('provider.today.loadError') : parts.join(' · ') || t('provider.today.nothingWaiting')}
       attention={total > 0}
       // Only approvals waiting: open that tab, so the tile's number is what the page shows first.
-      href={`${sectionPath(locale, 'reviews')}${nReviews === 0 && nApprovals > 0 ? '?t=approvals' : ''}`}
+      href={`${sectionPath(locale, 'reviews')}${reviews.data && nReviews === 0 && nApprovals > 0 ? '?t=approvals' : ''}`}
       linkAs={Link}
     />
   );

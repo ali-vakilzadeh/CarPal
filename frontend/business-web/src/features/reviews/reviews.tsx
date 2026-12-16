@@ -13,6 +13,7 @@
 // approvals tab tells them to ask the owner and does not ask the server (review_approvals.list is P+).
 import type { OrgReview, ReviewApprovalView } from '@carpal/api-contracts';
 import { ReviewCard, StateBlock, type StatusTone } from '@carpal/business-ui';
+import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
@@ -25,8 +26,8 @@ import { useApiInfiniteQuery } from '@/lib/api/query';
 import { useFormat } from '@/lib/format/client';
 import { useT } from '@/lib/i18n/client';
 import type { Translate } from '@/lib/i18n/keys';
-import { ApprovalPane } from './approval';
-import { ReviewDetail } from './review-detail';
+import { ApprovalPane, type KeptNotes } from './approval';
+import { ReviewDetail, type KeptReplies } from './review-detail';
 import {
   LIMIT,
   REPLY_TABS,
@@ -68,6 +69,10 @@ export function ReviewsPage() {
   const search = useSearchParams();
   const business = useActiveBusiness();
   const orgId = business.orgId;
+  const queryClient = useQueryClient();
+  // Unsaved replies and approval notes, kept while another item, tab or filter is chosen on this page.
+  const [keptReplies] = useState<KeptReplies>(() => new Map());
+  const [keptNotes] = useState<KeptNotes>(() => new Map());
   const plus = providerMay(business.role, 'review_approvals.list');
   const tParam = search.get('t');
   const tab: ReplyTab = isReplyTab(tParam) ? tParam : 'reviews';
@@ -103,13 +108,15 @@ export function ReviewsPage() {
   };
   const refresh = () => {
     void reviews.refetch();
+    // The open review too: a colleague's draft then shows beside unsaved words, never over them.
+    void queryClient.invalidateQueries({ queryKey: ['reviews.org_get'] });
     if (plus) void approvals.refetch();
   };
 
   return (
     <div className="cpw-req-page">
       <div className="cpw-req-head">
-        <h1 className="cpw-page-title">{t('provider.replies.title')}</h1>
+        <h1 className="cpw-page-title">{t('web.nav.reviews')}</h1>
         <Button
           size="sm"
           variant="ghost"
@@ -122,7 +129,7 @@ export function ReviewsPage() {
       </div>
       <div className={chosen ? 'cpw-req-split has-detail' : 'cpw-req-split'}>
         <div className="cpw-req-master">
-          <nav className="cpw-req-segments" aria-label={t('provider.replies.tabsLabel')}>
+          <nav className="cpw-req-segments" aria-label={t('web.reviews.tabsLabel')}>
             {REPLY_TABS.map((k) => {
               const n = count(k);
               return (
@@ -155,20 +162,21 @@ export function ReviewsPage() {
                 {t('web.reviews.close')}
               </Link>
               {chosenReview ? (
-                <ReviewDetail key={chosenReview} orgId={orgId} reviewId={chosenReview} />
+                <ReviewDetail key={`${orgId}:${chosenReview}`} orgId={orgId} reviewId={chosenReview} kept={keptReplies} />
               ) : (
                 <ApprovalPane
-                  key={chosenApproval}
+                  key={`${orgId}:${chosenApproval}`}
                   orgId={orgId}
                   reviewId={chosenApproval!}
                   known={approvalItems.find((a) => a.review_id === chosenApproval) ?? null}
                   listHref={go({ a: null })}
+                  kept={keptNotes}
                 />
               )}
             </>
-          ) : (
+          ) : tab === 'reviews' || plus ? (
             <p className="cpw-caption cpw-req-pick">{t(tab === 'reviews' ? 'web.reviews.pick' : 'web.reviews.pickApproval')}</p>
-          )}
+          ) : null}
         </section>
       </div>
     </div>
@@ -215,13 +223,14 @@ function ReviewsList({
   const t = useT();
   const router = useRouter();
   const [now] = useState(() => Date.now());
-  const items = q.data ? needsReplyFirst(q.data.pages.flatMap((p) => p.items)) : [];
+  // Within each page, so loading more never moves the cards already on screen.
+  const items = q.data ? q.data.pages.flatMap((p) => needsReplyFirst(p.items)) : [];
   return (
     <>
       <div className="cpw-rev-filters">
         <div className="cpw-inline-buttons" role="group" aria-label={t('provider.replies.filters.label')}>
           {REVIEW_FILTERS.map((k) => (
-            <Chip key={k} selected={k === filter} onClick={() => router.replace(go({ f: k === 'needs_reply' ? null : k, r: null }))}>
+            <Chip key={k} selected={k === filter} onClick={() => router.replace(go({ f: k === 'needs_reply' ? null : k }))}>
               {t(`provider.replies.filters.${k}`)}
             </Chip>
           ))}
@@ -239,10 +248,7 @@ function ReviewsList({
           />
         )
       ) : items.length === 0 && !q.hasNextPage ? (
-        <StateBlock
-          kind="empty"
-          title={stars ? t('web.reviews.emptyStars', { count: stars }) : t(`provider.replies.empty.${filter}`)}
-        />
+        <StateBlock kind="empty" title={stars ? t('web.reviews.emptyStars', { count: stars }) : t(`provider.replies.empty.${filter}`)} />
       ) : (
         <ul className="cpw-req-list" data-testid="review-list">
           {items.map((r) => (
@@ -264,7 +270,7 @@ function StarsFilter({ stars, go }: { stars: Stars | null; go: (patch: Record<st
     <SelectField
       label={t('web.reviews.stars')}
       value={stars ? String(stars) : ''}
-      onChange={(v) => router.replace(go({ stars: v || null, r: null }))}
+      onChange={(v) => router.replace(go({ stars: v || null }))}
       placeholder={t('web.reviews.anyStars')}
       options={STARS.map((n) => ({ value: String(n), label: t('web.reviews.starsN', { count: n }) }))}
     />

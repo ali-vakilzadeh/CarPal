@@ -120,6 +120,9 @@ export function providerRouteOf(path: string): ProviderRoute {
     } catch {
       // A broken escape stays as written: the page then says the review is not found.
     }
+    // Another tab would hide the review.
+    query.delete('t');
+    query.delete('a');
     query.set('r', id);
     return { kind: 'redirect', to: `/${locale}/provider/reviews?${query.toString()}` };
   }

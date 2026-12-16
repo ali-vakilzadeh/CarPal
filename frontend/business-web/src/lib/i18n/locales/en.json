@@ -737,6 +737,7 @@
       "typeLocked": "The type cannot be changed after the post is saved."
     },
     "reviews": {
+      "tabsLabel": "Review sections",
       "loadingOne": "Loading the review",
       "loadMore": "Load more",
       "detailLabel": "Chosen review or approval",
@@ -749,6 +750,8 @@
       "starsN_other": "{{count, number}} stars",
       "emptyStars_one": "No {{count, number}}-star reviews here",
       "emptyStars_other": "No {{count, number}}-star reviews here",
+      "theirDraft": "Another draft was saved",
+      "theirDraftText": "{{name}} saved this draft meanwhile. Your text is still in the box. Choose which one to go on with.",
       "flagNote": "Think this review breaks the rules, or want CarPal to step in? Contact CarPal support."
     }
   }

@@ -69,7 +69,14 @@ async function powFor(page: Page, purpose: string): Promise<string> {
   expect(c.status, `pow challenge: ${JSON.stringify(c.body)}`).toBeLessThan(300);
   const { challenge_id, prefix, difficulty_bits } = c.body as { challenge_id: string; prefix: string; difficulty_bits: number };
   for (let i = 0; ; i++) {
-    if (zeroBits(createHash('sha256').update(prefix + i).digest()) >= difficulty_bits) return `${challenge_id}.${i}`;
+    if (
+      zeroBits(
+        createHash('sha256')
+          .update(prefix + i)
+          .digest(),
+      ) >= difficulty_bits
+    )
+      return `${challenge_id}.${i}`;
     if (i % 20_000 === 0) await new Promise<void>((r) => setImmediate(r));
   }
 }
@@ -77,7 +84,8 @@ async function powFor(page: Page, purpose: string): Promise<string> {
 /** `ok` for an attested operation: repeated with a proof of work when the server asks for one. */
 export async function okAttested(page: Page, purpose: string, method: string, path: string, body?: unknown): Promise<Json> {
   let r = await bff(page, method, path, body);
-  if (r.status === 403 && r.body.code === 'ATTESTATION_REQUIRED') r = await bff(page, method, path, body, { 'carpal-pow': await powFor(page, purpose) });
+  if (r.status === 403 && r.body.code === 'ATTESTATION_REQUIRED')
+    r = await bff(page, method, path, body, { 'carpal-pow': await powFor(page, purpose) });
   expect(r.status, `${method} ${path}: ${JSON.stringify(r.body)}`).toBeLessThan(300);
   return r.body;
 }
@@ -95,6 +103,8 @@ export async function readyBusiness(page: Page, name: string): Promise<string> {
   await expect(page.getByRole('heading', { name: 'Start your business' })).toBeVisible({ timeout: 30_000 });
   await page.getByLabel('Business name').fill(`${name} ${Date.now() % 100_000}`);
   await page.getByLabel('Business phone').fill('0912 345 6789');
+  // The account's e-mail arrives after the form does; a click before it is refused as an empty address.
+  await expect(page.getByLabel('Business e-mail')).toHaveValue(/@/, { timeout: 30_000 });
   await page.getByLabel('I accept the CarPal terms for my business.').check();
   await page.getByRole('button', { name: 'Create the business' }).click();
   await page.waitForURL(/step=location/, { timeout: 60_000 });
