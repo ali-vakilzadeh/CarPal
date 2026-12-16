@@ -15,3 +15,5 @@ export {
 // The AI job runner and the service prefill, shared with the portfolio's showcase editor (PP8).
 export { aiOff, runInsightJob } from './ai-job';
 export { prefillNode } from './job-model';
+// The modal, shared with the reviews' flag dialog (PP10).
+export { Dialog } from './dialog';

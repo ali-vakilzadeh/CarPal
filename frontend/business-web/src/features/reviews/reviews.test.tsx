@@ -9,8 +9,20 @@
  * or review is chosen, and nobody's newer draft is overwritten, published or deleted unseen. With the AI off the editor still works. The approval pane shows the name, date and kind of work
  * only, never reads the review, answers with the contract's values, keeps the answer on screen after the list drops
  * it, and says "Already answered" when the approval is gone or answered twice.
+ * PP10: any member flags a review with a reason; the owner follows the dispute and answers CarPal without losing typed
+ * words or sending twice, and a refused approval's review stays hidden; the AI summary runs on request and says why it
+ * cannot; invitations are listed and a waiting one is cancelled.
  */
-import type { AiInsight, OperationId, OrgReview, ReviewApprovalView, ReviewResponse } from '@carpal/api-contracts';
+import type {
+  AiInsight,
+  Dispute,
+  DisputeThread,
+  OperationId,
+  OrgReview,
+  ReviewApprovalView,
+  ReviewInvitation,
+  ReviewResponse,
+} from '@carpal/api-contracts';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { StaticProviderContext, type ProviderRole } from '@/features/shell';
@@ -45,7 +57,13 @@ const ORG = FIXTURE_BUSINESSES[0]!.orgId;
 const DAY = 86_400_000;
 const ago = (days: number) => new Date(Date.now() - days * DAY).toISOString();
 
-type Args = Record<string, unknown> & { path?: Record<string, string>; query?: Record<string, unknown>; body?: unknown; ifMatch?: string };
+type Args = Record<string, unknown> & {
+  path?: Record<string, string>;
+  query?: Record<string, unknown>;
+  body?: unknown;
+  ifMatch?: string;
+  idempotencyKey?: string;
+};
 type Handlers = Partial<Record<OperationId, (args: Args) => unknown>>;
 type Call = { opId: string; args: Args };
 
@@ -140,6 +158,8 @@ function renderWithAgain(handlers: Handlers, role: ProviderRole = 'provider_owne
   const all: Handlers = {
     'reviews.org_list': () => page([]),
     'review_approvals.list': () => page([]),
+    'disputes.mine_list': () => page([]),
+    'review_invitations.org_list': () => page([]),
     ...handlers,
   };
   const api = vi.fn(async (opId: string, args: Args = {}) => {
@@ -719,13 +739,12 @@ describe('Reply to a review (P-REV-02)', () => {
     expect(ops(calls, 'review_responses.create')[0]!.args.body).toEqual({ response_text: 'Thanks again, Sara!', content_locale: 'en' });
   });
 
-  it('lets staff read the review, asks them to ask the owner, and points disputes to CarPal', async () => {
+  it('lets staff read the review, and asks them to ask the owner', async () => {
     const calls = open(server(review({ response_draft: draft() })), 'provider_staff');
     expect(await screen.findByTestId('review-body')).toBeTruthy();
     expect(screen.getByText(EN.review.staffDraft)).toBeTruthy();
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByRole('button', { name: EN.review.editor.publish })).toBeNull();
-    expect(screen.getByText(WEB.flagNote)).toBeTruthy();
     expect(calls.filter((c) => c.opId.startsWith('review_responses.') || c.opId.startsWith('ai.'))).toHaveLength(0);
   });
 
@@ -837,5 +856,412 @@ describe('Approval request (P-REV-04)', () => {
     renderPage({ 'review_approvals.list': () => page([approval('h')]) });
     expect(await screen.findByText(AP.gone.title)).toBeTruthy();
     expect(screen.getByRole('link', { name: AP.gone.action }).getAttribute('href')).toBe('/en/provider/reviews?t=approvals');
+  });
+});
+
+const dispute = (o: Partial<Dispute> = {}): Dispute =>
+  ({
+    id: 'd1',
+    created_at: ago(3),
+    updated_at: ago(3),
+    version: 1,
+    target: { type: 'review', id: 'sara' },
+    dispute_type: 'fake_review',
+    reason: 'This person never came to our shop.',
+    status: 'open',
+    resolution: null,
+    resolved_at: null,
+    ...o,
+  }) as Dispute;
+
+const thread = (o: Partial<DisputeThread> = {}): DisputeThread =>
+  ({
+    dispute_id: 'd1',
+    dispute_type: 'fake_review',
+    target: { type: 'review', id: 'sara' },
+    status: 'in_mediation',
+    side: 'raiser',
+    can_reply: true,
+    reply_due_at: null,
+    items: [
+      {
+        id: 'm1',
+        side: 'raiser',
+        author: 'staff',
+        author_display: 'CarPal',
+        template_key: null,
+        body: 'Can you send the invoice?',
+        media: [],
+        reply_due_at: null,
+        created_at: ago(1),
+      },
+    ],
+    ...o,
+  }) as DisputeThread;
+
+describe('Flag a review (PP10)', () => {
+  const FLAG = EN.review.flag;
+  const flag = async (type: string, reason: string) => {
+    fireEvent.click(await screen.findByRole('button', { name: FLAG }));
+    fireEvent.click(await screen.findByRole('button', { name: type }));
+    fireEvent.change(screen.getByLabelText(WEB.flag.reason), { target: { value: reason } });
+    fireEvent.click(screen.getByRole('button', { name: WEB.flag.send }));
+  };
+
+  it('needs a type and a reason, then opens a dispute for the business and links to it', async () => {
+    nav.search = 'r=sara';
+    const calls = renderPage({ ...server(review()).handlers, 'disputes.create': () => dispute() });
+    fireEvent.click(await screen.findByRole('button', { name: FLAG }));
+    fireEvent.click(await screen.findByRole('button', { name: WEB.flag.send }));
+    expect(await screen.findByText(WEB.flag.typeNeeded)).toBeTruthy();
+    expect(ops(calls, 'disputes.create')).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: WEB.flag.types.fake_review }));
+    fireEvent.change(screen.getByLabelText(WEB.flag.reason), { target: { value: '  This person never came to our shop. ' } });
+    fireEvent.click(screen.getByRole('button', { name: WEB.flag.send }));
+    expect(await screen.findByText(WEB.flag.sent)).toBeTruthy();
+    expect(ops(calls, 'disputes.create')[0]!.args.body).toEqual({
+      target: { type: 'review', id: 'sara' },
+      dispute_type: 'fake_review',
+      reason: 'This person never came to our shop.',
+      raised_by_organization_id: ORG,
+    });
+    expect(screen.getByRole('link', { name: WEB.flag.follow }).getAttribute('href')).toBe('/en/provider/reviews?t=disputes&d=d1');
+    expect(screen.queryByRole('button', { name: FLAG })).toBeNull();
+  });
+
+  it('lets staff flag, says who can follow it, and never reads the disputes', async () => {
+    nav.search = 'r=sara';
+    const calls = renderPage({ ...server(review()).handlers, 'disputes.create': () => dispute() }, 'provider_staff');
+    await flag(WEB.flag.types.mediation_request, 'We want to settle this with the customer.');
+    expect(await screen.findByText(WEB.flag.sentStaff)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: WEB.flag.follow })).toBeNull();
+    expect(ops(calls, 'disputes.mine_list')).toHaveLength(0);
+  });
+
+  it('links to the open dispute instead of offering a second one', async () => {
+    nav.search = 'r=sara';
+    renderPage({ ...server(review({ report_status: 'reported' })).handlers, 'disputes.mine_list': () => page([dispute()]) });
+    expect(await screen.findByRole('link', { name: WEB.flag.follow })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: FLAG })).toBeNull();
+  });
+
+  it('says a request is already open, and keeps the same key after a lost answer', async () => {
+    nav.search = 'r=sara';
+    const errors = [new ApiProblem(0, { code: 'NETWORK' }), new ApiProblem(409, { code: 'DUPLICATE' })];
+    const calls = renderPage({
+      ...server(review()).handlers,
+      'disputes.create': () => {
+        throw errors.shift();
+      },
+    });
+    await flag(WEB.flag.types.inaccurate_review, 'We never replaced that part.');
+    expect(await screen.findByText(WEB.flag.offline)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: WEB.flag.send }));
+    expect(await screen.findByText(WEB.flag.duplicate)).toBeTruthy();
+    const [first, second] = ops(calls, 'disputes.create').map((c) => c.args.idempotencyKey);
+    expect(first).toBeTruthy();
+    expect(second).toBe(first);
+    expect(screen.getByDisplayValue('We never replaced that part.')).toBeTruthy();
+  });
+
+  it('does not offer it on a removed review', async () => {
+    nav.search = 'r=sara';
+    renderPage(server(review({ status: 'removed' })).handlers);
+    expect(await screen.findByText(EN.review.removed)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: FLAG })).toBeNull();
+  });
+});
+
+describe('Disputes (PP10)', () => {
+  const D = WEB.disputes;
+
+  it('lists the disputes of the business', async () => {
+    nav.search = 't=disputes';
+    const calls = renderPage({ 'disputes.mine_list': () => page([dispute()]) });
+    const row = within(await screen.findByTestId('dispute-list')).getByRole('link');
+    expect(row.getAttribute('href')).toBe('/en/provider/reviews?t=disputes&d=d1');
+    expect(within(row).getByText(D.status.open)).toBeTruthy();
+    expect(ops(calls, 'disputes.mine_list')[0]!.args.query).toMatchObject({ organization_id: ORG });
+  });
+
+  it('asks nothing of the server for staff', async () => {
+    nav.search = 't=disputes&d=d1';
+    const calls = renderPage({}, 'provider_staff');
+    expect(await screen.findByText(D.staff)).toBeTruthy();
+    expect(calls.filter((c) => c.opId.startsWith('disputes.'))).toHaveLength(0);
+  });
+
+  it('shows the thread and sends an answer once', async () => {
+    nav.search = 't=disputes&d=d1';
+    const calls = renderPage({
+      'disputes.mine_list': () => page([dispute()]),
+      'disputes.get': () => dispute(),
+      'disputes.messages_list': () => thread(),
+      'disputes.message_post': () => ({ id: 'm2' }),
+    });
+    const pane = await screen.findByTestId('dispute-detail');
+    expect(within(pane).getByText('Can you send the invoice?')).toBeTruthy();
+    expect(within(pane).getByRole('link', { name: D.openReview }).getAttribute('href')).toBe('/en/provider/reviews?r=sara');
+    fireEvent.click(within(pane).getByRole('button', { name: D.send }));
+    expect(await within(pane).findByText(D.errors.required)).toBeTruthy();
+    fireEvent.change(within(pane).getByLabelText(D.answerLabel), { target: { value: ' We have no invoice for them. ' } });
+    fireEvent.click(within(pane).getByRole('button', { name: D.send }));
+    expect(await within(pane).findByText(D.sent)).toBeTruthy();
+    expect(ops(calls, 'disputes.message_post')).toHaveLength(1);
+    expect(ops(calls, 'disputes.message_post')[0]!.args).toMatchObject({
+      path: { dispute_id: 'd1' },
+      body: { body: 'We have no invoice for them.', organization_id: ORG },
+    });
+    expect((within(pane).getByLabelText(D.answerLabel) as HTMLTextAreaElement).value).toBe('');
+  });
+
+  it('keeps the typed answer and its key after a lost answer, also while another dispute is open', async () => {
+    nav.search = 't=disputes&d=d1';
+    const errors: (ApiProblem | null)[] = [new ApiProblem(0, { code: 'NETWORK' }), null];
+    const { calls, again } = renderWithAgain({
+      'disputes.mine_list': () => page([dispute(), dispute({ id: 'd2' })]),
+      'disputes.get': () => dispute(),
+      'disputes.messages_list': (a) => thread({ dispute_id: a.path!.dispute_id }),
+      'disputes.message_post': () => {
+        const e = errors.shift();
+        if (e) throw e;
+        return { id: 'm2' };
+      },
+    });
+    fireEvent.change(await screen.findByLabelText(D.answerLabel), { target: { value: 'No visit that day.' } });
+    fireEvent.click(screen.getByRole('button', { name: D.send }));
+    expect(await screen.findByText(D.errors.offline)).toBeTruthy();
+    nav.search = 't=disputes&d=d2';
+    again();
+    await waitFor(() => expect((screen.getByLabelText(D.answerLabel) as HTMLTextAreaElement).value).toBe(''));
+    nav.search = 't=disputes&d=d1';
+    again();
+    expect(await screen.findByDisplayValue('No visit that day.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: D.send }));
+    expect(await screen.findByText(D.sent)).toBeTruthy();
+    const keys = ops(calls, 'disputes.message_post').map((c) => c.args.idempotencyKey);
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
+  });
+
+  it('warns that an earlier message may have arrived and takes a new key', async () => {
+    nav.search = 't=disputes&d=d1';
+    const errors = [new ApiProblem(409, { code: 'IDEMPOTENCY_KEY_REUSED' })];
+    const calls = renderPage({
+      'disputes.get': () => dispute(),
+      'disputes.messages_list': () => thread(),
+      'disputes.message_post': () => {
+        const e = errors.shift();
+        if (e) throw e;
+        return { id: 'm2' };
+      },
+    });
+    fireEvent.change(await screen.findByLabelText(D.answerLabel), { target: { value: 'No visit that day.' } });
+    fireEvent.click(screen.getByRole('button', { name: D.send }));
+    expect(await screen.findByText(D.errors.maybeSent)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: D.send }));
+    expect(await screen.findByText(D.sent)).toBeTruthy();
+    const keys = ops(calls, 'disputes.message_post').map((c) => c.args.idempotencyKey);
+    expect(keys[1]).not.toBe(keys[0]);
+  });
+
+  it('keeps the review of a refused approval hidden and offers no withdrawal', async () => {
+    nav.search = 't=disputes&d=d1';
+    const own = dispute({ dispute_type: 'review_approval_objection' });
+    const calls = renderPage({
+      'disputes.mine_list': () => page([own]),
+      'disputes.get': () => own,
+      'disputes.messages_list': () => thread({ dispute_type: 'review_approval_objection' }),
+    });
+    const pane = await screen.findByTestId('dispute-detail');
+    expect(within(pane).getByText(D.hiddenReview)).toBeTruthy();
+    await waitFor(() => expect(ops(calls, 'disputes.get')).toHaveLength(1));
+    expect(within(pane).queryByRole('link', { name: D.openReview })).toBeNull();
+    expect(within(pane).queryByRole('button', { name: D.withdraw })).toBeNull();
+    expect(ops(calls, 'reviews.org_get')).toHaveLength(0);
+  });
+
+  it.each(['resolved_upheld', 'resolved_rejected'] as const)(
+    'says what a decided refused approval did to the review, not that the request was accepted (%s)',
+    async (status) => {
+      nav.search = 't=disputes&d=d1';
+      const own = dispute({ dispute_type: 'review_approval_objection', status });
+      renderPage({
+        'disputes.mine_list': () => page([own]),
+        'disputes.get': () => own,
+        'disputes.messages_list': () => thread({ dispute_type: 'review_approval_objection', status, can_reply: false }),
+      });
+      const pane = await screen.findByTestId('dispute-detail');
+      expect(within(pane).getByText(D.objection.status[status])).toBeTruthy();
+      expect(within(pane).getByText(D.objection.about[status])).toBeTruthy();
+      expect(within(await screen.findByTestId('dispute-list')).getByText(D.objection.status[status])).toBeTruthy();
+      for (const wrong of [D.status[status], D.about[status], D.hiddenReview]) expect(screen.queryByText(wrong)).toBeNull();
+    },
+  );
+
+  it('lets only the person who raised it withdraw, after a question', async () => {
+    nav.search = 't=disputes&d=d1';
+    let status: Dispute['status'] = 'open';
+    const calls = renderPage({
+      'disputes.get': () => dispute({ status }),
+      'disputes.messages_list': () => thread({ status, can_reply: status === 'open' }),
+      'disputes.withdraw': () => {
+        status = 'withdrawn';
+        return dispute({ status });
+      },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: D.withdraw }));
+    expect(ops(calls, 'disputes.withdraw')).toHaveLength(0);
+    fireEvent.click(await screen.findByRole('button', { name: D.withdrawYes }));
+    expect(await screen.findByText(D.about.withdrawn)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: D.withdraw })).toBeNull();
+    expect(screen.queryByLabelText(D.answerLabel)).toBeNull();
+  });
+
+  it('offers no withdrawal of a dispute a colleague raised', async () => {
+    nav.search = 't=disputes&d=d1';
+    const calls = renderPage({
+      'disputes.mine_list': () => page([dispute()]),
+      'disputes.get': () => {
+        throw new ApiProblem(404, { code: 'NOT_FOUND' });
+      },
+      'disputes.messages_list': () => thread(),
+    });
+    expect(await screen.findByTestId('dispute-detail')).toBeTruthy();
+    expect(await screen.findByText(D.withdrawOther)).toBeTruthy();
+    expect(ops(calls, 'disputes.get')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: D.withdraw })).toBeNull();
+  });
+
+  it('leads from a refused approval to the Disputes tab', async () => {
+    nav.search = 't=approvals&a=h';
+    renderPage({ 'review_approvals.list': () => page([approval('h')]), 'review_approvals.answer': () => ({ ok: true }) });
+    fireEvent.click(await screen.findByRole('button', { name: AP.no }));
+    expect((await screen.findByRole('link', { name: D.followNo })).getAttribute('href')).toBe('/en/provider/reviews?t=disputes');
+  });
+});
+
+describe('AI review summary (PP10)', () => {
+  const S = WEB.summary;
+  const themes = (payload: unknown) => ({ ...insight(), insight_type: 'review_theme', structured_payload: payload }) as AiInsight;
+  const job = () => ({ id: 'job', status: 'succeeded', result: { type: 'ai_insight', id: 'x' } });
+
+  it('runs only on request and shows the themes and suggestions', async () => {
+    nav.search = 't=summary';
+    const calls = renderPage({
+      'ai.review_insights': job,
+      'ai.insight_get': () =>
+        themes({
+          review_count: 3,
+          average_rating: '4.3',
+          themes: [{ tag_key: 'wait-time', count: 2, sentiment: 'negative' }],
+          improvement_suggestions: ['Say when the car is ready.'],
+        }),
+    });
+    const make = await screen.findByRole('button', { name: S.make });
+    expect(ops(calls, 'ai.review_insights')).toHaveLength(0);
+    fireEvent.click(make);
+    const result = await screen.findByTestId('summary-result');
+    expect(within(result).getByText('3 reviews · 4.3 of 5 on average')).toBeTruthy();
+    expect(within(result).getByRole('heading', { name: S.themes.negative })).toBeTruthy();
+    expect(within(result).getByText('wait time')).toBeTruthy();
+    expect(within(result).getByText('Say when the car is ready.')).toBeTruthy();
+    const { from, to } = ops(calls, 'ai.review_insights')[0]!.args.body as { from: string; to: string };
+    expect((Date.parse(to) - Date.parse(from)) / DAY).toBe(89);
+  });
+
+  it.each([
+    [403, 'CONSENT_REQUIRED', 'consent'],
+    [403, 'ENTITLEMENT_REQUIRED', 'plan'],
+    [403, 'FEATURE_DISABLED', 'off'],
+    [503, 'AI_UNAVAILABLE', 'off'],
+    [500, 'INTERNAL', 'failed'],
+  ] as const)('says why there is none (%i %s)', async (status, code, text) => {
+    nav.search = 't=summary';
+    renderPage({
+      'ai.review_insights': () => {
+        throw new ApiProblem(status, { code });
+      },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: S.make }));
+    expect(await screen.findByText(S[text])).toBeTruthy();
+  });
+
+  it('says when no review was published in the period', async () => {
+    nav.search = 't=summary';
+    renderPage({
+      'ai.review_insights': job,
+      'ai.insight_get': () => themes({ review_count: 0, average_rating: null, themes: [], improvement_suggestions: [] }),
+    });
+    fireEvent.click(await screen.findByRole('button', { name: S.make }));
+    expect(await screen.findByText(S.noReviews)).toBeTruthy();
+  });
+
+  it('is for the owner and managers', async () => {
+    nav.search = 't=summary';
+    renderPage({}, 'provider_staff');
+    expect(await screen.findByText(S.staff)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: S.make })).toBeNull();
+  });
+});
+
+describe('Invitations (PP10)', () => {
+  const I = WEB.invitations;
+  const invitation = (o: Partial<ReviewInvitation> = {}): ReviewInvitation =>
+    ({
+      id: 'i1',
+      created_at: ago(2),
+      updated_at: ago(2),
+      version: 1,
+      visit: { type: 'appointment', id: 'ap' },
+      channel: 'in_app',
+      status: 'sent',
+      business_confirmation_given: true,
+      reminder_count: 0,
+      sent_at: ago(2),
+      opened_at: null,
+      expires_at: ago(-10),
+      invited_display: 'Sara M.',
+      ...o,
+    }) as ReviewInvitation;
+
+  it('lists them and cancels a waiting one after a question', async () => {
+    nav.search = 't=invitations';
+    let status: ReviewInvitation['status'] = 'sent';
+    const calls = renderPage({
+      'review_invitations.org_list': () => page([invitation({ status }), invitation({ id: 'i2', status: 'converted' })]),
+      'review_invitations.cancel': () => {
+        status = 'cancelled';
+        return invitation({ status });
+      },
+    });
+    const list = await screen.findByTestId('invitation-list');
+    expect(within(list).getByText(I.status.converted)).toBeTruthy();
+    fireEvent.click(within(list).getByRole('button', { name: I.cancel }));
+    expect(ops(calls, 'review_invitations.cancel')).toHaveLength(0);
+    fireEvent.click(within(list).getByRole('button', { name: I.cancelYes }));
+    expect(await screen.findByText(I.status.cancelled)).toBeTruthy();
+    expect(ops(calls, 'review_invitations.cancel')[0]!.args.path).toEqual({ org_id: ORG, invitation_id: 'i1' });
+    expect(screen.queryByRole('button', { name: I.cancel })).toBeNull();
+  });
+
+  it('says when an invitation can no longer be cancelled', async () => {
+    nav.search = 't=invitations';
+    renderPage({
+      'review_invitations.org_list': () => page([invitation()]),
+      'review_invitations.cancel': () => {
+        throw new ApiProblem(409, { code: 'INVALID_TRANSITION' });
+      },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: I.cancel }));
+    fireEvent.click(screen.getByRole('button', { name: I.cancelYes }));
+    expect(await screen.findByText(I.cancelLate)).toBeTruthy();
+  });
+
+  it('shows staff the list without cancelling', async () => {
+    nav.search = 't=invitations';
+    renderPage({ 'review_invitations.org_list': () => page([invitation()]) }, 'provider_staff');
+    expect(await screen.findByText('Sara M.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: I.cancel })).toBeNull();
   });
 });

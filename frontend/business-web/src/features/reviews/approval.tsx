@@ -7,7 +7,8 @@
 // answers the contract allows: confirmed and rejected (no "Not sure": the contract has no such value, RF-14).
 // The approval comes from the inbox list when it holds it (`known`); a deep link (?t=approvals&a=<review id>) pages
 // review_approvals.list for it (PRV-BR-15 fallback). Not found, or a second answer (404, INVALID_TRANSITION), says
-// "Already answered or no longer waiting". P+ only: the page never opens this pane for staff.
+// "Already answered or no longer waiting". P+ only: the page never opens this pane for staff. A no opens a dispute that
+// CarPal decides (review_approval_objection), so its result links to the Disputes tab (PP10).
 import type { ReviewApprovalView } from '@carpal/api-contracts';
 import { ApprovalCard, StateBlock } from '@carpal/business-ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -33,6 +34,7 @@ export function ApprovalPane({
   reviewId,
   known,
   listHref,
+  disputesHref,
   kept,
 }: {
   orgId: string;
@@ -41,6 +43,8 @@ export function ApprovalPane({
   known: ReviewApprovalView | null;
   /** The approvals tab with nothing chosen, for "Back to approvals". */
   listHref: string;
+  /** The Disputes tab, where a no is followed. */
+  disputesHref: string;
   kept: KeptNotes;
 }) {
   const t = useT();
@@ -65,7 +69,7 @@ export function ApprovalPane({
   return (
     <section className="cpw-req-detail" aria-label={t('provider.approval.title')} data-testid="approval-detail">
       {a ? (
-        <Question key={a.review_id} a={a} orgId={orgId} listHref={listHref} kept={kept} />
+        <Question key={a.review_id} a={a} orgId={orgId} listHref={listHref} disputesHref={disputesHref} kept={kept} />
       ) : q.isPending ? (
         <div className="cpw-skeleton" aria-busy="true" aria-label={t('web.reviews.loadingOne')} />
       ) : q.isError ? (
@@ -100,7 +104,19 @@ function Gone({ listHref }: { listHref: string }) {
   );
 }
 
-function Question({ a, orgId, listHref, kept }: { a: ReviewApprovalView; orgId: string; listHref: string; kept: KeptNotes }) {
+function Question({
+  a,
+  orgId,
+  listHref,
+  disputesHref,
+  kept,
+}: {
+  a: ReviewApprovalView;
+  orgId: string;
+  listHref: string;
+  disputesHref: string;
+  kept: KeptNotes;
+}) {
   const t = useT();
   const f = useFormat();
   const api = useApiClient();
@@ -142,6 +158,7 @@ function Question({ a, orgId, listHref, kept }: { a: ReviewApprovalView; orgId: 
       setBusy(null);
       // The inbox list, its count and the dashboard's Replies tile.
       void queryClient.invalidateQueries({ queryKey: ['review_approvals.list'] });
+      if (value === 'rejected') void queryClient.invalidateQueries({ queryKey: ['disputes.mine_list'] });
     }
   };
 
@@ -152,6 +169,13 @@ function Question({ a, orgId, listHref, kept }: { a: ReviewApprovalView; orgId: 
       ) : done ? (
         <div className="cpw-stack-sm" data-testid="approval-done">
           <Banner tone="success" icon="check" title={t('provider.approval.title')} text={t(`provider.approval.done.${done}`)} />
+          {done === 'rejected' ? (
+            <p>
+              <Link href={disputesHref} className="cpw-link">
+                {t('web.reviews.disputes.followNo')}
+              </Link>
+            </p>
+          ) : null}
         </div>
       ) : null}
     </div>

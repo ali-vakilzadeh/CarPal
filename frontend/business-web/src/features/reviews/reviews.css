@@ -38,3 +38,49 @@
   flex: 1 1 auto;
   min-inline-size: 0;
 }
+
+/* PP10: five sections do not fit one row of the list column. */
+.cpw-rev-page .cpw-req-segments {
+  flex-wrap: wrap;
+}
+.cpw-rev-page .cpw-req-segment {
+  flex: 1 1 auto;
+}
+.cpw-rev-clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.cpw-rev-thread,
+.cpw-rev-files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.cpw-rev-files {
+  flex-flow: row wrap;
+}
+.cpw-rev-files img {
+  display: block;
+  inline-size: 96px;
+  block-size: 96px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+.cpw-rev-message {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.cpw-rev-message.is-staff {
+  background: var(--accent-soft);
+}
+.cpw-rev-themes {
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}

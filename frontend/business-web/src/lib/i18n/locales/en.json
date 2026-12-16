@@ -740,7 +740,7 @@
       "tabsLabel": "Review sections",
       "loadingOne": "Loading the review",
       "loadMore": "Load more",
-      "detailLabel": "Chosen review or approval",
+      "detailLabel": "Chosen review, approval or dispute",
       "close": "Back to the list",
       "pick": "Choose a review to read it and reply here.",
       "pickApproval": "Choose an approval request to answer it here.",
@@ -752,7 +752,179 @@
       "emptyStars_other": "No {{count, number}}-star reviews here",
       "theirDraft": "Another draft was saved",
       "theirDraftText": "{{name}} saved this draft meanwhile. Your text is still in the box. Choose which one to go on with.",
-      "flagNote": "Think this review breaks the rules, or want CarPal to step in? Contact CarPal support."
+      "tabs": {
+        "disputes": "Disputes",
+        "invitations": "Invitations",
+        "summary": "Summary"
+      },
+      "flag": {
+        "type": "What is the problem?",
+        "types": {
+          "fake_review": "Fake review",
+          "inaccurate_review": "Wrong facts",
+          "mediation_request": "Ask CarPal to mediate"
+        },
+        "about": {
+          "fake_review": "This person was never your customer, or the visit did not happen.",
+          "inaccurate_review": "The visit happened, but the review states something that is not true.",
+          "mediation_request": "You want to settle a disagreement with this customer with CarPal's help."
+        },
+        "intro": "A CarPal reviewer reads your reason and decides. The review stays visible until then. A low rating alone is not a reason to remove a review.",
+        "reason": "Your reason",
+        "reasonHint": "At least {{min, number}} characters. Say what happened and when. Do not include card numbers or passwords.",
+        "reasonShort": "Write at least {{min, number}} characters.",
+        "typeNeeded": "Choose what the problem is.",
+        "send": "Send to CarPal",
+        "sent": "Sent to CarPal. You can follow it and add evidence under Disputes.",
+        "sentStaff": "Sent to CarPal. The owner and managers can follow it under Disputes.",
+        "open": "CarPal is looking at this review at your request.",
+        "follow": "Open the dispute",
+        "reported": "This review has been reported to CarPal.",
+        "duplicate": "This review already has an open request to CarPal. It must be settled before you send another.",
+        "tooMany": "You have sent many requests today. Try again tomorrow.",
+        "notAllowed": "You cannot flag this review. It may have changed: refresh the page.",
+        "offline": "You are offline. Your text is kept; try again when you are connected.",
+        "failed": "It was not sent. Your text is kept; try again."
+      },
+      "disputes": {
+        "staff": "Only the owner or a manager can see disputes. Ask the owner.",
+        "loadError": "The disputes could not be loaded",
+        "empty": "No disputes",
+        "emptyText": "When you flag a review, ask CarPal to mediate or say no to an approval request, you follow it here.",
+        "pick": "Choose a dispute to read CarPal's messages and answer here.",
+        "loading": "Loading the dispute",
+        "followNo": "Follow this under Disputes",
+        "type": {
+          "fake_review": "Fake review",
+          "inaccurate_review": "Wrong facts in a review",
+          "mediation_request": "Mediation request",
+          "badge_challenge": "Badge challenge",
+          "service_record_dispute": "Service record correction",
+          "moderation_appeal": "Appeal",
+          "review_approval_objection": "Not our customer"
+        },
+        "status": {
+          "open": "Waiting for CarPal",
+          "in_mediation": "In mediation",
+          "resolved_upheld": "Accepted",
+          "resolved_rejected": "Not accepted",
+          "withdrawn": "Withdrawn"
+        },
+        "about": {
+          "open": "A CarPal reviewer has not decided yet.",
+          "in_mediation": "A CarPal mediator is working on it with both sides.",
+          "resolved_upheld": "CarPal accepted the request.",
+          "resolved_rejected": "CarPal did not accept the request.",
+          "withdrawn": "The request was taken back."
+        },
+        "objection": {
+          "status": {
+            "resolved_upheld": "Published, marked as disputed",
+            "resolved_rejected": "Not published"
+          },
+          "about": {
+            "resolved_upheld": "CarPal decided to publish the customer's review. It is marked as disputed by your business.",
+            "resolved_rejected": "CarPal agreed with you. The review will not be published."
+          }
+        },
+        "raised": "Sent {{date}}",
+        "hiddenReview": "You said no to an approval request. The review itself stays hidden until CarPal decides.",
+        "openReview": "Open the review",
+        "reason": "The reason given",
+        "outcome": "CarPal's decision",
+        "messages": "Messages with CarPal",
+        "noMessages": "No messages yet. CarPal writes here when it needs something from you.",
+        "carpal": "CarPal",
+        "files": "Files",
+        "file": "File {{n, number}}",
+        "answer": "Write to CarPal",
+        "answerLabel": "Your message",
+        "answerHint": "Only CarPal reads this, not the customer.",
+        "due": "CarPal asked for an answer by {{date}}.",
+        "evidence": "Evidence (optional)",
+        "evidenceHint": "Up to 5 photos or PDF files, such as an invoice or a job sheet.",
+        "send": "Send message",
+        "sent": "Message sent.",
+        "withdraw": "Withdraw this request",
+        "withdrawAsk": "CarPal will stop looking at it. Withdraw it?",
+        "withdrawYes": "Yes, withdraw",
+        "withdrawOther": "Only the person who sent this request can withdraw it.",
+        "withdrawFailed": "It could not be withdrawn. Try again.",
+        "errors": {
+          "required": "Write a message first.",
+          "files": "A file could not be used. Remove it or add it again, then send.",
+          "notReady": "A file is still being checked. Wait a moment and send again.",
+          "closed": "This dispute takes no more messages.",
+          "maybeSent": "Your last message may already have been sent. Check the messages above before you send again.",
+          "forbidden": "Only the owner or a manager can write here. Ask the owner.",
+          "tooMany": "You have sent many messages and requests today. Try again tomorrow.",
+          "offline": "You are offline. Your text is kept; try again when you are connected.",
+          "failed": "The message was not sent. Your text is kept; try again."
+        }
+      },
+      "invitations": {
+        "intro": "When an appointment or a part inquiry made in CarPal is finished, CarPal invites that customer to write a review. You do not need to do anything.",
+        "later": "Inviting past customers by email comes later, together with the job log.",
+        "loadError": "The invitations could not be loaded",
+        "empty": "No invitations yet",
+        "customer": "Customer",
+        "status": {
+          "pending": "Not sent yet",
+          "sent": "Sent",
+          "opened": "Opened",
+          "reminded": "Reminder sent",
+          "converted": "Review written",
+          "expired": "Expired",
+          "cancelled": "Cancelled"
+        },
+        "visit": {
+          "appointment": "Appointment",
+          "service_record": "Service record",
+          "stock_inquiry": "Part inquiry",
+          "provider_job_log": "Job log"
+        },
+        "channel": {
+          "in_app": "In the app",
+          "email": "By email"
+        },
+        "sentOn": "Sent {{date}}",
+        "until": "Open until {{date}}",
+        "cancel": "Cancel invitation",
+        "cancelYes": "Yes, cancel it",
+        "keep": "Keep it",
+        "cancelLate": "This invitation can no longer be cancelled.",
+        "cancelFailed": "The invitation was not cancelled. Try again."
+      },
+      "summary": {
+        "staff": "Only the owner or a manager can see the summary. Ask the owner.",
+        "title": "Review summary",
+        "intro": "AI looks at the ratings and tags of the reviews published in a period and shows what customers praise, what they complain about and what you could improve.",
+        "period": "Period",
+        "days_one": "Last {{count, number}} day",
+        "days_other": "Last {{count, number}} days",
+        "make": "Make the summary",
+        "again": "Make it again",
+        "running": "Making the summary. This can take a minute.",
+        "consent": "This business has not agreed yet to AI using its data, so no summary can be made.",
+        "plan": "The review summary is not part of your plan.",
+        "off": "The AI summary is not available for your business now.",
+        "failed": "The summary could not be made. Try again.",
+        "none": "No summary came back. Try again.",
+        "noReviews": "No reviews were published in this period",
+        "ai": "Written by AI",
+        "range": "{{from}} to {{to}}",
+        "count_one": "{{count, number}} review",
+        "count_other": "{{count, number}} reviews",
+        "average": "{{value}} of 5 on average",
+        "themes": {
+          "positive": "What customers praise",
+          "negative": "What customers complain about",
+          "neutral": "Also mentioned"
+        },
+        "mentions_one": "{{count, number}} time",
+        "mentions_other": "{{count, number}} times",
+        "suggestions": "Suggestions"
+      }
     }
   }
 }

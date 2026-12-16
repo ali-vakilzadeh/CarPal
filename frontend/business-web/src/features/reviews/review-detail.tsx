@@ -8,14 +8,13 @@
 // edited_after_ai truly. Publishing is one click and nothing else publishes. A published reply is changed by a new
 // draft that replaces it when published. Staff (P*) read the review and the reply and are told to ask the owner
 // (review_responses.* is P+). A removed review is read-only.
-// Not copied: the Workshop app's "Flag or request mediation" link to this page. Neither has an operation for a
-// business (the contract has no review flag or dispute operation for P*), so the pane says to contact CarPal.
+// "Flag or request mediation", which the Workshop app links to this page for, opens a dispute (flag-review.tsx, PP10).
 // Changed from the Workshop app: the person's words are never lost to a colleague's draft (reviews-model ReplyBox). The
 // box saves against the draft it was loaded from; another draft found by a refetch, a 409 DUPLICATE or a version
 // mismatch fills an untouched box and otherwise waits beside the words until the person chooses. Publish and delete
 // have no version check in the contract, so the draft is read again first. Unsaved words stay while another review is
 // opened on the page. Errors: 403 "Ask the owner"; INVALID_TRANSITION and 404 reload and say the review changed.
-import type { OrgReview, ReviewResponse } from '@carpal/api-contracts';
+import type { Dispute, OrgReview, ReviewResponse } from '@carpal/api-contracts';
 import { ReplyEditor, StateBlock, StatusChip, Stars } from '@carpal/business-ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -28,6 +27,7 @@ import { apiQueryKey, useApiClient, useApiQuery } from '@/lib/api/query';
 import { useFormat } from '@/lib/format/client';
 import { useT } from '@/lib/i18n/client';
 import type { MessageKey } from '@/lib/i18n/keys';
+import { FlagReview } from './flag-review';
 import {
   MAX_REPLY,
   REPLY_TONES,
@@ -54,7 +54,20 @@ import {
 /** Reply boxes with unsaved words, by review: kept by the page while another review is open. */
 export type KeptReplies = Map<string, ReplyBox>;
 
-export function ReviewDetail({ orgId, reviewId, kept }: { orgId: string; reviewId: string; kept: KeptReplies }) {
+export function ReviewDetail({
+  orgId,
+  reviewId,
+  kept,
+  openDispute,
+  disputeHref,
+}: {
+  orgId: string;
+  reviewId: string;
+  kept: KeptReplies;
+  /** For "Flag or request mediation" (flag-review.tsx). */
+  openDispute: Dispute | null;
+  disputeHref: ((id: string) => string) | null;
+}) {
   const t = useT();
   const f = useFormat();
   const business = useActiveBusiness();
@@ -151,7 +164,7 @@ export function ReviewDetail({ orgId, reviewId, kept }: { orgId: string; reviewI
         )
       ) : null}
 
-      <p className="cpw-caption">{t('web.reviews.flagNote')}</p>
+      {r.status === 'published' ? <FlagReview r={r} orgId={orgId} open={openDispute} disputeHref={disputeHref} /> : null}
     </article>
   );
 }

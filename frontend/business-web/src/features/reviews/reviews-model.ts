@@ -14,8 +14,8 @@ const DAY = 86_400_000;
 
 // ---------------------------------------------------------------- inbox
 
-/** Inbox tabs (P-REV-01). No Comments tab: the comment operations of PW6 do not exist yet (PRV-BR-01, -02). */
-export const REPLY_TABS = ['reviews', 'approvals'] as const;
+/** Page tabs: the inbox (P-REV-01), then disputes, invitations and the summary (PP10). No Comments tab: the comment operations of PW6 do not exist yet (PRV-BR-01, -02). */
+export const REPLY_TABS = ['reviews', 'approvals', 'disputes', 'invitations', 'summary'] as const;
 export type ReplyTab = (typeof REPLY_TABS)[number];
 export const isReplyTab = (v: string | null): v is ReplyTab => !!v && (REPLY_TABS as readonly string[]).includes(v);
 

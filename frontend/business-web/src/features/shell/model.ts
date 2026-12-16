@@ -123,6 +123,7 @@ export function providerRouteOf(path: string): ProviderRoute {
     // Another tab would hide the review.
     query.delete('t');
     query.delete('a');
+    query.delete('d');
     query.set('r', id);
     return { kind: 'redirect', to: `/${locale}/provider/reviews?${query.toString()}` };
   }
