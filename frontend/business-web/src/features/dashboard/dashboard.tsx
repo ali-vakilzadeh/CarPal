@@ -93,10 +93,11 @@ function RepliesTile({ orgId, plus }: { orgId: string; plus: boolean }) {
   );
 }
 
-/** AI suggestions waiting for a decision (ai.suggestions_list, every member): a count only; they are decided in the profile. */
-function SuggestionsTile({ orgId }: { orgId: string }) {
+/** AI suggestions waiting for a decision (ai.suggestions_list, every member); the owner or manager decides them in Insights. */
+function SuggestionsTile({ orgId, plus }: { orgId: string; plus: boolean }) {
   const t = useT();
   const f = useFormat();
+  const locale = useLocale();
   const q = useApiQuery('ai.suggestions_list', { path: { org_id: orgId }, query: { status: 'pending', limit: LIMIT } });
   const n = q.data?.items.length ?? 0;
   return (
@@ -104,9 +105,15 @@ function SuggestionsTile({ orgId }: { orgId: string }) {
       label={t('web.dashboard.suggestions')}
       value={q.isError ? '–' : (pageCount(q.data, f.number) ?? '…')}
       caption={
-        q.isError ? t('provider.today.loadError') : n > 0 ? t('web.dashboard.suggestionsWaiting') : t('provider.today.nothingWaiting')
+        q.isError
+          ? t('provider.today.loadError')
+          : n > 0
+            ? t(plus ? 'web.dashboard.suggestionsWaiting' : 'web.dashboard.suggestionsStaff')
+            : t('provider.today.nothingWaiting')
       }
       attention={n > 0}
+      href={plus ? `${sectionPath(locale, 'insights')}?t=suggestions` : undefined}
+      linkAs={Link}
     />
   );
 }
@@ -290,7 +297,7 @@ export function DashboardPage() {
       <div className="cpw-dash-counters">
         <NewRequestsTile orgId={orgId} responseMinutes={responseMinutes} />
         <RepliesTile orgId={orgId} plus={approvals} />
-        <SuggestionsTile orgId={orgId} />
+        <SuggestionsTile orgId={orgId} plus={plus} />
       </div>
       <div className="cpw-dash-columns">
         <TodaysAppointments orgId={orgId} />

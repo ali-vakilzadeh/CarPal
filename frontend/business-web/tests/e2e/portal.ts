@@ -142,6 +142,39 @@ export async function readyBusiness(page: Page, name: string): Promise<string> {
   return orgId;
 }
 
+/** A visit of the customer at the shop, booked and closed through the API; returns its id. */
+export async function closedVisit(page: Page, customer: Page, orgId: string): Promise<string> {
+  const locationId = ((await ok(page, 'GET', `/v1/orgs/${orgId}/locations?limit=5`)) as { items: Json[] }).items[0]!.id as string;
+  const system = ((await ok(page, 'GET', `/v1/orgs/${orgId}/provider/service-categories?limit=5`)) as { items: Json[] }).items[0]!
+    .taxonomy_node_id as string;
+  const models = ((await ok(customer, 'GET', '/v1/taxonomy/nodes?type=vehicle_model&limit=100')) as { items: Json[] }).items;
+  const model = models.find((m) => m.parent_id)!;
+  const vehicle = await ok(customer, 'POST', '/v1/me/vehicles', { brand_node_id: model.parent_id, model_node_id: model.id, year: 2016 });
+  const from = new Date(Date.now() + 50 * 3_600_000);
+  from.setUTCMinutes(0, 0, 0);
+  const appt = await ok(customer, 'POST', '/v1/me/appointments', {
+    provider_organization_id: orgId,
+    provider_location_id: locationId,
+    vehicle_id: vehicle.id,
+    source: 'direct_search',
+    appointment_type: 'repair',
+    service_mode: 'in_shop',
+    service_system_node_id: system,
+    description: 'Knock from the front left wheel',
+    content_locale: 'en',
+    urgency_level: 'medium',
+    time_windows: [{ start_at: from.toISOString(), end_at: new Date(from.getTime() + 3 * 3_600_000).toISOString(), priority: 1 }],
+    submit: true,
+  });
+  const start = new Date(Date.now() + 30 * 60_000);
+  start.setSeconds(0, 0);
+  const transition = (body: Json) => ok(page, 'POST', `/v1/orgs/${orgId}/provider/appointments/${appt.id as string}/transitions`, body);
+  await transition({ to: 'confirmed', confirmed_start_at: start.toISOString(), estimated_duration_minutes: 60 });
+  for (const to of ['checked_in', 'in_progress', 'ready_for_pickup']) await transition({ to });
+  await transition({ to: 'completed', service_record: { service_system_node_id: system } });
+  return appt.id as string;
+}
+
 /** A JPEG drawn in the browser. */
 export async function jpeg(page: Page, w: number, h: number): Promise<Buffer> {
   const b64 = await page.evaluate(

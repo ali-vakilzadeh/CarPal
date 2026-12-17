@@ -37,4 +37,12 @@ describe('locales (GD-05)', () => {
     expect(getTranslator('fa')('common.language.label')).toBe('زبان');
     expect(getTranslator('en')('web.system.error.reference', { digest: 'd1' })).toBe('Reference: d1');
   });
+
+  it('call the level of a skill the same as the public profile drivers see (PP11)', () => {
+    for (const lang of LOCALES) {
+      const read = (path: string) => JSON.parse(readFileSync(join(__dirname, path), 'utf8'));
+      const shared = read(`../../../../../shared/i18n/locales/${lang}.json`).profiles.services.level;
+      expect(read(`./locales/${lang}.json`).web.insights.skills.levels).toEqual(shared);
+    }
+  });
 });

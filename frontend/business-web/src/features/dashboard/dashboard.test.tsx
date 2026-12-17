@@ -141,6 +141,18 @@ describe('Dashboard (PP5.T1)', () => {
     }
   });
 
+  it('opens the waiting AI suggestions in Insights (PP11)', async () => {
+    renderDashboard('provider_owner');
+    const caption = await screen.findByText(BUNDLED.en.web.dashboard.suggestionsWaiting);
+    expect(caption.closest('a')).toHaveAttribute('href', '/en/provider/insights?t=suggestions');
+  });
+
+  it('tells staff who decides the AI suggestions, without a link to a page they cannot open (PP11)', async () => {
+    renderDashboard('provider_staff');
+    const caption = await screen.findByText(BUNDLED.en.web.dashboard.suggestionsStaff);
+    expect(caption.closest('a')).toBeNull();
+  });
+
   it('never asks staff for the P+ reads', async () => {
     const calls = renderDashboard('provider_staff');
     await screen.findByTestId('todays-appointments');

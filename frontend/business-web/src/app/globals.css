@@ -18,6 +18,7 @@
 @import '../features/profile/profile.css';
 @import '../features/portfolio/portfolio.css';
 @import '../features/reviews/reviews.css';
+@import '../features/insights/insights.css';
 
 @theme {
   --color-*: initial;

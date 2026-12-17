@@ -2,6 +2,7 @@
 export { RequestsPage } from './requests';
 export {
   OPEN_STATUSES,
+  durationText,
   isSafetyCritical,
   oldestWaitingMinutes,
   requestSubject,

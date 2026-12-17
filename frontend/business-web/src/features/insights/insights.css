@@ -1,0 +1,48 @@
+/* Insights of the provider Web UI (PP11; P-INS-01..04). The page reuses the requests master-detail layout, the
+   dashboard's cards and figures and the reviews' list cards; these rules add the heatmap cells and the rows of the
+   evidence, plan and suggestion lists. A cell's class shows on its edge and always in words too. Logical properties
+   only. */
+.cpw-ins-page .cpw-req-segments {
+  flex-wrap: wrap;
+}
+.cpw-ins-page .cpw-req-segment {
+  flex: 1 1 auto;
+}
+.cpw-ins-heatmap {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-3);
+}
+.cpw-ins-cell,
+.cpw-ins-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.cpw-ins-cell:not(.is-insufficient) {
+  border-inline-start-width: 4px;
+}
+.cpw-ins-cell.is-strong {
+  border-inline-start-color: var(--success);
+}
+.cpw-ins-cell.is-emerging,
+.cpw-ins-cell.is-opportunity {
+  border-inline-start-color: var(--accent);
+}
+.cpw-ins-cell.is-weak {
+  border-inline-start-color: var(--signal);
+}
+.cpw-ins-list {
+  list-style: disc;
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}

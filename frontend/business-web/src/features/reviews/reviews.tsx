@@ -481,7 +481,6 @@ function InvitationsList({ q, orgId, canCancel }: { q: Paged<ReviewInvitation>; 
   return (
     <>
       <p className="cpw-text">{t('web.reviews.invitations.intro')}</p>
-      <p className="cpw-caption">{t('web.reviews.invitations.later')}</p>
       {!q.data && q.isPending ? (
         <div className="cpw-skeleton" aria-busy="true" aria-label={t('web.reviews.tabs.invitations')} />
       ) : !q.data ? (

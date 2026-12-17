@@ -89,3 +89,11 @@ export async function problemFrom(res: Response): Promise<ApiProblem> {
     retryAfterMs: Number.isFinite(header) ? header : null,
   });
 }
+
+export type DecideOutcome = 'gone' | 'readOnly' | 'failed';
+/** Why a decision was refused: already decided or expired, only reading is allowed (after the trial), or a failure. */
+export function decideOutcome(err: unknown): DecideOutcome {
+  if (!(err instanceof ApiProblem)) return 'failed';
+  if (err.code === 'INVALID_TRANSITION' || err.status === 404) return 'gone';
+  return err.status === 403 && err.code !== 'CSRF_FAILED' ? 'readOnly' : 'failed';
+}

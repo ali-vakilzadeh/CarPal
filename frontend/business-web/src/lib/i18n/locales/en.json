@@ -247,7 +247,7 @@
         "tooMany": "Too many requests. Try again in a few minutes.",
         "unavailable": "Suggestions are not available right now.",
         "failed": "Could not make suggestions. Try again later.",
-        "slow": "Suggestions are taking longer than usual. Come back to this step later to see them.",
+        "slow": "Suggestions are taking longer than usual. Come back later to see them.",
         "none": "No new suggestions."
       },
       "verification": {
@@ -359,14 +359,15 @@
     "dashboard": {
       "today": "Today’s appointments",
       "suggestions": "AI suggestions",
-      "suggestionsWaiting": "Waiting for your decision in Business profile",
+      "suggestionsWaiting": "Waiting for your decision in Insights",
       "health": "Your profile",
       "completeness": "Profile {{percent}}% complete",
       "completenessLabel": "Profile completeness",
       "noResponseTime": "Your usual reply time shows after your first replies.",
       "profileViews": "Profile views",
       "requestsReceived": "Requests",
-      "directions": "Directions taps"
+      "directions": "Directions taps",
+      "suggestionsStaff": "Waiting for the owner or a manager"
     },
     "jobs": {
       "findParts": "Find parts",
@@ -864,7 +865,6 @@
       },
       "invitations": {
         "intro": "When an appointment or a part inquiry made in CarPal is finished, CarPal invites that customer to write a review. You do not need to do anything.",
-        "later": "Inviting past customers by email comes later, together with the job log.",
         "loadError": "The invitations could not be loaded",
         "empty": "No invitations yet",
         "customer": "Customer",
@@ -924,6 +924,200 @@
         "mentions_one": "{{count, number}} time",
         "mentions_other": "{{count, number}} times",
         "suggestions": "Suggestions"
+      }
+    },
+    "insights": {
+      "tabsLabel": "Insights sections",
+      "tabs": {
+        "overview": "Overview",
+        "skills": "Skills",
+        "plan": "Improvement plan",
+        "suggestions": "AI suggestions"
+      },
+      "heatmap": {
+        "title": "Skill heatmap",
+        "intro": "How well your work on CarPal proves each skill. The scores come from your jobs, reviews and records by fixed rules; AI does not set them. Only your team sees them.",
+        "viewBy": "View by",
+        "scope": {
+          "service_system": "Repair area",
+          "service_task": "Repair",
+          "brand": "Make",
+          "model": "Model",
+          "series": "Series"
+        },
+        "state": {
+          "strong": "Strong",
+          "emerging": "Emerging",
+          "weak": "Weak",
+          "opportunity": "High local demand",
+          "insufficient": "Insufficient evidence"
+        },
+        "why": {
+          "strong": "Enough finished jobs, good reviews and records prove this skill.",
+          "emerging": "There is some proof of this skill. More finished jobs and good reviews make it strong.",
+          "weak": "Ratings or reviews in this area pull it down.",
+          "opportunity": "Many drivers nearby look for this, and you have little proof of it yet.",
+          "insufficient": "There are too few finished jobs, reviews or records to judge it. It does not mean that you lack the skill."
+        },
+        "score": "Score {{value}} of 100",
+        "trend": {
+          "rising": "Rising",
+          "stable": "Stable",
+          "declining": "Falling"
+        },
+        "ratingTrend": "Rating change: {{value}} stars",
+        "repeat_one": "{{count, number}} returning customer",
+        "repeat_other": "{{count, number}} returning customers",
+        "demand": "Local demand: {{value}} of 100",
+        "generated": "Updated {{date}}",
+        "empty": "No skills to show yet",
+        "emptyText": "Add what you repair. The heatmap appears after you publish your profile, finish a CarPal appointment or get a published review.",
+        "addServices": "Add what you repair",
+        "consent": "This business has not agreed yet to AI using its data, so there is no skill heatmap.",
+        "plan": "The skill heatmap is not part of your plan.",
+        "off": "The skill heatmap is not available for your business now.",
+        "failed": "The skill heatmap could not be loaded"
+      },
+      "figures": {
+        "title": "Map and search",
+        "period": "Period",
+        "requests": "Requests received",
+        "completion": "Jobs completed",
+        "responseTime": "Usual reply time, since the start",
+        "rating": "Average rating",
+        "reviews": "Reviews",
+        "none": "Not known yet",
+        "percent": "{{value}}%",
+        "notCountedTitle": "Not counted yet",
+        "notCountedText": "CarPal does not count these yet. They will show here later.",
+        "profile_views": "Profile views from the map",
+        "map_pin_views": "Your pin opened on the map",
+        "directions_taps": "Directions taps",
+        "requests_from_map": "Requests started from the map",
+        "search_matches": "Searches that found you without Help Me",
+        "walkInTitle": "Customers who just walk in are not counted",
+        "walkIn": "A customer who taps Directions and comes in makes no appointment in CarPal. Ask them to send a request in CarPal: then the finished visit counts fully as proof, and CarPal invites them to write a review.",
+        "loadError": "These figures could not be loaded"
+      },
+      "skills": {
+        "empty": "No skills yet",
+        "emptyText": "Add what you repair; each repair area becomes a skill here.",
+        "loadError": "Your skills could not be loaded",
+        "pick": "Choose a skill to see what proves it.",
+        "detailLabel": "Skill",
+        "close": "Back to the skills",
+        "notFound": "This skill is no longer in your list.",
+        "evidenceCount_one": "{{count, number}} piece of evidence",
+        "evidenceCount_other": "{{count, number}} pieces of evidence",
+        "level": "Level",
+        "evidence": "Evidence",
+        "rating": "Average rating in this repair area, last 12 months",
+        "ratingValue_one": "{{value}} of 5 from {{count, number}} review",
+        "ratingValue_other": "{{value}} of 5 from {{count, number}} reviews",
+        "ratingNone": "No ratings yet",
+        "badge": "Badge",
+        "badgeActive": "You have this badge.",
+        "badgePending": "CarPal is checking this badge.",
+        "badgeEligible": "This skill has reached the level for a badge. CarPal gives the badge automatically when the rest of its rule is met.",
+        "badgeNone": "Not yet. Most badges need the level Specialist or higher.",
+        "hidden": "Not shown on your public profile",
+        "rulesTitle": "How the level is set",
+        "rules": "Each finished CarPal appointment gives 10 points, a 5-star review up to 8, and a portfolio project 5. Evidence of the last 90 days counts one and a half times, evidence older than a year counts less, and reviews of 1 or 2 stars take points away.",
+        "rulesLevels": "From 30 points the level is Experienced and from 80 Specialist. Expert needs 200 points, at least 20 jobs and an average of 4.8 or more. Badges cannot be bought.",
+        "evidenceTitle": "What proves this skill",
+        "evidenceError": "The evidence could not be loaded",
+        "evidenceEmpty": "Nothing proves this skill yet. Finished jobs and reviews are added by themselves.",
+        "type": {
+          "completed_appointment": "Finished appointment",
+          "verified_review": "Review",
+          "portfolio_item": "Portfolio project",
+          "service_record": "Service record",
+          "certification": "Certificate",
+          "job_log": "Job log entry"
+        },
+        "typeCount": "{{type}}: {{count, number}}",
+        "revoked": "No longer counts",
+        "waiting": "Found by AI, waiting for you",
+        "loadMore": "Show more",
+        "pendingText": "AI linked this to the skill. It counts only after you confirm it.",
+        "confirm": "Confirm",
+        "reject": "Reject",
+        "decided": {
+          "approve": "Confirmed. It counts when CarPal next updates the level of this skill.",
+          "reject": "Rejected. It does not count."
+        },
+        "nextTitle": "What you can do",
+        "addPortfolio": "Add a portfolio project",
+        "readReviews": "Read and answer reviews",
+        "seePlan": "See the improvement plan",
+        "levels": {
+          "self_declared": "Offered",
+          "low_evidence": "Some evidence",
+          "moderate_evidence": "Experienced",
+          "strong_evidence": "Specialist",
+          "verified_expert": "Expert"
+        }
+      },
+      "decide": {
+        "gone": "This can no longer be decided. The list has been refreshed.",
+        "readOnly": "You can read this, but your plan or role does not let you change it.",
+        "failed": "Your answer was not saved. Try again."
+      },
+      "plan": {
+        "intro": "The most useful steps first, from your own figures. Each one opens the page where you do it.",
+        "empty": "Nothing to improve right now",
+        "emptyText": "This page has no step for you now, and no review waits for a reply.",
+        "loadError": "The plan could not be loaded",
+        "item": {
+          "unanswered_one": "Answer {{count, number}} review",
+          "unanswered_other": "Answer {{count, number}} reviews",
+          "unansweredMore": "Answer more than {{count, number}} reviews",
+          "reply_time": "Answer new requests faster",
+          "reviews_received": "Get your first reviews",
+          "response_rate": "Answer your first requests"
+        },
+        "why": {
+          "unanswered": "Drivers read your replies before they choose a workshop.",
+          "reply_time": "You usually reply in {{time}}. Drivers often choose the first workshop that answers.",
+          "hours_set": "Drivers see when you are open, and search can show you as open now.",
+          "service_categories": "Customers find you by the repairs you list.",
+          "business_info": "Drivers want to know who you are and how to reach you.",
+          "portfolio_items": "Photos of your work count as proof of your skills.",
+          "certifications": "CarPal checks your certificate, and customers can see that it was checked.",
+          "reviews_received": "CarPal invites customers by itself after each finished CarPal job. See who was invited.",
+          "response_rate": "Your usual reply time shows to drivers after your first replies."
+        },
+        "summaryTitle": "What customers say",
+        "summaryText": "AI can sum up your reviews: what customers praise and what they complain about.",
+        "summaryLink": "Open the review summary"
+      },
+      "suggestions": {
+        "intro": "AI writes these suggestions from your profile. Nothing changes until you decide.",
+        "profileTitle": "Profile suggestions",
+        "loadError": "The suggestions could not be loaded",
+        "empty": "No suggestions are waiting",
+        "ai": "Written by AI",
+        "gap": {
+          "description": "Your description",
+          "opening_hours": "Your working hours",
+          "service_categories": "What you repair",
+          "coverage": "The cars you work on",
+          "portfolio": "Your portfolio",
+          "logo": "Your logo",
+          "cover": "Your cover photo",
+          "other": "Your profile"
+        },
+        "note": "Accept keeps the suggestion as agreed, but does not change your profile. Make the change with “Edit it yourself”.",
+        "accept": "Accept",
+        "reject": "Reject",
+        "edit": "Edit it yourself",
+        "noSetting": "This cannot be set here yet.",
+        "decided": {
+          "accept": "Accepted. Your profile has not changed yet.",
+          "reject": "Rejected."
+        },
+        "more": "There are more. Decide these first.",
+        "askDone": "Done. Anything new is listed on this page."
       }
     }
   }

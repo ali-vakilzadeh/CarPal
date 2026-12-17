@@ -9,7 +9,7 @@ import type { Capability, Coverage } from '@carpal/api-contracts';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Badge } from '@/components/ds/badge';
 import { Button } from '@/components/ds/button';
-import { ApiProblem } from '@/lib/api/problem';
+import { ApiProblem, decideOutcome } from '@/lib/api/problem';
 import { useApiClient } from '@/lib/api/query';
 import { useT } from '@/lib/i18n/client';
 import type { MessageKey } from '@/lib/i18n/keys';
@@ -33,7 +33,24 @@ export function askProblem(err: unknown): MessageKey {
   return 'web.onboarding.suggestions.failed';
 }
 
-export function Suggestions({ orgId, kind }: { orgId: string; kind: Kind }) {
+export function Suggestions({
+  orgId,
+  kind,
+  canAsk = true,
+  askedNotice,
+  onAsked,
+  loadError,
+}: {
+  orgId: string;
+  kind: Kind;
+  /** False where another list on the page has the button (Insights): nothing is shown while nothing waits. */
+  canAsk?: boolean;
+  /** Said after every finished request instead of "No new suggestions", where the page lists other kinds too. */
+  askedNotice?: MessageKey;
+  onAsked?: () => Promise<unknown>;
+  /** Said when the list could not be read (Insights); the set-up steps show their own list's error. */
+  loadError?: MessageKey;
+}) {
   const t = useT();
   const api = useApiClient();
   const op = kind === 'capabilities' ? 'provider.capabilities_list' : 'provider.coverage_list';
@@ -64,7 +81,9 @@ export function Suggestions({ orgId, kind }: { orgId: string; kind: Kind }) {
       if (job.status !== 'succeeded')
         return setAsk(job.status === 'failed' ? 'web.onboarding.suggestions.failed' : 'web.onboarding.suggestions.slow');
       await changed('provider.capabilities_list', 'provider.coverage_list');
+      await onAsked?.();
       const now = await rows.refetch();
+      if (askedNotice) return setAsk(askedNotice);
       setAsk(pendingRows<Capability | Coverage>(now.data ?? []).length > before ? 'idle' : 'web.onboarding.suggestions.none');
     } catch (err) {
       if (!alive.current) return;
@@ -73,6 +92,8 @@ export function Suggestions({ orgId, kind }: { orgId: string; kind: Kind }) {
     }
   };
 
+  const unread = !!loadError && rows.isError && !rows.data;
+  if (!canAsk && pending.length === 0 && !unread) return null;
   return (
     <section className="cpw-onb-card cpw-onb-form" aria-labelledby={`onb-suggest-${kind}`}>
       <h2 id={`onb-suggest-${kind}`} className="cpw-onb-section-title">
@@ -90,16 +111,23 @@ export function Suggestions({ orgId, kind }: { orgId: string; kind: Kind }) {
           )}
         </ul>
       ) : null}
+      {unread && loadError ? (
+        <p className="cpw-error-text" role="alert">
+          {t(loadError)}
+        </p>
+      ) : null}
       {ask !== 'idle' && ask !== 'working' ? (
         <p className="cpw-text-caption m-0" role="status">
           {t(ask)}
         </p>
       ) : null}
-      <div>
-        <Button size="sm" icon="spark" loading={ask === 'working'} onClick={() => void suggest()}>
-          {t('web.onboarding.suggestions.ask')}
-        </Button>
-      </div>
+      {canAsk ? (
+        <div>
+          <Button size="sm" icon="spark" loading={ask === 'working'} onClick={() => void suggest()}>
+            {t('web.onboarding.suggestions.ask')}
+          </Button>
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -109,17 +137,18 @@ function SuggestionRow({ orgId, kind, id, label }: { orgId: string; kind: Kind; 
   const api = useApiClient();
   const changed = useCatalogChanged();
   const [busy, setBusy] = useState<'approve' | 'reject' | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [problem, setProblem] = useState<MessageKey | null>(null);
   const decide = async (decision: 'approve' | 'reject') => {
     setBusy(decision);
-    setFailed(false);
+    setProblem(null);
     try {
       await api.api('provider.gated_decide', { path: { org_id: orgId, collection: kind, record_id: id }, body: { decision } });
     } catch (err) {
       // Already decided elsewhere (INVALID_TRANSITION): the refreshed list shows where it went.
-      if (!(err instanceof ApiProblem && (err.code === 'INVALID_TRANSITION' || err.status === 404))) {
+      const outcome = decideOutcome(err);
+      if (outcome !== 'gone') {
         console.warn('suggestion not decided', err);
-        setFailed(true);
+        setProblem(outcome === 'readOnly' ? 'web.insights.decide.readOnly' : 'web.onboarding.suggestions.decideFailed');
       }
     } finally {
       await changed(kind === 'capabilities' ? 'provider.capabilities_list' : 'provider.coverage_list');
@@ -135,9 +164,9 @@ function SuggestionRow({ orgId, kind, id, label }: { orgId: string; kind: Kind; 
             {t('web.onboarding.suggestions.pending')}
           </Badge>
         </span>
-        {failed ? (
+        {problem ? (
           <span className="cpw-error-text" role="alert">
-            {t('web.onboarding.suggestions.decideFailed')}
+            {t(problem)}
           </span>
         ) : null}
       </span>
@@ -157,12 +186,15 @@ function useNodeName(type: Parameters<typeof useTaxonomyNodes>[0], parent: strin
   return id ? (nodes.data?.find((n) => n.id === id)?.name.text ?? null) : null;
 }
 
-function CapabilityName({ c }: { c: Capability }) {
+/** "Repair area · repair · make · model · series", as far as the skill names them. */
+export function CapabilityName({ c }: { c: Capability }) {
   const t = useT();
   const system = useNodeName('service_system', null, c.service_system_node_id);
   const task = useNodeName('service_task', c.service_system_node_id, c.service_task_node_id);
   const brand = useNodeName('vehicle_brand', null, c.brand_node_id);
-  const parts = [system ?? t('web.onboarding.suggestions.unknown'), task, brand].filter((x): x is string => !!x);
+  const model = useNodeName('vehicle_model', c.brand_node_id, c.model_node_id);
+  const series = useNodeName('vehicle_series', c.model_node_id, c.series_node_id);
+  const parts = [system ?? t('web.onboarding.suggestions.unknown'), task, brand, model, series].filter((x): x is string => !!x);
   return <>{parts.join(' · ')}</>;
 }
 

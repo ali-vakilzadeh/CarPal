@@ -24,13 +24,9 @@ export {
 
 // The business set-up's step forms, reused by the profile editor (PP7.T1) in its editing mode (SetupProvider editing),
 // and the preview with publishing (PP7.T3).
-export {
-  BusinessStep,
-  ProfilePreview,
-  SetupProvider,
-  SetupSteps,
-  type SetupData,
-  type SetupSettings,
-  type StepDone,
-} from './onboarding';
+export { BusinessStep, ProfilePreview, SetupProvider, SetupSteps, type SetupData, type SetupSettings, type StepDone } from './onboarding';
 export { regionCountry, type WebStep } from './model';
+
+// The AI suggestions of skills and cars, the name of a skill and the full catalog lists, shared with Insights (PP11).
+export { useCatalog } from './catalog';
+export { CapabilityName, Suggestions } from './suggestions';

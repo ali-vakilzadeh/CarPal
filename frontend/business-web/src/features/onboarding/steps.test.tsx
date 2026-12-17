@@ -128,6 +128,23 @@ describe('step 3: what you repair (PP3b)', () => {
     expect(calls.some((c) => c.opId === 'provider.capability_create')).toBe(false);
   });
 
+  it('says that only reading is allowed when the plan or role refuses the answer (PP11)', async () => {
+    renderStep(<ServicesStep orgId="org-1" data={data} onDone={vi.fn(async () => undefined)} />, {
+      'taxonomy.snapshot': taxonomy,
+      'provider.service_categories_list': () => ({ items: [], next_cursor: null }),
+      'provider.capabilities_list': () => ({
+        items: [{ id: 'cap-ai', service_system_node_id: 'sys-engine', source: 'ai_suggested', status: 'pending_provider_approval' }],
+        next_cursor: null,
+      }),
+      'provider.gated_decide': () => {
+        throw new ApiProblem(403, { code: 'ENTITLEMENT_REQUIRED' });
+      },
+    });
+    const list = await screen.findByRole('list', { name: 'Suggestions waiting for you' });
+    fireEvent.click(within(list).getByRole('button', { name: 'Approve' }));
+    expect(await within(list).findByRole('alert')).toHaveTextContent(BUNDLED.en.web.insights.decide.readOnly);
+  });
+
   it('declares a chosen repair and task without a source: the backend makes them self-declared (acceptance)', async () => {
     const onDone = vi.fn(async () => undefined);
     const calls = renderStep(<ServicesStep orgId="org-1" data={data} onDone={onDone} />, {

@@ -45,7 +45,7 @@
       }
     },
     "counts": {
-      "carried_items": 191,
+      "carried_items": 196,
       "by_class": {
         "before_public_launch": 9,
         "postponed": 31,
@@ -56,7 +56,7 @@
         "te1_optional": 8,
         "owner_action": 20,
         "obsolete": 10,
-        "te2_required": 17,
+        "te2_required": 22,
         "superseded": 3
       },
       "tasks": 39
@@ -974,7 +974,7 @@
           "component": "backend",
           "status": "not_started",
           "work": [
-            "In this order: PRV-BR-08 (Docs/40 SEC-WEB-5 and notifications.list wording, integration test), PRV-BR-13 (mark_read per context; P1), PRV-BR-11 (My jobs filter; P1), PRV-BR-05 (decline reason), PRV-BR-15 (review_approvals.get), PRV-BR-14 (provider.portfolio_get), PRV-BR-12 (provider summary counts), PRV-BR-16 (completion with the shop's invoice and job log), PRV-BR-17 (cost range on Awaiting parts), PRV-BR-18 (the customer's showcase consent answer on the portfolio item; recorded by PW7 on 2026-12-11), PRV-BR-19 (an AI draft of the business description, 'Help me write this'; recorded by PP3 on 2026-12-12), PRV-BR-20 (AI grouping of onboarding photos into jobs; recorded by PP4 on 2026-12-12)."
+            "In this order: PRV-BR-08 (Docs/40 SEC-WEB-5 and notifications.list wording, integration test), PRV-BR-13 (mark_read per context; P1), PRV-BR-11 (My jobs filter; P1), PRV-BR-22 (two wrong completeness gaps of provider.profile_get; P1, recorded by PP11 on 2026-12-17), PRV-BR-05 (decline reason), PRV-BR-15 (review_approvals.get), PRV-BR-14 (provider.portfolio_get), PRV-BR-12 (provider summary counts), PRV-BR-16 (completion with the shop's invoice and job log), PRV-BR-17 (cost range on Awaiting parts), PRV-BR-18 (the customer's showcase consent answer on the portfolio item; recorded by PW7 on 2026-12-11), PRV-BR-19 (an AI draft of the business description, 'Help me write this'; recorded by PP3 on 2026-12-12), PRV-BR-21 (profile and map figures of provider.insights_get have no source; P2, recorded by PP11 on 2026-12-17), PRV-BR-23 (repeated profile suggestions; P2, recorded by PP11 on 2026-12-17), PRV-BR-20 (AI grouping of onboarding photos into jobs; recorded by PP4 on 2026-12-12)."
           ],
           "acceptance": [
             "Each operation with unit, integration and contract-sweep tests; pnpm check:clients; the PWA regenerated."
@@ -991,7 +991,10 @@
             "BR:PRV-BR-17",
             "BR:PRV-BR-18",
             "BR:PRV-BR-19",
-            "BR:PRV-BR-20"
+            "BR:PRV-BR-20",
+            "BR:PRV-BR-21",
+            "BR:PRV-BR-22",
+            "BR:PRV-BR-23"
           ]
         },
         {
@@ -3731,6 +3734,51 @@
         "task": "T5.2",
         "class": "te2_required",
         "note": "P3, recorded by provider stage PP4 on 2026-12-12; PP4 has a fallback."
+      }
+    },
+    {
+      "key": "BR:PRV-BR-21",
+      "source": "frontend/provider-dev-plan.json#backend_requests.items[PRV-BR-21]",
+      "title": "Provider backend request PRV-BR-21 (group H (PP11))",
+      "source_status": "intake_not_staged",
+      "text": {
+        "text": "PRV-BR-21 (P2: provider.insights_get returns profile_views, map_pin_views, directions_taps and requests_from_map, but nothing counts them, so they are always 0: register a source, or make them nullable and return null until one exists; add a field for searches without Help Me in which the shop was shown)",
+        "needed_before": "provider plan PP11 (fallback built: the Insights page lists them as not counted yet); the provider dashboard still shows the zeros"
+      },
+      "assigned": {
+        "task": "T5.2",
+        "class": "te2_required",
+        "note": "P2, recorded by provider stage PP11 on 2026-12-17; PP11 has a fallback."
+      }
+    },
+    {
+      "key": "BR:PRV-BR-22",
+      "source": "frontend/provider-dev-plan.json#backend_requests.items[PRV-BR-22]",
+      "title": "Provider backend request PRV-BR-22 (group H (PP11))",
+      "source_status": "intake_not_staged",
+      "text": {
+        "text": "PRV-BR-22 (P1: completeness_gaps of provider.profile_get: count published reviews over all time for reviews_received (facts.ts passes a period of today only), and close appointment_availability once availability rules exist, as Docs/52 says (nothing sets provider_profiles.appointment_capacity_enabled). A shop with reviews is told that it has none, the booking step can never be completed, and profile_completeness stays too low for every shop.)",
+        "needed_before": "provider plan PP11 (fallback built)"
+      },
+      "assigned": {
+        "task": "T5.2",
+        "class": "te2_required",
+        "note": "P1, recorded by provider stage PP11 on 2026-12-17; PP11 has a fallback."
+      }
+    },
+    {
+      "key": "BR:PRV-BR-23",
+      "source": "frontend/provider-dev-plan.json#backend_requests.items[PRV-BR-23]",
+      "title": "Provider backend request PRV-BR-23 (group H (PP11))",
+      "source_status": "intake_not_staged",
+      "text": {
+        "text": "PRV-BR-23 (P2: ai.profile_helper: do not add a profile suggestion while one for the same gap is pending, do not repeat a rejected one at once, and name the gap in the Persian text too. Every run adds one suggestion per open gap again, which also raises the dashboard count, and the stored text keeps the language of the session that asked; the local backend's Persian text ('پروفایل خود را تکمیل کنید.') does not name the gap.)",
+        "needed_before": "provider plan PP11 (fallback built)"
+      },
+      "assigned": {
+        "task": "T5.2",
+        "class": "te2_required",
+        "note": "P2, recorded by provider stage PP11 on 2026-12-17; PP11 has a fallback."
       }
     },
     {
