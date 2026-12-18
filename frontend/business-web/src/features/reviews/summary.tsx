@@ -2,7 +2,7 @@
 // The Summary tab of the reviews page (PP10.T2; P-REV-03): the AI summary of the published reviews of a period
 // (ai.review_insights, P+, a 202 job): how many, the average, what customers praise and complain about, and
 // suggestions. It runs only on request and stays for a few minutes while another tab is open. The server may refuse it: the business has
-// not agreed to AI using its data (CONSENT_REQUIRED; only the create form asks for it until PP12), it is not in the
+// not agreed to AI using its data (CONSENT_REQUIRED; the notice leads to Settings › Consents), it is not in the
 // plan (ENTITLEMENT_REQUIRED), or AI is off (aiOff). The other widgets of P-REV-03 (rating trend, volume, response rate and time, ratings per
 // category) have no operation and are not computed from the paged list, which would show wrong numbers.
 import { StateBlock, StatusChip } from '@carpal/business-ui';
@@ -12,6 +12,7 @@ import { Banner } from '@/components/ds/banner';
 import { Button } from '@/components/ds/button';
 import { Chip } from '@/components/ds/chip';
 import { aiOff, runInsightJob } from '@/features/requests';
+import { ConsentLink } from '@/features/settings';
 import { ApiProblem } from '@/lib/api/problem';
 import { useApiClient } from '@/lib/api/query';
 import { useFormat } from '@/lib/format/client';
@@ -63,7 +64,9 @@ export function SummaryTab({ orgId }: { orgId: string }) {
         <Banner
           tone={consent || plan || off ? 'info' : 'warn'}
           text={t(`web.reviews.summary.${consent ? 'consent' : plan ? 'plan' : off ? 'off' : 'failed'}`)}
-        />
+        >
+          {consent ? <ConsentLink /> : null}
+        </Banner>
       ) : null}
       {q.data && !s ? <Banner tone="warn" text={t('web.reviews.summary.none')} /> : null}
       {q.data && s?.reviews === 0 ? <StateBlock kind="empty" title={t('web.reviews.summary.noReviews')} /> : null}

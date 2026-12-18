@@ -12,15 +12,17 @@ import { fixtureBusinesses, fixtureContext, fixtureTransport } from './fixtures'
 import { NoAccess, SectionGate, ShellGate } from './gate';
 import type { Business, ProviderRole } from './model';
 
-const nav = vi.hoisted(() => ({ pathname: '/en/provider/dashboard', push: vi.fn(), replace: vi.fn() }));
+const nav = vi.hoisted(() => ({ pathname: '/en/provider/dashboard', search: '', push: vi.fn(), replace: vi.fn() }));
 vi.mock('next/navigation', () => ({
   usePathname: () => nav.pathname,
   useRouter: () => ({ push: nav.push, replace: nav.replace, prefetch: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(nav.search),
 }));
 
 beforeEach(() => {
   nav.push.mockReset();
+  nav.replace.mockReset();
+  nav.search = '';
 });
 afterEach(() => {
   document.documentElement.removeAttribute('data-theme');
@@ -33,7 +35,14 @@ function renderShell({
   select,
   children = <p>page</p>,
   section = 'dashboard',
-}: { locale?: Locale; role?: ProviderRole; businesses?: Business[]; select?: (id: string) => void; children?: ReactNode; section?: string } = {}) {
+}: {
+  locale?: Locale;
+  role?: ProviderRole;
+  businesses?: Business[];
+  select?: (id: string) => void;
+  children?: ReactNode;
+  section?: string;
+} = {}) {
   nav.pathname = `/${locale}/provider/${section}`;
   const list = businesses ?? fixtureBusinesses(role);
   const client = createApiClient({ transport: fixtureTransport({ trialDays: 8 }) });
@@ -51,11 +60,42 @@ function renderShell({
 }
 
 describe('provider shell (PP2b.T2-T4)', () => {
+  it('says why an action did not run when the second step came back refused, then drops ?signin (PP12 audit)', async () => {
+    nav.search = 't=consents&signin=step_up';
+    renderShell({ section: 'settings' });
+    expect(
+      await screen.findByText('The second step was not completed, so the change was not made. Try again when you can confirm it.'),
+    ).toBeInTheDocument();
+    expect(nav.replace).toHaveBeenCalledWith('/en/provider/settings?t=consents', { scroll: false });
+    fireEvent.click(screen.getByRole('button', { name: 'Close this notice' }));
+    expect(screen.queryByText(/The second step was not completed/)).not.toBeInTheDocument();
+  });
+
+  it('shows nothing for an unknown ?signin value', () => {
+    nav.search = 'signin=nonsense';
+    renderShell();
+    expect(nav.replace).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Close this notice' })).toBeNull();
+  });
+
   it('shows the owner the mockup navigation, Parts and Job log greyed out', async () => {
     renderShell();
     const navEl = screen.getByRole('navigation', { name: 'Business portal' });
-    const links = within(navEl).getAllByRole('link').map((a) => a.textContent);
-    expect(links).toEqual(['Dashboard', 'Requests', 'Calendar', 'Business profile', 'Portfolio', 'Reviews', 'Insights', 'Team', 'Settings']);
+    const links = within(navEl)
+      .getAllByRole('link')
+      .map((a) => a.textContent);
+    expect(links).toEqual([
+      'Dashboard',
+      'Requests',
+      'Calendar',
+      'Business profile',
+      'Portfolio',
+      'Reviews',
+      'Insights',
+      'Team',
+      'Settings',
+      'Help',
+    ]);
     expect(within(navEl).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
     expect(within(navEl).getByRole('link', { name: 'Reviews' })).toHaveAttribute('href', '/en/provider/reviews');
     const parts = within(navEl).getByText('Parts').closest('[aria-disabled]');
@@ -69,9 +109,18 @@ describe('provider shell (PP2b.T2-T4)', () => {
     renderShell();
     expect(screen.getByText('Verification pending')).toBeInTheDocument();
     expect(await screen.findByText(/^8 days left\./)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'See your plan' })).toHaveAttribute('href', '/en/provider/settings?t=plan');
     expect(await screen.findByRole('button', { name: /Owner · switch/ })).toBeInTheDocument();
     expect(await screen.findByText('3')).toBeInTheDocument();
   });
+
+  it.each(['rejected', 'expired'] as const)(
+    'leads a business whose verification is %s to the help page, the only way forward here',
+    (verification) => {
+      renderShell({ businesses: fixtureBusinesses('provider_owner').map((b) => ({ ...b, verification })) });
+      expect(screen.getByRole('link', { name: 'Ask CarPal' })).toHaveAttribute('href', '/en/provider/help');
+    },
+  );
 
   it('gives provider_staff only the staff sections, and S-SHARED-07 on a P+ page (acceptance)', () => {
     renderShell({
@@ -82,8 +131,10 @@ describe('provider shell (PP2b.T2-T4)', () => {
         </SectionGate>
       ),
     });
-    const links = within(screen.getByRole('navigation')).getAllByRole('link').map((a) => a.textContent);
-    expect(links).toEqual(['Dashboard', 'Requests', 'Calendar', 'Reviews']);
+    const links = within(screen.getByRole('navigation'))
+      .getAllByRole('link')
+      .map((a) => a.textContent);
+    expect(links).toEqual(['Dashboard', 'Requests', 'Calendar', 'Reviews', 'Settings', 'Help']);
     expect(screen.queryByText('Parts')).toBeNull();
     expect(screen.queryByText('profile form')).toBeNull();
     expect(screen.getByRole('heading', { name: "You don't have access to this page" })).toBeInTheDocument();

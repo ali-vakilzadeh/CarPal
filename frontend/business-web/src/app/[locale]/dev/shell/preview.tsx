@@ -20,7 +20,6 @@ export function ShellPreview({ role, none, section }: { role: ProviderRole; none
           <SectionGate section={s.key}>
             <section className="cpw-page">
               <h1 className="cpw-page-title">{t(`web.nav.${s.key}`)}</h1>
-              <p className="cpw-page-text">{t('web.section.later')}</p>
             </section>
           </SectionGate>
         </ShellGate>

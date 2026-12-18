@@ -19,6 +19,9 @@
 @import '../features/portfolio/portfolio.css';
 @import '../features/reviews/reviews.css';
 @import '../features/insights/insights.css';
+@import '../features/team/team.css';
+@import '../features/settings/settings.css';
+@import '../features/help/help.css';
 
 @theme {
   --color-*: initial;

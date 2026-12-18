@@ -1,0 +1,30 @@
+/* Help (PP12.T4): the list of support requests. Logical properties only. */
+.cpw-help-page {
+  max-inline-size: 52rem;
+}
+.cpw-help-list > li + li {
+  border-block-start: 1px solid var(--border-inactive);
+}
+.cpw-help-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding-block: var(--space-3);
+  padding-inline: 0;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.cpw-help-row:hover .cpw-label {
+  text-decoration: underline;
+}
+.cpw-help-row:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

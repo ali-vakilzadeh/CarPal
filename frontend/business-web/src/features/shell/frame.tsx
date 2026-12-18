@@ -45,6 +45,7 @@ export function ShellFrame({ children }: { children: ReactNode }) {
       </nav>
       <div className="cpw-main-col">
         <ShellTopBar business={business} />
+        <SigninNotice />
         <ShellBanners business={business} />
         <main id="main" className="cpw-main" tabIndex={-1}>
           {children}
@@ -63,14 +64,32 @@ function NavLinks({ business }: { business: Business }) {
     <ul className="cpw-nav-list">
       {navFor(business.role).map((s) => (
         <li key={s.key}>
-          <NavEntry section={s} locale={locale} current={SECTION_SEGMENT[s.key] === segment} label={t(`web.nav.${s.key}`)} soonLabel={t('web.nav.soon')} />
+          <NavEntry
+            section={s}
+            locale={locale}
+            current={SECTION_SEGMENT[s.key] === segment}
+            label={t(`web.nav.${s.key}`)}
+            soonLabel={t('web.nav.soon')}
+          />
         </li>
       ))}
     </ul>
   );
 }
 
-function NavEntry({ section, locale, current, label, soonLabel }: { section: NavSection; locale: string; current: boolean; label: string; soonLabel: string }) {
+function NavEntry({
+  section,
+  locale,
+  current,
+  label,
+  soonLabel,
+}: {
+  section: NavSection;
+  locale: string;
+  current: boolean;
+  label: string;
+  soonLabel: string;
+}) {
   if ('soon' in section && section.soon)
     return (
       <span className="cpw-nav-link is-soon" aria-disabled="true">
@@ -80,7 +99,11 @@ function NavEntry({ section, locale, current, label, soonLabel }: { section: Nav
       </span>
     );
   return (
-    <Link className={cx('cpw-nav-link', current && 'is-current')} href={sectionPath(locale, section.key)} aria-current={current ? 'page' : undefined}>
+    <Link
+      className={cx('cpw-nav-link', current && 'is-current')}
+      href={sectionPath(locale, section.key)}
+      aria-current={current ? 'page' : undefined}
+    >
       <Icon name={section.icon} />
       <span className="cpw-nav-label">{label}</span>
     </Link>
@@ -117,9 +140,7 @@ function BusinessSwitcher({ business }: { business: Business }) {
         <Avatar name={business.name} size={40} ring={business.verification === 'verified'} />
         <span className="cpw-org-text">
           <span className="cpw-org-name">{business.name}</span>
-          <span className="cpw-org-role">
-            {others.length > 0 ? t('web.shell.roleAndSwitch', { role }) : role}
-          </span>
+          <span className="cpw-org-role">{others.length > 0 ? t('web.shell.roleAndSwitch', { role }) : role}</span>
         </span>
         <Icon name="down" className="cpw-org-chevron" />
       </button>
@@ -218,6 +239,46 @@ export function SignOutButton({ variant, size }: { variant: 'ghost' | 'secondary
   );
 }
 
+// The shared BFF comes back with ?signin=<outcome> when a sign-in it started did not finish (shared/bff flow.ts back()).
+// Here the person is still signed in, so it was a second step (goToStepUp) and the action did not run: say so once,
+// then drop the parameter so a reload does not repeat it.
+const SIGNIN_OUTCOMES = ['step_up', 'cancelled', 'failed', 'expired', 'state', 'issuer'] as const;
+type SigninOutcome = (typeof SIGNIN_OUTCOMES)[number];
+const isSigninOutcome = (v: unknown): v is SigninOutcome => typeof v === 'string' && (SIGNIN_OUTCOMES as readonly string[]).includes(v);
+
+function SigninNotice() {
+  const t = useT();
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const outcome = params.get('signin');
+  const [shown, setShown] = useState<SigninOutcome | null>(null);
+  const [closed, setClosed] = useState(false);
+  useEffect(() => {
+    if (!isSigninOutcome(outcome)) return;
+    const rest = new URLSearchParams(params);
+    rest.delete('signin');
+    const qs = rest.toString();
+    router.replace(`${pathname}${qs ? `?${qs}` : ''}`, { scroll: false });
+  }, [outcome, params, pathname, router]);
+  if (isSigninOutcome(outcome) && shown !== outcome) {
+    setShown(outcome);
+    setClosed(false);
+  }
+  // The frame stays mounted across sections, so the person closes the notice once they have read it.
+  if (!shown || closed) return null;
+  const key = shown === 'step_up' || shown === 'cancelled' || shown === 'failed' ? shown : 'other';
+  return (
+    <div className="cpw-banners">
+      <Banner tone="warn" text={t(`web.shell.signin.${key}`)}>
+        <Button variant="ghost" size="sm" onClick={() => setClosed(true)}>
+          {t('web.shell.signin.close')}
+        </Button>
+      </Banner>
+    </div>
+  );
+}
+
 function ShellBanners({ business }: { business: Business }) {
   const sub = useApiQuery('subscription.org_get', { path: { org_id: business.orgId } }, { staleTime: 10 * 60_000 });
   // The day count only needs to be right to the day: read the clock once per subscription answer.
@@ -235,8 +296,28 @@ function ShellBanners({ business }: { business: Business }) {
 
 function ShellBannerView({ banner }: { banner: ShellBanner }) {
   const t = useT();
+  const locale = useLocale();
   if (banner.kind === 'trial')
-    return <Banner tone="plain" icon="star" title={t('web.banner.trial.title')} text={t('web.banner.trial.text', { count: banner.daysLeft })} />;
-  const tone = banner.status === 'rejected' || banner.status === 'expired' ? 'warn' : 'info';
-  return <Banner tone={tone} title={t(`web.banner.verification.${banner.status}.title`)} text={t(`web.banner.verification.${banner.status}.text`)} />;
+    return (
+      <Banner tone="plain" icon="star" title={t('web.banner.trial.title')} text={t('web.banner.trial.text', { count: banner.daysLeft })}>
+        <Link className="cpw-link" href={`${sectionPath(locale, 'settings')}?t=plan`}>
+          {t('web.banner.trial.plan')}
+        </Link>
+      </Banner>
+    );
+  // Documents cannot be sent again in the portal (NX-02), so a refused or lapsed verification leads to the help page.
+  const stuck = banner.status === 'rejected' || banner.status === 'expired';
+  return (
+    <Banner
+      tone={stuck ? 'warn' : 'info'}
+      title={t(`web.banner.verification.${banner.status}.title`)}
+      text={t(`web.banner.verification.${banner.status}.text`)}
+    >
+      {stuck ? (
+        <Link className="cpw-link" href={sectionPath(locale, 'help')}>
+          {t('web.banner.verification.ask')}
+        </Link>
+      ) : null}
+    </Banner>
+  );
 }

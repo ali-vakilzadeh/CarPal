@@ -11,6 +11,7 @@ import { Badge } from '@/components/ds/badge';
 import { Button } from '@/components/ds/button';
 import { ApiProblem, decideOutcome } from '@/lib/api/problem';
 import { useApiClient } from '@/lib/api/query';
+import { ConsentLink } from '@/features/settings';
 import { useT } from '@/lib/i18n/client';
 import type { MessageKey } from '@/lib/i18n/keys';
 import { useTaxonomyNodes } from '@/lib/taxonomy';
@@ -119,6 +120,12 @@ export function Suggestions({
       {ask !== 'idle' && ask !== 'working' ? (
         <p className="cpw-text-caption m-0" role="status">
           {t(ask)}
+          {ask === 'web.onboarding.suggestions.needConsent' ? (
+            <>
+              {' '}
+              <ConsentLink />
+            </>
+          ) : null}
         </p>
       ) : null}
       {canAsk ? (

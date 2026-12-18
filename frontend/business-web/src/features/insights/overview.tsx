@@ -13,6 +13,7 @@ import { Chip } from '@/components/ds/chip';
 import { Meter } from '@/components/ds/meter';
 import { durationText } from '@/features/requests';
 import { PERIODS, periodOf, type Period } from '@/features/reviews';
+import { ConsentLink } from '@/features/settings';
 import { sectionPath } from '@/features/shell';
 import { useApiQuery } from '@/lib/api/query';
 import { useFormat } from '@/lib/format/client';
@@ -59,7 +60,9 @@ function Heatmap({ orgId }: { orgId: string }) {
           action={<Button onClick={() => void q.refetch()}>{t('common.actions.retry')}</Button>}
         />
       ) : block ? (
-        <Banner tone="info" text={t(`web.insights.heatmap.${block}`)} />
+        <Banner tone="info" text={t(`web.insights.heatmap.${block}`)}>
+          {block === 'consent' ? <ConsentLink /> : null}
+        </Banner>
       ) : !q.data ? (
         <div className="cpw-skeleton" aria-busy="true" aria-label={t('web.insights.heatmap.title')} />
       ) : entries.length === 0 ? (

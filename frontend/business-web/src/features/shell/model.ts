@@ -56,6 +56,8 @@ export function pickBusiness(list: readonly Business[], requested: string | null
 /**
  * The sections of the left navigation in the mockup's order (P-DASH-01). `op` is the operation the section's page
  * cannot work without: a role that may not call it does not see the section and gets S-SHARED-07 on its address.
+ * Settings and Help are for every member (PP12): each has their own notification choices and support requests and may
+ * read the consents and the plan; the pages keep the owner's actions to the owner.
  * `soon` sections (Parts, Job log; PRV-GD-11) are greyed out and cannot be opened.
  */
 export const NAV_SECTIONS = [
@@ -69,7 +71,8 @@ export const NAV_SECTIONS = [
   { key: 'parts', icon: 'part', op: 'provider.insights_get', soon: true },
   { key: 'jobLog', icon: 'wrench', op: 'provider.job_log_delete', soon: true },
   { key: 'team', icon: 'user', op: 'org.members_list' },
-  { key: 'settings', icon: 'sliders', op: 'org.update' },
+  { key: 'settings', icon: 'sliders', op: 'subscription.org_get' },
+  { key: 'help', icon: 'help', op: 'org.get' },
 ] as const satisfies readonly { key: string; icon: IconName; op: OrgOperationId; soon?: boolean }[];
 
 export type SectionKey = (typeof NAV_SECTIONS)[number]['key'];
@@ -88,6 +91,7 @@ export const SECTION_SEGMENT: Record<SectionKey, string> = {
   jobLog: 'job-log',
   team: 'team',
   settings: 'settings',
+  help: 'help',
 };
 
 /** The sections a page can be opened at (the soon sections have no page). */

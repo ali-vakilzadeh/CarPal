@@ -1,0 +1,69 @@
+/* Settings (PP12.T2, T3): the notification matrix and the plan comparison are the only tables of the portal; they
+   scroll inside their card on a narrow window. Logical properties only. */
+.cpw-set-page {
+  max-inline-size: 64rem;
+}
+.cpw-set-page .cpw-req-segments {
+  flex-wrap: wrap;
+}
+.cpw-set-page .cpw-req-segment {
+  flex: 1 1 auto;
+}
+.cpw-set-tablewrap {
+  overflow-x: auto;
+}
+.cpw-set-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+.cpw-set-table th,
+.cpw-set-table td {
+  padding: var(--space-3);
+  text-align: start;
+  vertical-align: middle;
+  border-block-start: 1px solid var(--border-inactive);
+}
+.cpw-set-table thead th {
+  border-block-start: 0;
+}
+.cpw-set-table input[type='checkbox'] {
+  inline-size: 24px;
+  block-size: 24px;
+  accent-color: var(--accent);
+}
+.cpw-set-sub {
+  display: block;
+  font-weight: 400;
+}
+.cpw-set-select {
+  min-block-size: 36px;
+  padding-inline: var(--space-2);
+  font: inherit;
+  color: inherit;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.cpw-set-text {
+  max-block-size: 24rem;
+  overflow-y: auto;
+  padding: var(--space-4);
+  border: 1px solid var(--border-inactive);
+  border-radius: var(--radius-md);
+}
+.cpw-set-policy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.cpw-set-policy > * {
+  margin: 0;
+}
+.cpw-set-usage {
+  max-inline-size: 28rem;
+}
+.cpw-set-usagehead {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}

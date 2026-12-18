@@ -23,17 +23,27 @@ const membership = (orgId: string, role: string, status = 'active', name = orgId
 
 describe('provider shell model (PP2b)', () => {
   it('provider_staff cannot open a P+ page (acceptance)', () => {
-    for (const k of ['profile', 'portfolio', 'insights', 'team', 'settings'])
-      expect(canOpenSection('provider_staff', section(k))).toBe(false);
-    expect(keys('provider_staff')).toEqual(['dashboard', 'requests', 'calendar', 'reviews']);
+    for (const k of ['profile', 'portfolio', 'insights', 'team']) expect(canOpenSection('provider_staff', section(k))).toBe(false);
+    expect(keys('provider_staff')).toEqual(['dashboard', 'requests', 'calendar', 'reviews', 'settings', 'help']);
   });
 
   it('owner and manager navigation follows the mockup, Parts and Job log included as soon entries', () => {
-    const all = ['dashboard', 'requests', 'calendar', 'profile', 'portfolio', 'reviews', 'insights', 'parts', 'jobLog', 'team', 'settings'];
+    const all = [
+      'dashboard',
+      'requests',
+      'calendar',
+      'profile',
+      'portfolio',
+      'reviews',
+      'insights',
+      'parts',
+      'jobLog',
+      'team',
+      'settings',
+      'help',
+    ];
     expect(keys('provider_owner')).toEqual(all);
-    expect(keys('provider_manager').filter((k) => k !== 'settings' && k !== 'team')).toEqual(
-      all.filter((k) => k !== 'settings' && k !== 'team'),
-    );
+    expect(keys('provider_manager')).toEqual(all);
     expect(
       navFor('provider_owner')
         .filter((s) => 'soon' in s)
@@ -56,6 +66,7 @@ describe('provider shell model (PP2b)', () => {
     expect(providerRouteOf('/en/provider/nope')).toEqual({ kind: 'missing' });
     expect(providerRouteOf('/fa/provider/dashboard?org=x')).toEqual({ kind: 'page' });
     expect(providerRouteOf('/fa/provider/team')).toEqual({ kind: 'page' });
+    expect(providerRouteOf('/fa/provider/help?ticket=x')).toEqual({ kind: 'page' });
     expect(providerRouteOf('/fa/provider/start')).toEqual({ kind: 'page' });
     expect(providerRouteOf('/fa/provider/requests/123')).toEqual({ kind: 'page' });
   });

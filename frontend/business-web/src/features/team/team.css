@@ -1,0 +1,34 @@
+/* Team (PP12.T1). */
+.cpw-mem-page {
+  max-inline-size: 60rem;
+}
+.cpw-mem-roles {
+  margin: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.cpw-mem-roles dd {
+  margin: 0;
+}
+.cpw-mem-form {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  align-items: start;
+}
+.cpw-mem-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  border-block-start: 1px solid var(--border-inactive);
+}
+.cpw-mem-row:first-child {
+  border-block-start: 0;
+}
+.cpw-mem-email {
+  overflow-wrap: anywhere;
+}
+.cpw-mem-newrole {
+  max-inline-size: 20rem;
+}

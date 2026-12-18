@@ -45,7 +45,7 @@
       }
     },
     "counts": {
-      "carried_items": 196,
+      "carried_items": 199,
       "by_class": {
         "before_public_launch": 9,
         "postponed": 31,
@@ -56,7 +56,7 @@
         "te1_optional": 8,
         "owner_action": 20,
         "obsolete": 10,
-        "te2_required": 22,
+        "te2_required": 25,
         "superseded": 3
       },
       "tasks": 39
@@ -974,7 +974,7 @@
           "component": "backend",
           "status": "not_started",
           "work": [
-            "In this order: PRV-BR-08 (Docs/40 SEC-WEB-5 and notifications.list wording, integration test), PRV-BR-13 (mark_read per context; P1), PRV-BR-11 (My jobs filter; P1), PRV-BR-22 (two wrong completeness gaps of provider.profile_get; P1, recorded by PP11 on 2026-12-17), PRV-BR-05 (decline reason), PRV-BR-15 (review_approvals.get), PRV-BR-14 (provider.portfolio_get), PRV-BR-12 (provider summary counts), PRV-BR-16 (completion with the shop's invoice and job log), PRV-BR-17 (cost range on Awaiting parts), PRV-BR-18 (the customer's showcase consent answer on the portfolio item; recorded by PW7 on 2026-12-11), PRV-BR-19 (an AI draft of the business description, 'Help me write this'; recorded by PP3 on 2026-12-12), PRV-BR-21 (profile and map figures of provider.insights_get have no source; P2, recorded by PP11 on 2026-12-17), PRV-BR-23 (repeated profile suggestions; P2, recorded by PP11 on 2026-12-17), PRV-BR-20 (AI grouping of onboarding photos into jobs; recorded by PP4 on 2026-12-12)."
+            "In this order: PRV-BR-08 (Docs/40 SEC-WEB-5 and notifications.list wording, integration test), PRV-BR-13 (mark_read per context; P1), PRV-BR-11 (My jobs filter; P1), PRV-BR-22 (two wrong completeness gaps of provider.profile_get; P1, recorded by PP11 on 2026-12-17), PRV-BR-05 (decline reason), PRV-BR-15 (review_approvals.get), PRV-BR-14 (provider.portfolio_get), PRV-BR-12 (provider summary counts), PRV-BR-16 (completion with the shop's invoice and job log), PRV-BR-17 (cost range on Awaiting parts), PRV-BR-18 (the customer's showcase consent answer on the portfolio item; recorded by PW7 on 2026-12-11), PRV-BR-19 (an AI draft of the business description, 'Help me write this'; recorded by PP3 on 2026-12-12), PRV-BR-21 (profile and map figures of provider.insights_get have no source; P2, recorded by PP11 on 2026-12-17), PRV-BR-23 (repeated profile suggestions; P2, recorded by PP11 on 2026-12-17), PRV-BR-25 (provider team size not enforced on invitation; P2, recorded by PP12 on 2026-12-18), PRV-BR-24 (end date of an override in subscription.org_get; P2, recorded by PP12 on 2026-12-18), PRV-BR-26 (support tickets filtered by business; P2, recorded by PP12 on 2026-12-18), PRV-BR-20 (AI grouping of onboarding photos into jobs; recorded by PP4 on 2026-12-12)."
           ],
           "acceptance": [
             "Each operation with unit, integration and contract-sweep tests; pnpm check:clients; the PWA regenerated."
@@ -994,7 +994,10 @@
             "BR:PRV-BR-20",
             "BR:PRV-BR-21",
             "BR:PRV-BR-22",
-            "BR:PRV-BR-23"
+            "BR:PRV-BR-23",
+            "BR:PRV-BR-24",
+            "BR:PRV-BR-25",
+            "BR:PRV-BR-26"
           ]
         },
         {
@@ -3779,6 +3782,51 @@
         "task": "T5.2",
         "class": "te2_required",
         "note": "P2, recorded by provider stage PP11 on 2026-12-17; PP11 has a fallback."
+      }
+    },
+    {
+      "key": "BR:PRV-BR-24",
+      "source": "frontend/provider-dev-plan.json#backend_requests.items[PRV-BR-24]",
+      "title": "Provider backend request PRV-BR-24 (group H (PP12))",
+      "source_status": "intake_not_staged",
+      "text": {
+        "text": "PRV-BR-24 (P2: subscription.org_get: give, for each effective entitlement that CarPal set for the business (override), when it ends (expires_at or null). The plan page marks CarPal's own values as 'Set by CarPal' but cannot say until when; the contract has the value only.)",
+        "needed_before": "provider plan PP12 (fallback built)"
+      },
+      "assigned": {
+        "task": "T5.2",
+        "class": "te2_required",
+        "note": "P2, recorded by provider stage PP12 on 2026-12-18; PP12 has a fallback."
+      }
+    },
+    {
+      "key": "BR:PRV-BR-25",
+      "source": "frontend/provider-dev-plan.json#backend_requests.items[PRV-BR-25]",
+      "title": "Provider backend request PRV-BR-25 (group H (PP12))",
+      "source_status": "intake_not_staged",
+      "text": {
+        "text": "PRV-BR-25 (P2: org.member_invite: enforce the plan's max_users (or CarPal's own value) for provider businesses too, as for fleets, with a declared error. usage.users counts active and invited members of every business, and the plan page shows them against the plan's team size, but member-ops refuses an invitation over the limit for fleets only, so a provider can pass the limit it is shown.)",
+        "needed_before": "provider plan PP12 (fallback built)"
+      },
+      "assigned": {
+        "task": "T5.2",
+        "class": "te2_required",
+        "note": "P2, recorded by provider stage PP12 on 2026-12-18; PP12 has a fallback."
+      }
+    },
+    {
+      "key": "BR:PRV-BR-26",
+      "source": "frontend/provider-dev-plan.json#backend_requests.items[PRV-BR-26]",
+      "title": "Provider backend request PRV-BR-26 (group H (PP12))",
+      "source_status": "intake_not_staged",
+      "text": {
+        "text": "PRV-BR-26 (P2: support.tickets_list: an organization_id filter (and app_area), so a business page can list the requests about that business only. The list returns every request of the person, from every business and from the personal app; the business web Help page can only label the others, because filtering on the client would leave pages short or empty.)",
+        "needed_before": "provider plan PP12 (fallback built)"
+      },
+      "assigned": {
+        "task": "T5.2",
+        "class": "te2_required",
+        "note": "P2, recorded by provider stage PP12 on 2026-12-18; PP12 has a fallback."
       }
     },
     {

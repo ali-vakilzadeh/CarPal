@@ -25,7 +25,14 @@
     },
     "shell": {
       "navLabel": "Business portal",
-      "roleAndSwitch": "{{role}} · switch"
+      "roleAndSwitch": "{{role}} · switch",
+      "signin": {
+        "step_up": "The second step was not completed, so the change was not made. Try again when you can confirm it.",
+        "cancelled": "The confirmation was cancelled, so the change was not made.",
+        "failed": "The confirmation did not work, so the change was not made. Try again.",
+        "other": "The confirmation took too long or was interrupted, so the change was not made. Try again.",
+        "close": "Close this notice"
+      }
     },
     "nav": {
       "dashboard": "Dashboard",
@@ -39,13 +46,15 @@
       "jobLog": "Job log",
       "team": "Team",
       "settings": "Settings",
+      "help": "Help",
       "soon": "Soon"
     },
     "banner": {
       "trial": {
         "title": "Free trial",
         "text_one": "{{count, number}} day left. Insights and more AI drafts are included.",
-        "text_other": "{{count, number}} days left. Insights and more AI drafts are included."
+        "text_other": "{{count, number}} days left. Insights and more AI drafts are included.",
+        "plan": "See your plan"
       },
       "verification": {
         "unverified": {
@@ -58,12 +67,13 @@
         },
         "rejected": {
           "title": "Verification was not approved",
-          "text": "Check the reason in Settings, correct the documents and send them again."
+          "text": "CarPal could not verify your business with the documents you sent. Ask us what is missing."
         },
         "expired": {
           "title": "Verification has expired",
-          "text": "Send up-to-date documents in Settings to show the verified badge again."
-        }
+          "text": "Customers no longer see your verified badge. Ask us how to send up-to-date documents."
+        },
+        "ask": "Ask CarPal"
       }
     },
     "gate": {
@@ -71,9 +81,6 @@
       "noBusinessText": "Create your business in a few minutes, or ask its owner to invite you.",
       "create": "Create a business",
       "askOwner": "Your role in this business cannot open this page. Ask the owner if you need it."
-    },
-    "section": {
-      "later": "This page is being built and arrives in a later update."
     },
     "signin": {
       "metaTitle": "Sign in",
@@ -1119,6 +1126,252 @@
         "more": "There are more. Decide these first.",
         "askDone": "Done. Anything new is listed on this page."
       }
+    },
+    "members": {
+      "title": "Your team",
+      "intro": "Invite the people you work with. Each role decides what a person sees and can do here and in the Workshop app.",
+      "roles": {
+        "title": "What each role can do",
+        "provider_owner": "Everything: the team and its roles, consents, the plan, and all that a manager does.",
+        "provider_manager": "Runs the business day to day: profile, portfolio, calendar, requests, reviews, insights and staff invitations. Cannot change roles, consents or the plan.",
+        "provider_staff": "Works on the jobs: sees requests, the calendar and reviews. Cannot change the profile or see insights and the team."
+      },
+      "invite": {
+        "title": "Invite someone",
+        "email": "Email address",
+        "emailHint": "We send the invitation there. The person signs in to CarPal with this address.",
+        "role": "Role",
+        "rolePick": "Choose a role",
+        "send": "Send invitation",
+        "emailBad": "Enter a full email address.",
+        "roleBad": "Choose a role.",
+        "duplicate": "This person is already in your team or has an open invitation.",
+        "failed": "The invitation was not sent. Try again.",
+        "limited": "Too many invitations in a short time. Try again later.",
+        "sent": "Invitation sent to {{email}}. The link works until {{date}}."
+      },
+      "list": {
+        "title": "People",
+        "more": "Show more",
+        "failed": "Could not load your team.",
+        "you": "You",
+        "joined": "Joined {{date}}",
+        "waiting": "Has not accepted the invitation yet."
+      },
+      "status": {
+        "invited": "Invited",
+        "active": "Active",
+        "suspended": "Suspended",
+        "removed": "Removed"
+      },
+      "act": {
+        "role": "Change role",
+        "newRole": "New role",
+        "saveRole": "Save role",
+        "suspend": "Suspend",
+        "suspendAsk": "While suspended, this person cannot open your business. You can undo this.",
+        "reactivate": "Reactivate",
+        "remove": "Remove",
+        "removeAsk": "This person loses access to your business at once. Their past work stays.",
+        "leave": "Leave this business",
+        "leaveAsk": "You lose access to this business at once.",
+        "cancelInvite": "Cancel invitation",
+        "cancelAsk": "The link in the email stops working.",
+        "yesSuspend": "Yes, suspend",
+        "yesRemove": "Yes, remove",
+        "yesLeave": "Yes, leave",
+        "yesCancel": "Yes, cancel it",
+        "keep": "Keep",
+        "stepUp": "To change a role, suspend someone or let them back in, you may have to confirm that it is you."
+      },
+      "error": {
+        "lastOwner": "A business needs at least one active owner. Make someone else an owner first.",
+        "changed": "Someone else changed this person in the meantime. Check the new details and try again.",
+        "gone": "This person is no longer in your team.",
+        "notAllowed": "Your role cannot do this. Ask the owner.",
+        "failed": "The change was not saved. Try again."
+      }
+    },
+    "settings": {
+      "tabsLabel": "Settings",
+      "tabs": {
+        "notifications": "Notifications",
+        "consents": "Consents",
+        "plan": "Plan"
+      },
+      "notifications": {
+        "intro": "These choices are yours only and apply to all your CarPal apps.",
+        "failed": "Could not load your notification choices.",
+        "notSaved": "Your choice was not saved. Try again.",
+        "marketing": "Marketing messages need your own consent first. You give it in the CarPal app, under privacy settings.",
+        "matrixTitle": "What you hear about, and where",
+        "colCategory": "Updates",
+        "colFrequency": "Email frequency",
+        "cell": "{{category}}: {{channel}}",
+        "freqLabel": "Email frequency for {{category}}",
+        "freq": {
+          "immediate": "Instant",
+          "daily_digest": "Daily digest",
+          "weekly_digest": "Weekly digest"
+        },
+        "safetyRow": "Safety and security alerts",
+        "safetyHint": "Always delivered.",
+        "channelsNote": "SMS is for appointments and reminders, to your verified phone.",
+        "smsNeedsPhone": "Add and verify a phone number in the CarPal app to use SMS.",
+        "smsUnavailable": "Text messages are not available yet.",
+        "cat": {
+          "appointments": "Appointments",
+          "reviews": "Reviews and replies",
+          "service_reminders": "Reminders",
+          "inquiries": "Stock inquiries",
+          "community": "Community",
+          "ai_suggestions": "Tips and suggestions",
+          "marketing": "Marketing"
+        },
+        "ch": {
+          "in_app": "In-app",
+          "push": "Push (mobile app)",
+          "email": "Email",
+          "sms": "SMS"
+        },
+        "noSms": "No text messages for these"
+      },
+      "consents": {
+        "title": "AI analysis of your business",
+        "intro": "The skill heatmap, the review summary and the AI suggestions work only with this consent.",
+        "state": {
+          "given": "Agreed",
+          "none": "Not agreed",
+          "confirm": "Please confirm",
+          "paused": "Paused until you confirm"
+        },
+        "givenOn": "Agreed on {{date}}",
+        "confirmedOn": "Confirmed on {{date}}",
+        "version": "Text version {{version}}",
+        "inForce": "In force since {{date}}",
+        "changed": "The text has changed since you agreed. Read it and confirm.",
+        "whatChanged": "What changed",
+        "read": "The text",
+        "agree": "Agree for this business",
+        "confirm": "Confirm the new text",
+        "withdraw": "Withdraw consent",
+        "withdrawAsk": "CarPal stops AI analysis of this business. The heatmap, the review summary and new suggestions go away.",
+        "withdrawYes": "Yes, withdraw",
+        "keep": "Keep",
+        "stepUp": "You may have to confirm that it is you.",
+        "ownerOnly": "Only the owner can change this. Ask the owner.",
+        "outdated": "A newer text came into force just now. Read it, then choose again.",
+        "late": "This consent has changed in the meantime. Check its state below.",
+        "failed": "Your choice was not saved. Try again.",
+        "loadFailed": "Could not load the consent.",
+        "textFailed": "Could not load the text, so you cannot agree to it now.",
+        "open": "Open consents"
+      },
+      "plan": {
+        "current": "Your plan",
+        "none": "This business has no plan yet. CarPal assigns one.",
+        "failed": "Could not load your plan.",
+        "listFailed": "Could not load the plans.",
+        "names": {
+          "provider_basic": "Provider Basic",
+          "provider_pro": "Provider Pro",
+          "other": "Special plan"
+        },
+        "status": {
+          "trial": "Free trial",
+          "active": "Active",
+          "expired": "Ended",
+          "cancelled": "Cancelled",
+          "trialEnded": "Trial ended"
+        },
+        "since": "Since {{date}}",
+        "trialEnds": "The trial ends on {{date}}",
+        "ends": "Until {{date}}",
+        "daysLeft_one": "{{count, number}} day left",
+        "daysLeft_other": "{{count, number}} days left",
+        "usage": "What you use",
+        "users": "People in your team",
+        "parts": "Parts on sale",
+        "of": "{{used}} of {{max}}",
+        "noLimit": "{{used}}, no limit",
+        "compare": "Compare plans",
+        "feature": "Feature",
+        "yours": "Yours now",
+        "yes": "Yes",
+        "no": "No",
+        "unlimited": "Unlimited",
+        "override": "Set by CarPal",
+        "overrideNote": "CarPal set some values for your business apart from the plan.",
+        "ent": {
+          "max_users": "People in the team",
+          "max_inventory_items": "Parts on sale",
+          "ai_tools_enabled": "AI tools",
+          "inventory_bulk_import_enabled": "Adding many parts at once",
+          "appointment_capacity_tools_enabled": "Appointment capacity tools",
+          "advanced_analytics_enabled": "Advanced analytics",
+          "featured_placement_eligible": "Featured placement eligible",
+          "export_enabled": "Data export"
+        },
+        "requestTitle": "Change the plan",
+        "requestText": "Send a request. CarPal answers you and changes the plan; nothing is charged here.",
+        "note": "Note for CarPal (optional)",
+        "request": "Request {{plan}}",
+        "sent": "Request sent. CarPal will contact you.",
+        "requestFailed": "The request was not sent. Try again.",
+        "ownerOnly": "Only the owner can ask for another plan.",
+        "trialEndedTitle": "Your free trial has ended",
+        "trialEnded": "CarPal moves the business to the basic plan within a day. What you made during the trial stays, and nothing public is deleted."
+      }
+    },
+    "help": {
+      "title": "Support requests",
+      "new": "New request",
+      "none": "You have no support requests yet.",
+      "listLabel": "Your support requests",
+      "topicLabel": "Topic",
+      "topic": {
+        "bug": "Something is not working",
+        "account_access": "Signing in or my account",
+        "appointment_problem": "An appointment",
+        "data": "My data and privacy",
+        "plan_billing": "Plan or billing",
+        "other": "Something else"
+      },
+      "status": {
+        "new": "Sent",
+        "waiting_on_team": "With our team",
+        "waiting_on_user": "Waiting for you",
+        "solved": "Solved"
+      },
+      "subject": "Subject",
+      "body": "What happened?",
+      "bodyHint": "What you did, what you expected and what you saw. Screenshots cannot be attached yet.",
+      "bodyShort": "Write at least 10 characters.",
+      "send": "Send",
+      "cancel": "Cancel",
+      "back": "All requests",
+      "messages": "Messages",
+      "you": "You",
+      "sentOn": "sent {{date}}",
+      "reply": "Your reply",
+      "solvedCanReply": "This request is solved. If something is still wrong, reply within 14 days and we reopen it.",
+      "solvedClosed": "This request is solved and closed. Send a new request if you need us.",
+      "intro": "Ask us anything about your business on CarPal, or report a problem. Our team answers here and sends you a notice.",
+      "about": "About {{business}}",
+      "mine": "Only you see your requests, not your colleagues.",
+      "limit": "You already have five open requests. Reply in one of them, or wait until one is solved.",
+      "limited": "Too many requests in a short time. Try again later.",
+      "failed": "Your message was not sent. Try again.",
+      "loadFailed": "Could not load your requests.",
+      "notFound": "This request was not found. It may belong to another account.",
+      "subjectShort": "Write at least 3 characters.",
+      "topicPick": "Choose a topic",
+      "topicBad": "Choose a topic.",
+      "replyEmpty": "Write your reply first.",
+      "more": "Show more",
+      "personal": "Personal",
+      "otherBusiness": "Another business",
+      "replyRefused": "This request takes no more replies. Start a new request if you still need help."
     }
   }
 }
