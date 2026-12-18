@@ -1,6 +1,7 @@
 // The one module that touches browser storage (GD-12; lint-enforced elsewhere). It keeps only the id of the active
 // business per user (PRV-GD-05), the last sign-in method of this device ('code' or 'password', S-AUTH-02, PP1b) and
-// this browser's web push token (user id, token id, endpoint; PP13.T2), so a sign-out can revoke it: no API answer,
+// this browser's web push token (user id, token id, endpoint; PP13.T2), so a sign-out can revoke it, and the time of
+// the last sign-out (PP13.T3, so the other tabs leave too): no API answer,
 // no name, nothing personal. Storage may be blocked; then nothing is kept
 // and the first business stays active.
 
@@ -84,3 +85,17 @@ export function writePushRecordText(text: string | null): void {
 
 /** The storage key of the push record, for the storage event of another tab. */
 export const isPushRecordKey = (key: string | null) => key === PUSH_KEY;
+
+const SIGNED_OUT_KEY = 'cp:web:signed-out';
+
+/** At sign-out: the time of it, so the other tabs of this browser (their storage event) leave instead of holding. */
+export function writeSignedOutMark(): void {
+  try {
+    window.localStorage.setItem(SIGNED_OUT_KEY, String(Date.now()));
+  } catch {
+    // not kept: another tab shows its session-ended notice until HOLD_MS
+  }
+}
+
+/** The storage key of the sign-out mark, for the storage event of another tab. */
+export const isSignedOutMarkKey = (key: string | null) => key === SIGNED_OUT_KEY;

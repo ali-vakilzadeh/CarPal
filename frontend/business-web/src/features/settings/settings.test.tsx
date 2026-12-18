@@ -448,8 +448,11 @@ describe('Settings: web push on this computer (PP13.T2)', () => {
     expect(within(card).getByText(D.state.off)).toBeInTheDocument();
     await screen.findByRole('checkbox', { name: 'Reviews and replies: Push (app and browser)' });
     expect(requestPermission).not.toHaveBeenCalled();
+    // The live region is there, empty, before the click, so its confirmation is read out when it appears.
+    const live = within(card).getByRole('status');
+    expect(live).toBeEmptyDOMElement();
     fireEvent.click(within(card).getByRole('button', { name: D.turnOn }));
-    expect(await within(card).findByText(D.onWithCategories)).toBeInTheDocument();
+    expect(await within(card).findByText(D.onWithCategories)).toBe(live);
     expect(requestPermission).toHaveBeenCalledTimes(1);
     expect(within(card).getByText(D.state.on)).toBeInTheDocument();
     expect(callsOf(calls, 'push_tokens.register')[0]!.args.body).toMatchObject({ platform: 'web', locale: 'en' });

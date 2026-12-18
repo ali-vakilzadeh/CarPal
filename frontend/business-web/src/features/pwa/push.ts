@@ -138,22 +138,29 @@ export async function subscribePush(
 }
 
 /**
- * Turns web push off: the push token is revoked (a gone token is fine) and the browser subscription dropped. The
- * subscription and the record go even when the revoke fails (the error is still thrown), so a sign-out on a shared
- * computer never leaves the previous person's pushes arriving; the backend drops the dead endpoint at its next push.
+ * Turns web push off: the browser subscription is dropped, then the record, then the push token is revoked (a gone
+ * token is fine; another failure is thrown). The browser side goes first: a sign-out gives this step only 5 s before
+ * the page leaves, and a slow or hung revoke must not keep the previous person's pushes arriving on a shared
+ * computer; the backend drops the dead endpoint at its next push. The record goes only after the subscription, so a
+ * step cut off in between still leaves the record for the account-switch cleanup (PwaRuntime) to find.
  */
 export async function unsubscribePush(api: ApiClient | null, env: PushEnv): Promise<void> {
   const record = env.read();
+  // Capped: with no active worker `ready` never settles, and the 5 s sign-out step would end before the revoke.
+  const capped = new Promise<null>((resolve) => setTimeout(() => resolve(null), 2_000));
+  const reg = await Promise.race([env.registration().catch(() => null), capped]);
+  const sub = await Promise.resolve()
+    .then(() => reg?.pushManager.getSubscription())
+    .catch(() => null);
   try {
-    if (record && api) {
-      await api.api('push_tokens.revoke', { path: { push_token_id: record.tokenId } }).catch((err: unknown) => {
-        if (!(err instanceof ApiProblem && err.status === 404)) throw err;
-      });
-    }
-  } finally {
-    env.write(null);
-    const reg = await env.registration().catch(() => null);
-    const sub = await reg?.pushManager.getSubscription().catch(() => null);
-    await sub?.unsubscribe().catch(() => undefined);
+    await sub?.unsubscribe();
+  } catch {
+    // the record still goes: the backend drops an endpoint that no longer works
+  }
+  env.write(null);
+  if (record && api) {
+    await api.api('push_tokens.revoke', { path: { push_token_id: record.tokenId } }).catch((err: unknown) => {
+      if (!(err instanceof ApiProblem && err.status === 404)) throw err;
+    });
   }
 }

@@ -117,8 +117,9 @@ export function portalNotificationPath(notificationId: string | null, orgId: str
   if (notificationId) q.set('open', notificationId);
   if (orgId) q.set('org', orgId);
   const qs = q.toString();
-  // No locale: the proxy adds the person's language (cookie, then Accept-Language).
-  return `/provider${qs ? `?${qs}` : ''}`;
+  // No locale: the proxy adds the person's language (cookie, then Accept-Language) and keeps the query. Straight to
+  // the dashboard: one redirect less between the click and the page, and none that could drop the query.
+  return `/provider/dashboard${qs ? `?${qs}` : ''}`;
 }
 
 /**

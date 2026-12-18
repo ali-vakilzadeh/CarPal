@@ -67,3 +67,11 @@
   justify-content: space-between;
   gap: var(--space-3);
 }
+/* The push card's live region stays mounted (so its text is read out when it appears), but empty takes no gap slot. */
+.cpw-set-status:empty {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

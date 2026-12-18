@@ -195,17 +195,18 @@ function ThisComputer({
         {t('web.settings.notifications.device.title')}
       </h2>
       <p className="cpw-text">{t(`web.settings.notifications.device.state.${push.status}`)}</p>
-      {push.status === 'on' && turnedOn ? (
-        <p className="cpw-text" role="status">
-          {t(
-            turnedOn === 'categories'
-              ? 'web.settings.notifications.device.onWithCategories'
-              : turnedOn === 'check'
-                ? 'web.settings.notifications.device.onCheck'
-                : 'web.settings.notifications.device.onNow',
-          )}
-        </p>
-      ) : null}
+      {/* Mounted while the card is, so a screen reader reads the confirmation out when its text appears. */}
+      <p className="cpw-text cpw-set-status" role="status">
+        {push.status === 'on' && turnedOn
+          ? t(
+              turnedOn === 'categories'
+                ? 'web.settings.notifications.device.onWithCategories'
+                : turnedOn === 'check'
+                  ? 'web.settings.notifications.device.onCheck'
+                  : 'web.settings.notifications.device.onNow',
+            )
+          : null}
+      </p>
       {failure ? (
         <p className="cpw-error" role="alert">
           {t(failure)}

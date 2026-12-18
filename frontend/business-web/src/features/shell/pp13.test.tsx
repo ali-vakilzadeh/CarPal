@@ -1,12 +1,12 @@
 // PP13.T2-T3 in the provider shell: a push click's ?open= goes to the notification's page (marked read) or, when the
 // portal cannot place it, opens the notifications panel; the offline banner; a session that ends under an open page
-// keeps the page with a notice, while a plain signed-out visit still goes to sign-in.
+// keeps the page with a notice, while a signed-out visit and another tab's sign-out still go to sign-in.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApiClient, type Transport } from '@/lib/api/client';
-import { ApiProvider, SESSION_ENDED_EVENT } from '@/lib/api/query';
+import { ApiProvider } from '@/lib/api/query';
 import { FormatProvider } from '@/lib/format/client';
 import { I18nProvider } from '@/lib/i18n/client';
 import { BUNDLED, pickNamespaces } from '@/lib/i18n/dictionary';
@@ -25,13 +25,16 @@ const session = vi.hoisted(() => {
   const listeners = new Set<() => void>();
   const s = {
     data: undefined as unknown,
-    // dataUpdatedAt of the session read: 0 for data present from the start, the time of the answer after set().
-    updatedAt: 0,
+    // isError of the session read: a failed read, with or without the data of an earlier answer.
+    error: false,
     goTo: vi.fn(),
     subscribe: (l: () => void) => (listeners.add(l), () => void listeners.delete(l)),
     set(data: unknown) {
       s.data = data;
-      s.updatedAt = Date.now() + 1;
+      listeners.forEach((l) => l());
+    },
+    fail() {
+      s.error = true;
       listeners.forEach((l) => l());
     },
   };
@@ -43,8 +46,7 @@ vi.mock('@/lib/api/session', async (orig) => {
     ...(await orig<typeof import('@/lib/api/session')>()),
     useSession: () => ({
       data: useSyncExternalStore(session.subscribe, () => session.data),
-      dataUpdatedAt: useSyncExternalStore(session.subscribe, () => session.updatedAt),
-      isError: false,
+      isError: useSyncExternalStore(session.subscribe, () => session.error),
       refetch: vi.fn(),
     }),
     loginUrl: () => '/bff/login?return_to=%2Fen%2Fprovider',
@@ -72,7 +74,7 @@ beforeEach(() => {
   nav.replace.mockReset();
   session.goTo.mockReset();
   session.data = undefined;
-  session.updatedAt = 0;
+  session.error = false;
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -188,10 +190,6 @@ describe('session ended under an open page (PP13.T3)', () => {
     session.data = signedIn;
     renderIn(shell());
     await screen.findByText('page');
-    // As in the app: the event first, a render with the session read still signed in (its refetch is under way),
-    // then the signed-out answer.
-    act(() => void window.dispatchEvent(new Event(SESSION_ENDED_EVENT)));
-    expect(screen.queryByTestId('session-ended')).toBeNull();
     act(() => session.set({ signed_in: false }));
     expect(screen.getByText('page')).toBeInTheDocument();
     expect(screen.getByTestId('session-ended')).toHaveTextContent('Your session has ended');
@@ -205,7 +203,6 @@ describe('session ended under an open page (PP13.T3)', () => {
     renderIn(shell());
     await screen.findByText('page');
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
-    act(() => void window.dispatchEvent(new Event(SESSION_ENDED_EVENT)));
     act(() => session.set({ signed_in: false }));
     expect(screen.getByTestId('session-ended')).toBeInTheDocument();
     act(() => void vi.advanceTimersByTime(HOLD_MS - 1));
@@ -213,21 +210,63 @@ describe('session ended under an open page (PP13.T3)', () => {
     act(() => void vi.advanceTimersByTime(1));
     expect(session.goTo).toHaveBeenCalledTimes(1);
 
-    // Signed in again in another tab: the newer answer clears the notice, and a later plain sign-out leaves at once.
+    // Signed in again in another tab: the newer answer clears the notice.
     session.goTo.mockReset();
     act(() => session.set(signedIn));
     expect(screen.queryByTestId('session-ended')).toBeNull();
-    act(() => session.set({ signed_in: false }));
-    expect(session.goTo).toHaveBeenCalledWith('/bff/login?return_to=%2Fen%2Fprovider');
+    expect(session.goTo).not.toHaveBeenCalled();
   });
 
-  it('a plain sign-out (no session-ended answer) leaves at once', async () => {
+  it('also holds when the session read notices first (no API 401, e.g. the refetch after the network came back)', async () => {
     session.data = signedIn;
     renderIn(shell());
     await screen.findByText('page');
     act(() => session.set({ signed_in: false }));
+    expect(screen.getByText('page')).toBeInTheDocument();
+    expect(screen.getByTestId('session-ended')).toBeInTheDocument();
+    expect(session.goTo).not.toHaveBeenCalled();
+  });
+
+  it('leaves at once on the sign-out mark of another tab of this browser', async () => {
+    session.data = signedIn;
+    renderIn(shell());
+    await screen.findByText('page');
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: 'cp:web:push', newValue: null })));
+    expect(session.goTo).not.toHaveBeenCalled();
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: 'cp:web:signed-out', newValue: '1' })));
     expect(session.goTo).toHaveBeenCalledWith('/bff/login?return_to=%2Fen%2Fprovider');
-    expect(screen.queryByTestId('session-ended')).toBeNull();
+  });
+
+  it('a failed refetch keeps the page it has (signed in or holding); a failed first read shows the error', async () => {
+    session.data = signedIn;
+    renderIn(shell());
+    await screen.findByText('page');
+    act(() => session.fail());
+    expect(screen.getByText('page')).toBeInTheDocument();
+    act(() => session.set({ signed_in: false }));
+    expect(screen.getByTestId('session-ended')).toBeInTheDocument();
+    expect(screen.getByText('page')).toBeInTheDocument();
+    act(() => session.set(undefined));
+    expect(screen.queryByText('page')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('an accepted sign-out leaves its mark for the other tabs; a refused one does not', async () => {
+    const { signOut } = await import('@/lib/api/session');
+    const answer = (logoutStatus: number) =>
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input).includes('/bff/logout')
+          ? new Response(null, { status: logoutStatus })
+          : new Response(JSON.stringify({ csrf_token: 'c' }), { headers: { 'content-type': 'application/json' } }),
+      );
+    vi.stubGlobal('fetch', answer(403));
+    window.localStorage.removeItem('cp:web:signed-out');
+    await signOut(answer(403));
+    expect(window.localStorage.getItem('cp:web:signed-out')).toBeNull();
+    vi.stubGlobal('fetch', answer(204));
+    await signOut(answer(204));
+    expect(window.localStorage.getItem('cp:web:signed-out')).toMatch(/^\d+$/);
+    vi.unstubAllGlobals();
   });
 
   it('still goes to sign-in at once when the visit starts signed out', async () => {

@@ -1,5 +1,5 @@
 // PP13.T1-T2: the business web app's manifest, and web push (status, subscribe with the 409 "other account" case,
-// unsubscribe = revoke + drop the browser subscription) against injected browser parts. Adapted from
+// unsubscribe = drop the browser subscription, then revoke) against injected browser parts. Adapted from
 // pwa/src/features/pwa/pwa.test.ts.
 import { describe, expect, it, vi } from 'vitest';
 import type { ApiClient } from '@/lib/api/client';
@@ -163,6 +163,20 @@ describe('web push', () => {
     await expect(unsubscribePush(api, f.env)).rejects.toBeInstanceOf(ApiProblem);
     expect(f.record()).toBeNull();
     expect(sub.unsubscribe).toHaveBeenCalled();
+  });
+
+  it('drops the browser subscription and the record before a revoke that never answers (sign-out gives it 5 s)', async () => {
+    const f = fakeEnv({ existing: true, record: { userId: 'u1', tokenId: 'tok-1', endpoint: 'x' } });
+    const sub = f.current()!;
+    const { api, calls } = fakeApi(
+      () => ({}),
+      () => new Promise(() => undefined),
+    );
+    void unsubscribePush(api, f.env);
+    await vi.waitFor(() => expect(calls.map((c) => c.op)).toEqual(['push_tokens.revoke']));
+    expect(sub.unsubscribe).toHaveBeenCalled();
+    expect(f.record()).toBeNull();
+    expect((calls[0]!.args as { path: { push_token_id: string } }).path.push_token_id).toBe('tok-1');
   });
 
   it('after an account switch drops the old subscription locally without calling the API', async () => {

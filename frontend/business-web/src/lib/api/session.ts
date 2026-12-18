@@ -3,6 +3,7 @@
 // The BFF session from the browser (P2.T7): who is signed in (never tokens), sign-in / step-up / sign-out, and the
 // pending-intent store of GD-06 (save a gated action before the hosted sign-in, replay it once after).
 import { goTo } from '@/lib/browser';
+import { writeSignedOutMark } from '@/lib/prefs';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { resetSharedCsrfSource, sharedCsrfSource } from './browser';
 import { buildLoginUrl, type LoginUrlOptions } from './login-url';
@@ -103,16 +104,27 @@ export async function runLogoutSteps(when: 'before' | 'after'): Promise<void> {
 }
 
 /**
- * Signs out (revokes the refresh token in the BFF) and refreshes the session view. With `thenGo` the page is left
- * instead: refreshing the view first would send a signed-in-only page to the sign-in screen.
+ * The sign-out itself: the `before` steps, the BFF logout (revokes the refresh token), the `after` steps. Only a
+ * logout the BFF accepted leaves the sign-out mark for the other tabs of this browser (PP13.T3): after a refused one
+ * (CSRF, 5xx) the session may still be there, and sending those tabs to sign-in would only cost them their typed text.
+ */
+export async function signOut(doFetch?: typeof fetch): Promise<void> {
+  await runLogoutSteps('before');
+  const res = await post('/bff/logout', undefined, doFetch);
+  resetSharedCsrfSource();
+  if (res.ok) writeSignedOutMark();
+  await runLogoutSteps('after');
+}
+
+/**
+ * Signs out and refreshes the session view. With `thenGo` the page is left instead: refreshing the view first would
+ * send a signed-in-only page to the sign-in screen. The provider shell always passes `thenGo`: without it, its open
+ * page would take the refreshed answer for a session that ended and hold with the notice (PP13.T3).
  */
 export function useLogout() {
   const queryClient = useQueryClient();
   return async (o: { thenGo?: string } = {}) => {
-    await runLogoutSteps('before');
-    await post('/bff/logout');
-    resetSharedCsrfSource();
-    await runLogoutSteps('after');
+    await signOut();
     if (o.thenGo) goTo(o.thenGo);
     else await queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
   };

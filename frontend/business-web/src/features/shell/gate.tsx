@@ -4,10 +4,12 @@
 // businesses load, a calm line; on an error, Retry; with no provider business, "Create a business" (PP3 builds that
 // page, PRV-GD-07) and Sign out (PP1b); with one or more, the frame with the active business (switching is in the frame). SectionGate:
 // a role that may not open a section gets S-SHARED-07 in place of the page, the same as the server's 403 shows.
-// A session that ends or expires under an open page (the BFF's 401 SESSION_ENDED or UNAUTHENTICATED; PP13.T3) keeps the
-// page on screen with a notice and Sign in again, so text the person typed is not lost to an instant redirect; after
-// HOLD_MS it goes to sign-in anyway, so a revoked session does not leave customer data on an unattended screen. A
-// sign-out still leaves at once.
+// A session that ends or expires under an open page (PP13.T3) keeps the page on screen with a notice and Sign in again,
+// so text the person typed is not lost to an instant redirect; after HOLD_MS it goes to sign-in anyway, so a revoked
+// session does not leave customer data on an unattended screen. Any signed-in → signed-out change seen by the open
+// page counts, whatever noticed it first (an API 401 SESSION_ENDED or UNAUTHENTICATED, or the session read itself,
+// e.g. the refetch when the network comes back). A sign-out leaves at once: this tab's own goes to its next page
+// (useLogout's thenGo), another tab's is seen through the signed-out mark it leaves in storage (lib/prefs).
 // Mounts the installable-app runtime (features/pwa) for the signed-in person.
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -16,11 +18,11 @@ import { StateBlock } from '@carpal/business-ui';
 import { Banner } from '@/components/ds/banner';
 import { Button, buttonClass } from '@/components/ds/button';
 import { PwaRuntime } from '@/features/pwa';
-import { SESSION_ENDED_EVENT } from '@/lib/api/query';
 import { ApiProblem } from '@/lib/api/problem';
 import { loginUrl, useSession } from '@/lib/api/session';
 import { goTo } from '@/lib/browser';
 import { useLocale, useT } from '@/lib/i18n/client';
+import { isSignedOutMarkKey } from '@/lib/prefs';
 import { ProviderContextProvider, useProviderContext } from './context';
 import { ShellFrame, SignOutButton, startPath } from './frame';
 import { canOpenSection, type SectionKey, NAV_SECTIONS } from './model';
@@ -33,19 +35,18 @@ export function ProviderShell({ children }: { children: ReactNode }) {
   const session = useSession();
   const user = session.data?.signed_in ? session.data.user : null;
   const signedOut = session.data !== undefined && !user;
-  // The last signed-in person, and whether the BFF said their session ended under this page.
+  // The last person signed in under this page: their session ending holds the page instead of leaving it.
   const [kept, setKept] = useState(user);
-  // When the session ended: the session read still holds the signed-in answer until its refetch lands, so only a
-  // signed-in answer fetched after this time clears the hold.
-  const [endedAt, setEndedAt] = useState<number | null>(null);
   if (user && user.id !== kept?.id) setKept(user);
-  if (user && endedAt !== null && session.dataUpdatedAt > endedAt) setEndedAt(null);
-  const holding = signedOut && endedAt !== null && kept !== null;
+  const holding = signedOut && kept !== null;
 
+  // A sign-out in another tab of this browser ended this tab's session too: leave at once, as that tab did.
   useEffect(() => {
-    const onEnded = () => setEndedAt((at) => at ?? Date.now());
-    window.addEventListener(SESSION_ENDED_EVENT, onEnded);
-    return () => window.removeEventListener(SESSION_ENDED_EVENT, onEnded);
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== null && isSignedOutMarkKey(e.key) && e.newValue !== null) goTo(loginUrl());
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, []);
 
   useEffect(() => {
@@ -55,7 +56,8 @@ export function ProviderShell({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [signedOut, holding]);
 
-  if (session.isError)
+  // Only a first read that failed: a failed refetch (network back, a 502 during a deploy) keeps the page it has.
+  if (session.isError && session.data === undefined)
     return (
       <ShellMessage>
         <StateBlock

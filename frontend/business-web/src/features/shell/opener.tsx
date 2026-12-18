@@ -1,6 +1,6 @@
 'use client';
 // Opening a notification from a push click (provider plan PP13.T2). The service worker opens
-// /provider?open=<notification id>&org=<business> (src/sw/model.ts); once the context has made that business active
+// /provider/dashboard?open=<notification id>&org=<business> (src/sw/model.ts); once the context has made that business active
 // and dropped ?org=, the shell finds the notification among the business's latest 50, marks it read and moves to its
 // page (model.ts notificationPagePath). A notification the portal has no page for, or one it cannot find (older, of
 // another business, or a push without a business: PRV-BR-09), opens the notifications panel instead.

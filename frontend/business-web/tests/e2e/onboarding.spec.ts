@@ -27,6 +27,8 @@ test('a new owner creates a business, reaches the location step and resumes ther
   await page.getByRole('button', { name: 'Create the business' }).click();
   await expect(page.getByText('Accept the terms to create the business.')).toBeVisible();
   await page.getByLabel('I accept the CarPal terms for my business.').check();
+  // The e-mail is filled from the account once its read lands; a click before that fails the step's check.
+  await expect(page.getByLabel('Business e-mail')).not.toHaveValue('', { timeout: 30_000 });
   await page.getByRole('button', { name: 'Create the business' }).click();
 
   // Step 2: the location.
@@ -90,6 +92,8 @@ test('steps 5 and 6: a private photo job, then hours that become availability ru
   await page.getByLabel('Business name').fill(`Onb Photos ${Date.now() % 100_000}`);
   await page.getByLabel('Business phone').fill('0912 345 6789');
   await page.getByLabel('I accept the CarPal terms for my business.').check();
+  // The e-mail is filled from the account once its read lands; a click before that fails the step's check.
+  await expect(page.getByLabel('Business e-mail')).not.toHaveValue('', { timeout: 30_000 });
   await page.getByRole('button', { name: 'Create the business' }).click();
   await page.waitForURL(/step=location/, { timeout: 60_000 });
   const memberships = (await ok(page, 'GET', '/v1/me/memberships')) as {
@@ -200,6 +204,8 @@ test('steps 3 and 4: repairs and brands become self-declared capabilities and co
   await page.getByLabel('Business name').fill(`Onb Repairs ${Date.now() % 100_000}`);
   await page.getByLabel('Business phone').fill('0912 345 6789');
   await page.getByLabel('I accept the CarPal terms for my business.').check();
+  // The e-mail is filled from the account once its read lands; a click before that fails the step's check.
+  await expect(page.getByLabel('Business e-mail')).not.toHaveValue('', { timeout: 30_000 });
   await page.getByRole('button', { name: 'Create the business' }).click();
   await page.waitForURL(/step=location/, { timeout: 60_000 });
   const memberships = (await ok(page, 'GET', '/v1/me/memberships')) as {

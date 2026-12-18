@@ -71,10 +71,10 @@ describe('worker push', () => {
   it('opens the portal for a business push and the consumer PWA for a personal one', () => {
     const pwa = { pwaUrl: 'https://pwa.carpals.ir' };
     expect(clickTarget({ notificationId: 'n1', templateKey: 'review.received', organizationContextId: 'org-1' }, pwa)).toBe(
-      '/provider?open=n1&org=org-1',
+      '/provider/dashboard?open=n1&org=org-1',
     );
     expect(clickTarget({ notificationId: 'n2', templateKey: 'review.approval_needed', organizationContextId: null }, pwa)).toBe(
-      '/provider?open=n2',
+      '/provider/dashboard?open=n2',
     );
     expect(clickTarget({ notificationId: 'n 3', templateKey: 'service.reminder', organizationContextId: null }, pwa)).toBe(
       'https://pwa.carpals.ir/notifications?open=n%203',
@@ -82,6 +82,6 @@ describe('worker push', () => {
     expect(clickTarget({ notificationId: null, templateKey: null, organizationContextId: null }, pwa)).toBe(
       'https://pwa.carpals.ir/notifications',
     );
-    expect(portalNotificationPath(null, null)).toBe('/provider');
+    expect(portalNotificationPath(null, null)).toBe('/provider/dashboard');
   });
 });
