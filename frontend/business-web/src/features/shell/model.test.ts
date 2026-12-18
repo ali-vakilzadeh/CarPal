@@ -5,6 +5,7 @@ import {
   canOpenSection,
   localeSwitchHref,
   navFor,
+  notificationPagePath,
   pickBusiness,
   providerBusinesses,
   providerRouteOf,
@@ -134,5 +135,30 @@ describe('provider shell model (PP2b)', () => {
     expect(localeSwitchHref('/fa/provider/reviews', 'x=1', 'en')).toBe('/en/provider/reviews?x=1');
     expect(localeSwitchHref('/en', '', 'fa')).toBe('/fa');
     expect(themeHref('/fa/provider/dashboard', 'x=1', 'dark')).toBe('/fa/provider/dashboard?x=1&theme=dark');
+  });
+});
+
+describe('opening a notification from a push click (PP13.T2)', () => {
+  const n = (template_key: string, type: string | null, id = 'x 1') => ({ template_key, reference: type ? { type, id } : null });
+  it('opens an approval request in the approvals tab for P+, and the review for staff', () => {
+    expect(notificationPagePath('en', 'provider_manager', n('review.approval_needed', 'review'))).toBe(
+      '/en/provider/reviews?t=approvals&a=x%201',
+    );
+    expect(notificationPagePath('fa', 'provider_owner', n('review.approval_reminder', 'review'))).toBe(
+      '/fa/provider/reviews?t=approvals&a=x%201',
+    );
+    expect(notificationPagePath('en', 'provider_staff', n('review.approval_needed', 'review'))).toBe('/en/provider/reviews?r=x%201');
+    expect(notificationPagePath('en', 'provider_staff', n('review.received', 'review'))).toBe('/en/provider/reviews?r=x%201');
+  });
+  it('opens a dispute (P+), an appointment request, and nothing for other references', () => {
+    expect(notificationPagePath('en', 'provider_owner', n('review.dispute_updated', 'dispute'))).toBe(
+      '/en/provider/reviews?t=disputes&d=x%201',
+    );
+    expect(notificationPagePath('en', 'provider_staff', n('review.dispute_updated', 'dispute'))).toBeNull();
+    expect(notificationPagePath('en', 'provider_staff', n('appointment.request_received', 'appointment'))).toBe(
+      '/en/provider/requests?r=x%201',
+    );
+    expect(notificationPagePath('en', 'provider_owner', n('community.reply', 'post'))).toBeNull();
+    expect(notificationPagePath('en', 'provider_owner', n('system.notice', null))).toBeNull();
   });
 });

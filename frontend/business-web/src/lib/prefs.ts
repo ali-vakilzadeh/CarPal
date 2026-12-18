@@ -1,6 +1,7 @@
 // The one module that touches browser storage (GD-12; lint-enforced elsewhere). It keeps only the id of the active
-// business per user (PRV-GD-05) and the last sign-in method of this device ('code' or 'password', S-AUTH-02, PP1b):
-// no API answer, no name, nothing personal. Storage may be blocked; then nothing is kept
+// business per user (PRV-GD-05), the last sign-in method of this device ('code' or 'password', S-AUTH-02, PP1b) and
+// this browser's web push token (user id, token id, endpoint; PP13.T2), so a sign-out can revoke it: no API answer,
+// no name, nothing personal. Storage may be blocked; then nothing is kept
 // and the first business stays active.
 
 const PREFIX = 'cp:web:provider:';
@@ -60,3 +61,26 @@ export function writeSigninMethod(method: SigninMethod): void {
     // not remembered
   }
 }
+
+const PUSH_KEY = 'cp:web:push';
+
+/** Raw text of this browser's web push record (features/pwa/push.ts parses it). */
+export function readPushRecordText(): string | null {
+  try {
+    return window.localStorage.getItem(PUSH_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function writePushRecordText(text: string | null): void {
+  try {
+    if (text === null) window.localStorage.removeItem(PUSH_KEY);
+    else window.localStorage.setItem(PUSH_KEY, text);
+  } catch {
+    // not kept: a sign-out cannot revoke the token, which the backend drops when the endpoint fails
+  }
+}
+
+/** The storage key of the push record, for the storage event of another tab. */
+export const isPushRecordKey = (key: string | null) => key === PUSH_KEY;

@@ -49,6 +49,14 @@ const schema = z
     CARPAL_STORAGE_URL: z.url().default('http://127.0.0.1:8083'),
     /** The consumer PWA (pwa.<DOMAIN>): the "CarPal Workshop on your phone" link goes to <this>/<locale>/provider. */
     CARPAL_WEB_PWA_URL: z.url().default('http://localhost:3000'),
+    /**
+     * The VAPID public key of the backend's web push sender (PP13.T2; base64url). Unset: no push controls are shown
+     * (the sender is PRV-BR-06). Public by nature: it is sent to the browser.
+     */
+    CARPAL_WEB_VAPID_PUBLIC_KEY: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{40,120}$/)
+      .optional(),
     /** Audience URL of the API host (backend CARPAL_API_AUDIENCE): the htu of DPoP proofs on API calls. */
     CARPAL_API_AUDIENCE: z.url().default('https://api.carpals.ir'),
     /** Mirrors the backend's CARPAL_STRICT_AUTH (client assertion at /oauth/token, DPoP everywhere). */

@@ -28,8 +28,11 @@ export function originsOf(url: string | undefined): string[] {
   }
 }
 
-/** Next.js's own client and bundler policies, plus the narrow 'default' policy of the boot script (src/lib/theme.ts). */
-export const TRUSTED_TYPES_POLICIES = ['nextjs', 'nextjs#bundler', 'default'] as const;
+/**
+ * Next.js's own client and bundler policies, the narrow 'default' policy of the boot script (src/lib/theme.ts) and
+ * 'carpal-sw', which only ever returns '/sw.js' for the service worker's registration (features/pwa/runtime.tsx, PP13).
+ */
+export const TRUSTED_TYPES_POLICIES = ['nextjs', 'nextjs#bundler', 'default', 'carpal-sw'] as const;
 
 export function contentSecurityPolicy(o: CspOptions): string {
   const join = (...parts: string[]) => parts.filter(Boolean).join(' ');
@@ -44,9 +47,11 @@ export function contentSecurityPolicy(o: CspOptions): string {
     ['font-src', "'self'"],
     // The storage host also takes the signed PUT of an upload (the onboarding photos, PP4.T1; SEC-UP-1).
     ['connect-src', join("'self'", media, tiles, o.dev ? 'ws:' : '')],
-    // Same-origin workers only: the proof-of-work worker of the sign-in and MapLibre's worker (a /_next/static/ file).
+    // Same-origin workers only: the proof-of-work worker of the sign-in, MapLibre's worker (a /_next/static/ file) and
+    // the service worker /sw.js (PP13).
     ['worker-src', "'self'"],
-    ['manifest-src', "'none'"],
+    // The web app manifest /manifests/<locale>.webmanifest (PP13.T1).
+    ['manifest-src', "'self'"],
     ['frame-src', "'none'"],
     ['object-src', "'none'"],
     ['base-uri', "'none'"],

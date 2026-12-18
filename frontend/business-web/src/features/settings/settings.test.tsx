@@ -4,7 +4,7 @@
  */
 import type { ConsentRecord, EntitlementValue, NotificationPreference, Plan, PolicyText, Subscription } from '@carpal/api-contracts';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FIXTURE_BUSINESSES } from '@/features/shell/fixtures';
 import type { ProviderRole } from '@/features/shell';
 import { callsOf, pageOf, refuse, renderPortal, type Handlers } from '@/features/shell/testing';
@@ -16,6 +16,11 @@ import { SettingsPage } from './settings';
 const goTo = vi.hoisted(() => vi.fn());
 const query = vi.hoisted(() => ({ current: '' }));
 vi.mock('@/lib/browser', async (real) => ({ ...(await real<typeof import('@/lib/browser')>()), goTo }));
+// The push card reads who is signed in (PP13.T2).
+vi.mock('@/lib/api/session', async (real) => ({
+  ...(await real<typeof import('@/lib/api/session')>()),
+  useSession: () => ({ data: { signed_in: true, user: { id: 'u' } } }),
+}));
 vi.mock('next/navigation', () => ({
   usePathname: () => '/en/provider/settings',
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -24,9 +29,15 @@ vi.mock('next/navigation', () => ({
 
 const T = BUNDLED.en.web.settings;
 const ORG = FIXTURE_BUSINESSES[0]!.orgId;
-const open = (tab: string, handlers: Handlers, role: ProviderRole = 'provider_owner', smsAvailable = true) => {
+const open = (
+  tab: string,
+  handlers: Handlers,
+  role: ProviderRole = 'provider_owner',
+  smsAvailable = true,
+  vapidKey: string | null = null,
+) => {
   query.current = tab === 'notifications' ? '' : `t=${tab}`;
-  return renderPortal(<SettingsPage smsAvailable={smsAvailable} />, { role, handlers });
+  return renderPortal(<SettingsPage smsAvailable={smsAvailable} vapidKey={vapidKey} />, { role, handlers });
 };
 const stepUp = (): never => {
   throw new ApiProblem(
@@ -374,5 +385,165 @@ describe('Settings: plan (PP12.T3)', () => {
   it('says when there is no plan yet', async () => {
     show(null);
     expect(await screen.findByText(T.plan.none)).toBeInTheDocument();
+  });
+});
+
+describe('Settings: web push on this computer (PP13.T2)', () => {
+  const KEY = 'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U';
+  const D = T.notifications.device;
+  const PUSH_OFF = [{ channel: 'push', category: 'appointments', enabled: false, frequency: 'immediate' }] as NotificationPreference[];
+  const ONE_ON = [{ channel: 'push', category: 'appointments', enabled: true, frequency: 'immediate' }] as NotificationPreference[];
+  let prefs: NotificationPreference[];
+  let existing: typeof sub | null;
+  let permission: NotificationPermission;
+  const requestPermission = vi.fn(async () => (permission = 'granted'));
+  const sub = {
+    endpoint: 'https://push.example/1',
+    toJSON: () => ({ endpoint: 'https://push.example/1', keys: {} }),
+    unsubscribe: vi.fn(),
+  };
+  const show = (h: Handlers = {}, vapidKey: string | null = KEY) =>
+    open(
+      'notifications',
+      { 'me.get': () => ({ id: 'u', phone_verified_at: null }), 'notification_prefs.get': () => ({ items: prefs }), ...h },
+      'provider_staff',
+      true,
+      vapidKey,
+    );
+
+  beforeEach(() => {
+    permission = 'default';
+    prefs = PUSH_OFF;
+    existing = null;
+    sub.unsubscribe.mockClear();
+    requestPermission.mockClear();
+    window.localStorage.clear();
+    vi.stubGlobal('isSecureContext', true);
+    vi.stubGlobal('PushManager', function PushManager() {});
+    vi.stubGlobal(
+      'Notification',
+      // A getter, so the page reads the permission of the moment (Object.assign would copy its first value).
+      Object.defineProperties(function Notification() {}, {
+        requestPermission: { value: requestPermission },
+        permission: { get: () => permission },
+      }),
+    );
+    const registration = { pushManager: { getSubscription: async () => existing, subscribe: async () => sub } };
+    Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { ready: Promise.resolve(registration) } });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(navigator, 'serviceWorker');
+  });
+
+  it('is not there without a push key in this deployment', async () => {
+    show({}, null);
+    await screen.findByText(T.notifications.matrixTitle);
+    expect(screen.queryByTestId('push-device')).toBeNull();
+  });
+
+  it('never asks for permission on load; Turn on asks, registers this browser and turns Push on when no row had it', async () => {
+    const calls = show({ 'push_tokens.register': () => ({ push_token_id: 'tok-1' }), 'notification_prefs.put': (a) => a.body });
+    const card = await screen.findByTestId('push-device');
+    expect(within(card).getByText(D.state.off)).toBeInTheDocument();
+    await screen.findByRole('checkbox', { name: 'Reviews and replies: Push (app and browser)' });
+    expect(requestPermission).not.toHaveBeenCalled();
+    fireEvent.click(within(card).getByRole('button', { name: D.turnOn }));
+    expect(await within(card).findByText(D.onWithCategories)).toBeInTheDocument();
+    expect(requestPermission).toHaveBeenCalledTimes(1);
+    expect(within(card).getByText(D.state.on)).toBeInTheDocument();
+    expect(callsOf(calls, 'push_tokens.register')[0]!.args.body).toMatchObject({ platform: 'web', locale: 'en' });
+    const puts = callsOf(calls, 'notification_prefs.put').map((c) => (c.args.body as { items: NotificationPreference[] }).items);
+    const last = puts.at(-1)!;
+    expect(last.find((p) => p.channel === 'push' && p.category === 'appointments')?.enabled).toBe(true);
+    expect(last.find((p) => p.channel === 'push' && p.category === 'reviews')?.enabled).toBe(true);
+    expect(JSON.parse(window.localStorage.getItem('cp:web:push')!)).toEqual({ userId: 'u', tokenId: 'tok-1', endpoint: sub.endpoint });
+  });
+
+  it('leaves the rows alone when Push is already on for one of them (a choice made in any CarPal app)', async () => {
+    prefs = ONE_ON;
+    const calls = show({ 'push_tokens.register': () => ({ push_token_id: 'tok-1' }), 'notification_prefs.put': (a) => a.body });
+    const card = await screen.findByTestId('push-device');
+    await screen.findByRole('checkbox', { name: 'Reviews and replies: Push (app and browser)' });
+    fireEvent.click(within(card).getByRole('button', { name: D.turnOn }));
+    expect(await within(card).findByText(D.onNow)).toBeInTheDocument();
+    expect(callsOf(calls, 'notification_prefs.put')).toHaveLength(0);
+  });
+
+  it('does not claim the rows are on when saving them fails', async () => {
+    show({
+      'push_tokens.register': () => ({ push_token_id: 'tok-1' }),
+      'notification_prefs.put': () => {
+        throw new ApiProblem(500, { code: 'INTERNAL' });
+      },
+    });
+    const card = await screen.findByTestId('push-device');
+    await screen.findByRole('checkbox', { name: 'Reviews and replies: Push (app and browser)' });
+    fireEvent.click(within(card).getByRole('button', { name: D.turnOn }));
+    expect(await within(card).findByText(D.onCheck)).toBeInTheDocument();
+    expect(within(card).queryByText(D.onWithCategories)).toBeNull();
+  });
+
+  it('does not claim the rows are on when only the first save fails', async () => {
+    let n = 0;
+    show({
+      'push_tokens.register': () => ({ push_token_id: 'tok-1' }),
+      'notification_prefs.put': (a) => {
+        if (n++ === 0) throw new ApiProblem(503, { code: 'UNAVAILABLE' });
+        return a.body;
+      },
+    });
+    const card = await screen.findByTestId('push-device');
+    await screen.findByRole('checkbox', { name: 'Reviews and replies: Push (app and browser)' });
+    fireEvent.click(within(card).getByRole('button', { name: D.turnOn }));
+    expect(await within(card).findByText(D.onCheck)).toBeInTheDocument();
+    expect(within(card).queryByText(D.onWithCategories)).toBeNull();
+  });
+
+  it('turning off says nothing failed when the account could not be told (push is off here either way)', async () => {
+    existing = sub;
+    window.localStorage.setItem('cp:web:push', JSON.stringify({ userId: 'u', tokenId: 'tok-1', endpoint: sub.endpoint }));
+    permission = 'granted';
+    show({
+      'push_tokens.revoke': () => {
+        throw new ApiProblem(503, { code: 'UNAVAILABLE' });
+      },
+    });
+    const card = await screen.findByTestId('push-device');
+    fireEvent.click(await within(card).findByRole('button', { name: D.turnOff }));
+    expect(await within(card).findByText(D.state.off)).toBeInTheDocument();
+    expect(within(card).queryByRole('alert')).toBeNull();
+    expect(sub.unsubscribe).toHaveBeenCalled();
+  });
+
+  it('offers to use this browser for this account when it gets pushes of another one', async () => {
+    existing = sub;
+    let first = true;
+    show({
+      'push_tokens.register': () => {
+        if (first) {
+          first = false;
+          throw new ApiProblem(409, { code: 'DUPLICATE' });
+        }
+        return { push_token_id: 'tok-2' };
+      },
+      'notification_prefs.put': (a) => a.body,
+    });
+    const card = await screen.findByTestId('push-device');
+    fireEvent.click(within(card).getByRole('button', { name: D.turnOn }));
+    expect(await within(card).findByRole('alert')).toHaveTextContent(D.otherAccount);
+    expect(sub.unsubscribe).not.toHaveBeenCalled();
+    fireEvent.click(within(card).getByRole('button', { name: D.useHere }));
+    expect(await within(card).findByText(D.state.on)).toBeInTheDocument();
+    // The old subscription (another account's) was dropped before this one was made.
+    expect(sub.unsubscribe).toHaveBeenCalledTimes(1);
+  });
+
+  it('says notifications are blocked when the browser denies them, with no button to press', async () => {
+    permission = 'denied';
+    show();
+    const card = await screen.findByTestId('push-device');
+    expect(within(card).getByText(D.state.denied)).toBeInTheDocument();
+    expect(within(card).queryByRole('button')).toBeNull();
   });
 });

@@ -31,7 +31,9 @@ const BUILT: Partial<Record<SectionKey, () => React.ReactNode>> = {
   reviews: () => <ReviewsPage />,
   insights: () => <InsightsPage />,
   team: () => <TeamPage />,
-  settings: () => <SettingsPage smsAvailable={serverEnv().CARPAL_WEB_PHONE_SIGNIN} />,
+  settings: () => (
+    <SettingsPage smsAvailable={serverEnv().CARPAL_WEB_PHONE_SIGNIN} vapidKey={serverEnv().CARPAL_WEB_VAPID_PUBLIC_KEY ?? null} />
+  ),
   help: () => <HelpPage />,
 };
 

@@ -22,6 +22,13 @@ describe('page security headers of the business origin (SEC-WEB-4, PP1b.T4)', ()
     expect(contentSecurityPolicy({ nonce: 'abc', dev: true, https: false })).toContain("'unsafe-eval'");
   });
 
+  it('admits the installable app: its own manifest, its worker and the worker script policy (PP13.T1)', () => {
+    const csp = contentSecurityPolicy({ nonce: 'abc', dev: false, https: true });
+    expect(csp).toContain("manifest-src 'self'");
+    expect(csp).toContain("worker-src 'self'");
+    expect(csp).toContain('trusted-types nextjs nextjs#bundler default carpal-sw');
+  });
+
   it('allows passkey sign-in and nothing else: no geolocation or camera off the consumer origin', () => {
     const p = pageSecurityHeaders({ nonce: 'n', dev: false, https: false, hsts: false })['permissions-policy'];
     expect(p).toContain('publickey-credentials-get=(self)');

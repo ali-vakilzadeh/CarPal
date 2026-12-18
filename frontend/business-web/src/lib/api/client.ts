@@ -223,7 +223,8 @@ export function createApiClient(o: ApiClientOptions): ApiClient {
 
       const problem = await problemFrom(res);
       gate.record(opId, res.status, problem.code, problem.retryAfterMs);
-      if (problem.code === 'SESSION_ENDED') o.onSessionEnded?.();
+      // Ended (revoked) or expired (the BFF's idle or absolute limit): either way this page's session is gone.
+      if (problem.code === 'SESSION_ENDED' || (res.status === 401 && problem.code === 'UNAUTHENTICATED')) o.onSessionEnded?.();
       if (problem.code === 'ATTESTATION_REQUIRED' && !powTried && o.solvePow && POW_PURPOSE[opId]) {
         powTried = true;
         headers.set('carpal-pow', await o.solvePow(POW_PURPOSE[opId]!));

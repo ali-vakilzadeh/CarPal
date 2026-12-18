@@ -235,6 +235,15 @@ a.cpw-nav-link:hover {
   padding-inline: var(--space-6);
 }
 
+/* PP13.T3: the session ended under an open page; it stays above the page until the person signs in again. */
+.cpw-session-ended {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 30;
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface);
+}
+
 .cpw-main {
   flex: 1;
   padding-block: var(--space-6);

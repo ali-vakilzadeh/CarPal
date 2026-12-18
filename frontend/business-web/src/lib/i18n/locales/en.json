@@ -32,6 +32,15 @@
         "failed": "The confirmation did not work, so the change was not made. Try again.",
         "other": "The confirmation took too long or was interrupted, so the change was not made. Try again.",
         "close": "Close this notice"
+      },
+      "offline": {
+        "title": "You are offline",
+        "text": "Changes can't be saved until the connection is back. What is already on screen stays visible."
+      },
+      "sessionEnded": {
+        "title": "Your session has ended",
+        "text": "Sign in again to keep working. Anything you didn't save on this page is lost after you leave it.",
+        "signIn": "Sign in again"
       }
     },
     "nav": {
@@ -1230,11 +1239,31 @@
         },
         "ch": {
           "in_app": "In-app",
-          "push": "Push (mobile app)",
+          "push": "Push (app and browser)",
           "email": "Email",
           "sms": "SMS"
         },
-        "noSms": "No text messages for these"
+        "noSms": "No text messages for these",
+        "device": {
+          "title": "Notifications on this computer",
+          "state": {
+            "unsupported": "This browser can't show notifications from CarPal.",
+            "denied": "Notifications are blocked for this site in your browser settings.",
+            "off": "Notifications are off on this computer.",
+            "on": "Notifications are on for this computer."
+          },
+          "onNow": "Done. New notifications will show on this computer.",
+          "onCheck": "Done. Check in the table below which notifications use Push.",
+          "onWithCategories": "Done. Push is now also on for appointments and reviews, so they show on this computer.",
+          "denied": "The browser didn't allow notifications. You can allow them in the site settings, then try again.",
+          "unsupported": "This browser can't show notifications from CarPal.",
+          "otherAccount": "This browser already gets notifications for another CarPal account. Use it for this account instead?",
+          "failed": "Notifications couldn't be turned on. Try again.",
+          "turnOn": "Turn on",
+          "turnOff": "Turn off",
+          "useHere": "Use for this account",
+          "note": "The browser asks for permission only after you choose Turn on. Turning off here does not change your other devices."
+        }
       },
       "consents": {
         "title": "AI analysis of your business",

@@ -5,6 +5,7 @@
 import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { APPLE_ICON, THEME_COLORS, manifestPath } from '@/features/pwa/manifest';
 import { getTranslator } from '@/lib/i18n/dictionary';
 import { LOCALES, isLocale } from '@/lib/i18n/locales';
 import { RootDocument } from '../root-document';
@@ -19,16 +20,20 @@ export function generateStaticParams(): { locale: string }[] {
 
 export async function generateMetadata({ params }: { params: LocaleParams }): Promise<Metadata> {
   const { locale } = await params;
-  const t = getTranslator(isLocale(locale) ? locale : 'fa');
+  const l = isLocale(locale) ? locale : 'fa';
+  const t = getTranslator(l);
   return {
     title: { default: t('web.app.metaTitle'), template: `%s · ${t('web.app.name')}` },
     applicationName: t('web.app.name'),
     robots: { index: false, follow: false },
     referrer: 'strict-origin-when-cross-origin',
+    // The portal installs as its own app (PP13.T1).
+    manifest: manifestPath(l),
+    icons: { apple: APPLE_ICON },
   };
 }
 
-export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: THEME_COLORS.light };
 
 export default async function LocaleLayout({ children, params }: { children: ReactNode; params: LocaleParams }) {
   const { locale } = await params;

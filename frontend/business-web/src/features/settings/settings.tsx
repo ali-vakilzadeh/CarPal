@@ -22,7 +22,7 @@ const READS: Record<SettingsTab, readonly OperationId[]> = {
   plan: ['subscription.org_get', 'plans.list'],
 };
 
-export function SettingsPage({ smsAvailable }: { smsAvailable: boolean }) {
+export function SettingsPage({ smsAvailable, vapidKey = null }: { smsAvailable: boolean; vapidKey?: string | null }) {
   const t = useT();
   const pathname = usePathname();
   const tab = settingsTab(useSearchParams().get('t'));
@@ -60,7 +60,7 @@ export function SettingsPage({ smsAvailable }: { smsAvailable: boolean }) {
         ))}
       </nav>
       {tab === 'notifications' ? (
-        <NotificationsTab smsAvailable={smsAvailable} />
+        <NotificationsTab smsAvailable={smsAvailable} vapidKey={vapidKey} />
       ) : tab === 'consents' ? (
         <ConsentsTab key={orgId} orgId={orgId} owner={owner} />
       ) : (

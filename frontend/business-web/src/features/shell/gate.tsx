@@ -4,11 +4,19 @@
 // businesses load, a calm line; on an error, Retry; with no provider business, "Create a business" (PP3 builds that
 // page, PRV-GD-07) and Sign out (PP1b); with one or more, the frame with the active business (switching is in the frame). SectionGate:
 // a role that may not open a section gets S-SHARED-07 in place of the page, the same as the server's 403 shows.
+// A session that ends or expires under an open page (the BFF's 401 SESSION_ENDED or UNAUTHENTICATED; PP13.T3) keeps the
+// page on screen with a notice and Sign in again, so text the person typed is not lost to an instant redirect; after
+// HOLD_MS it goes to sign-in anyway, so a revoked session does not leave customer data on an unattended screen. A
+// sign-out still leaves at once.
+// Mounts the installable-app runtime (features/pwa) for the signed-in person.
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { StateBlock } from '@carpal/business-ui';
+import { Banner } from '@/components/ds/banner';
 import { Button, buttonClass } from '@/components/ds/button';
+import { PwaRuntime } from '@/features/pwa';
+import { SESSION_ENDED_EVENT } from '@/lib/api/query';
 import { ApiProblem } from '@/lib/api/problem';
 import { loginUrl, useSession } from '@/lib/api/session';
 import { goTo } from '@/lib/browser';
@@ -17,27 +25,68 @@ import { ProviderContextProvider, useProviderContext } from './context';
 import { ShellFrame, SignOutButton, startPath } from './frame';
 import { canOpenSection, type SectionKey, NAV_SECTIONS } from './model';
 
+/** How long a page stays on screen after its session ended (PP13.T3). */
+export const HOLD_MS = 15 * 60_000;
+
 export function ProviderShell({ children }: { children: ReactNode }) {
   const t = useT();
   const session = useSession();
   const user = session.data?.signed_in ? session.data.user : null;
   const signedOut = session.data !== undefined && !user;
+  // The last signed-in person, and whether the BFF said their session ended under this page.
+  const [kept, setKept] = useState(user);
+  // When the session ended: the session read still holds the signed-in answer until its refetch lands, so only a
+  // signed-in answer fetched after this time clears the hold.
+  const [endedAt, setEndedAt] = useState<number | null>(null);
+  if (user && user.id !== kept?.id) setKept(user);
+  if (user && endedAt !== null && session.dataUpdatedAt > endedAt) setEndedAt(null);
+  const holding = signedOut && endedAt !== null && kept !== null;
 
   useEffect(() => {
-    if (signedOut) goTo(loginUrl());
-  }, [signedOut]);
+    const onEnded = () => setEndedAt((at) => at ?? Date.now());
+    window.addEventListener(SESSION_ENDED_EVENT, onEnded);
+    return () => window.removeEventListener(SESSION_ENDED_EVENT, onEnded);
+  }, []);
+
+  useEffect(() => {
+    if (signedOut && !holding) goTo(loginUrl());
+    if (!holding) return;
+    const timer = window.setTimeout(() => goTo(loginUrl()), HOLD_MS);
+    return () => window.clearTimeout(timer);
+  }, [signedOut, holding]);
 
   if (session.isError)
     return (
       <ShellMessage>
-        <StateBlock kind="error" headingLevel={2} title={t('states.error.title')} action={<RetryButton onClick={() => void session.refetch()} />} />
+        <StateBlock
+          kind="error"
+          headingLevel={2}
+          title={t('states.error.title')}
+          action={<RetryButton onClick={() => void session.refetch()} />}
+        />
       </ShellMessage>
     );
-  if (!user) return <ShellMessage busy>{t('provider.gate.checking')}</ShellMessage>;
+  const shown = user ?? (holding ? kept : null);
+  if (!shown) return <ShellMessage busy>{t('provider.gate.checking')}</ShellMessage>;
   return (
-    <ProviderContextProvider userId={user.id}>
+    <ProviderContextProvider userId={shown.id}>
+      {user ? <PwaRuntime userId={user.id} /> : <SessionEndedNotice />}
       <ShellGate>{children}</ShellGate>
     </ProviderContextProvider>
+  );
+}
+
+/** The session ended under an open page: nothing more can load or save until the person signs in again. */
+function SessionEndedNotice() {
+  const t = useT();
+  return (
+    <div className="cpw-session-ended" data-testid="session-ended">
+      <Banner tone="warn" icon="lock" title={t('web.shell.sessionEnded.title')} text={t('web.shell.sessionEnded.text')}>
+        <Button variant="primary" size="sm" onClick={() => goTo(loginUrl())}>
+          {t('web.shell.sessionEnded.signIn')}
+        </Button>
+      </Banner>
+    </div>
   );
 }
 

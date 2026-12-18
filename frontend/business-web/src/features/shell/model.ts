@@ -208,3 +208,31 @@ export function themeHref(pathname: string, search: string, theme: string): stri
   params.set('theme', theme);
   return `${pathname}?${params.toString()}`;
 }
+
+// ---------------------------------------------------------------- opening a notification (PP13.T2)
+
+/** The shell's address parameter of a notification a push click opens (src/sw/model.ts portalNotificationPath). */
+export const OPEN_PARAM = 'open';
+
+/**
+ * The portal page of a business notification: an approval request opens the approvals tab (P+; staff, who cannot
+ * answer it, see the review), a review its review, a dispute its dispute, an appointment its request. Null when the
+ * portal has no page for it: the shell then opens the notifications panel.
+ */
+export function notificationPagePath(
+  locale: string,
+  role: ProviderRole,
+  n: { template_key: string; reference: { type: string; id: string } | null },
+): string | null {
+  const ref = n.reference;
+  if (!ref?.id) return null;
+  const id = encodeURIComponent(ref.id);
+  const plus = providerMay(role, 'review_approvals.list');
+  if (ref.type === 'review') {
+    const approval = n.template_key === 'review.approval_needed' || n.template_key === 'review.approval_reminder';
+    return approval && plus ? `${sectionPath(locale, 'reviews')}?t=approvals&a=${id}` : `${sectionPath(locale, 'reviews')}?r=${id}`;
+  }
+  if (ref.type === 'dispute' && plus) return `${sectionPath(locale, 'reviews')}?t=disputes&d=${id}`;
+  if (ref.type === 'appointment') return `${sectionPath(locale, 'requests')}?r=${id}`;
+  return null;
+}

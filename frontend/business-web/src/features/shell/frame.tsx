@@ -3,7 +3,7 @@
 // the active business on top (switch, add a business), the top bar of the main area (notifications bell, language,
 // theme, sign out) and the banners of the active business (verification, trial days left). Parts and Job log are in
 // the navigation greyed out and cannot be opened (PRV-GD-11). The role only hides what the server would refuse
-// (PRV-GD-03); SectionGate still guards each address.
+// (PRV-GD-03); SectionGate still guards each address. PP13: the offline banner, and a push click's ?open= (opener.tsx).
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
@@ -12,6 +12,7 @@ import { Banner } from '@/components/ds/banner';
 import { Button } from '@/components/ds/button';
 import { cx } from '@/components/ds/cx';
 import { Icon } from '@/components/ds/icon';
+import { useOnline } from '@/features/pwa';
 import { useApiQuery } from '@/lib/api/query';
 import { useLogout } from '@/lib/api/session';
 import { useLocale, useT } from '@/lib/i18n/client';
@@ -19,6 +20,7 @@ import { LOCALES } from '@/lib/i18n/locales';
 import { THEME_CHOICES } from '@/lib/theme';
 import { NotificationsBell } from './bell';
 import { useActiveBusiness, useProviderContext } from './context';
+import { NotificationOpener } from './opener';
 import {
   SECTION_SEGMENT,
   localeSwitchHref,
@@ -37,14 +39,17 @@ export const startPath = (locale: string) => `/${locale}/provider/start`;
 export function ShellFrame({ children }: { children: ReactNode }) {
   const t = useT();
   const business = useActiveBusiness();
+  const [bellRequest, setBellRequest] = useState(0);
   return (
     <div className="cpw-shell">
+      <NotificationOpener business={business} onNotFound={() => setBellRequest((n) => n + 1)} />
       <nav className="cpw-nav" aria-label={t('web.shell.navLabel')}>
         <BusinessSwitcher business={business} />
         <NavLinks business={business} />
       </nav>
       <div className="cpw-main-col">
-        <ShellTopBar business={business} />
+        <ShellTopBar business={business} bellRequest={bellRequest} />
+        <OfflineBanner />
         <SigninNotice />
         <ShellBanners business={business} />
         <main id="main" className="cpw-main" tabIndex={-1}>
@@ -183,7 +188,7 @@ function BusinessSwitcher({ business }: { business: Business }) {
   );
 }
 
-function ShellTopBar({ business }: { business: Business }) {
+function ShellTopBar({ business, bellRequest }: { business: Business; bellRequest: number }) {
   const t = useT();
   const locale = useLocale();
   const pathname = usePathname();
@@ -192,7 +197,7 @@ function ShellTopBar({ business }: { business: Business }) {
     <header className="cpw-topbar">
       <span className="cpw-wordmark">{t('web.app.name')}</span>
       <div className="cpw-topbar-end">
-        <NotificationsBell business={business} />
+        <NotificationsBell business={business} openRequest={bellRequest} />
         <ul className="cpw-prefs" aria-label={t('common.language.label')}>
           {LOCALES.map((l) => (
             <li key={l}>
@@ -275,6 +280,18 @@ function SigninNotice() {
           {t('web.shell.signin.close')}
         </Button>
       </Banner>
+    </div>
+  );
+}
+
+/** Without a connection nothing loads or saves (the portal keeps no copies, PRV-GD-05): say so while it lasts. */
+function OfflineBanner() {
+  const t = useT();
+  const online = useOnline();
+  if (online) return null;
+  return (
+    <div className="cpw-banners" data-testid="offline-banner">
+      <Banner tone="warn" icon="offline" title={t('web.shell.offline.title')} text={t('web.shell.offline.text')} />
     </div>
   );
 }

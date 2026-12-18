@@ -25,9 +25,12 @@
     "i18n:check": "tsx tools/i18n-check.ts",
     "ds:sync": "node tools/sync-design-system.mjs",
     "ds:check": "node tools/sync-design-system.mjs --check",
+    "sw:build": "node tools/build-sw.mjs",
+    "sw:check": "node tools/build-sw.mjs --check",
+    "icons:build": "node tools/make-icons.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm contract:check && pnpm i18n:check"
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm contract:check && pnpm i18n:check && pnpm sw:check"
   },
   "dependencies": {
     "@carpal/api-contracts": "link:../../shared/api-contracts",

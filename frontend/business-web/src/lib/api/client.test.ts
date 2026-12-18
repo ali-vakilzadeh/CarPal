@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { browserTransport, createCsrfSource } from './browser';
 import { buildSearch, createApiClient, fillPath, selectRoute, type TransportRequest } from './client';
 import { ApiProblem, parseStepUp } from './problem';
@@ -260,5 +260,20 @@ describe('browser transport', () => {
     expect(h(3).get('x-csrf-token')).toBeNull();
     expect(api[0]!.init.credentials).toBe('same-origin');
     expect(csrfCalls).toBe(2);
+  });
+});
+
+describe('session end (PP13.T3)', () => {
+  const client = (res: () => Response, onSessionEnded: () => void) =>
+    createApiClient({ transport: async () => res(), sleep: async () => undefined, random: () => 0.5, onSessionEnded });
+
+  it('tells the page when the session ended or expired, not for other refusals', async () => {
+    const ended = vi.fn();
+    await failure(client(() => problem(401, 'SESSION_ENDED'), ended).api('me.get'));
+    await failure(client(() => problem(401, 'UNAUTHENTICATED'), ended).api('me.get'));
+    expect(ended).toHaveBeenCalledTimes(2);
+    await failure(client(() => problem(403, 'FORBIDDEN'), ended).api('me.get'));
+    await failure(client(() => problem(400, 'UNAUTHENTICATED'), ended).api('me.get'));
+    expect(ended).toHaveBeenCalledTimes(2);
   });
 });

@@ -65,6 +65,15 @@
 .cpw-req-segment[aria-current='page'] {
   background: var(--accent-soft);
 }
+/* Phone width (PP13.T4): the four groups wrap instead of pushing the page sideways. */
+@media (max-width: 639.98px) {
+  .cpw-req-segments {
+    flex-wrap: wrap;
+  }
+  .cpw-req-segment {
+    flex: 1 1 auto;
+  }
+}
 .cpw-req-segment:focus-visible {
   outline: none;
   box-shadow: var(--ring-focus);
