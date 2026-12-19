@@ -50,6 +50,7 @@ function fakeEnv(o: { permission?: NotificationPermission; existing?: boolean; r
   const env: PushEnv = {
     requestPermission: vi.fn(async () => o.permission ?? 'granted'),
     registration: async () => registration,
+    existingRegistration: async () => registration,
     read: () => record,
     write: (r) => {
       record = r;
@@ -177,6 +178,17 @@ describe('web push', () => {
     expect(sub.unsubscribe).toHaveBeenCalled();
     expect(f.record()).toBeNull();
     expect((calls[0]!.args as { path: { push_token_id: string } }).path.push_token_id).toBe('tok-1');
+  });
+
+  it('does not wait for an active worker: a `ready` that never settles still drops the subscription and revokes', async () => {
+    const f = fakeEnv({ existing: true, record: { userId: 'u1', tokenId: 'tok-1', endpoint: 'x' } });
+    const sub = f.current()!;
+    f.env.registration = () => new Promise(() => undefined);
+    const { api, calls } = fakeApi(() => ({}));
+    await unsubscribePush(api, f.env);
+    expect(sub.unsubscribe).toHaveBeenCalled();
+    expect(f.record()).toBeNull();
+    expect(calls.map((c) => c.op)).toEqual(['push_tokens.revoke']);
   });
 
   it('after an account switch drops the old subscription locally without calling the API', async () => {

@@ -429,7 +429,10 @@ describe('Settings: web push on this computer (PP13.T2)', () => {
       }),
     );
     const registration = { pushManager: { getSubscription: async () => existing, subscribe: async () => sub } };
-    Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { ready: Promise.resolve(registration) } });
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: { ready: Promise.resolve(registration), getRegistration: async () => registration },
+    });
   });
   afterEach(() => {
     vi.unstubAllGlobals();

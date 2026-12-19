@@ -61,6 +61,8 @@ export function vapidKeyBytes(key: string): Uint8Array<ArrayBuffer> {
 export interface PushEnv {
   requestPermission(): Promise<NotificationPermission>;
   registration(): Promise<ServiceWorkerRegistration | null>;
+  /** The registration already there, at once (no wait for an active worker): what turning push off needs. */
+  existingRegistration(): Promise<ServiceWorkerRegistration | null>;
   read(): PushRecord | null;
   write(r: PushRecord | null): void;
   appVersion: string;
@@ -74,6 +76,7 @@ export function browserPushEnv(appVersion: string): PushEnv {
       const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 10_000));
       return Promise.race([navigator.serviceWorker.ready, timeout]);
     },
+    existingRegistration: async () => ('serviceWorker' in navigator ? ((await navigator.serviceWorker.getRegistration()) ?? null) : null),
     read: () => parsePushRecord(readPushRecordText()),
     write: (r) => writePushRecordText(r ? JSON.stringify(r) : null),
     appVersion,
@@ -146,9 +149,9 @@ export async function subscribePush(
  */
 export async function unsubscribePush(api: ApiClient | null, env: PushEnv): Promise<void> {
   const record = env.read();
-  // Capped: with no active worker `ready` never settles, and the 5 s sign-out step would end before the revoke.
-  const capped = new Promise<null>((resolve) => setTimeout(() => resolve(null), 2_000));
-  const reg = await Promise.race([env.registration().catch(() => null), capped]);
+  // Not `ready`: with no active worker it never settles, and the 5 s sign-out step would end before the revoke.
+  // Without a registration there is no subscription to drop.
+  const reg = await env.existingRegistration().catch(() => null);
   const sub = await Promise.resolve()
     .then(() => reg?.pushManager.getSubscription())
     .catch(() => null);

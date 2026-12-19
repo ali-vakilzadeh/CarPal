@@ -259,14 +259,18 @@ describe('session ended under an open page (PP13.T3)', () => {
           ? new Response(null, { status: logoutStatus })
           : new Response(JSON.stringify({ csrf_token: 'c' }), { headers: { 'content-type': 'application/json' } }),
       );
-    vi.stubGlobal('fetch', answer(403));
-    window.localStorage.removeItem('cp:web:signed-out');
-    await signOut(answer(403));
-    expect(window.localStorage.getItem('cp:web:signed-out')).toBeNull();
-    vi.stubGlobal('fetch', answer(204));
-    await signOut(answer(204));
-    expect(window.localStorage.getItem('cp:web:signed-out')).toMatch(/^\d+$/);
-    vi.unstubAllGlobals();
+    try {
+      vi.stubGlobal('fetch', answer(403));
+      window.localStorage.removeItem('cp:web:signed-out');
+      await signOut(answer(403));
+      expect(window.localStorage.getItem('cp:web:signed-out')).toBeNull();
+      vi.stubGlobal('fetch', answer(204));
+      await signOut(answer(204));
+      expect(window.localStorage.getItem('cp:web:signed-out')).toMatch(/^\d+$/);
+    } finally {
+      vi.unstubAllGlobals();
+      window.localStorage.removeItem('cp:web:signed-out');
+    }
   });
 
   it('still goes to sign-in at once when the visit starts signed out', async () => {
