@@ -1025,7 +1025,8 @@
           "id": "T5.4",
           "title": "Business web app prerequisites (only if TE-DQ-06 includes it)",
           "component": "backend + frontend",
-          "status": "not_started",
+          "status": "in_progress",
+          "status_note": "2026-12-19, ahead of the TE-DQ-06 decision: the portal runs on staging at https://web.carpals.ir through its own kit frontend/business-web/deploy (carpal-portal on 127.0.0.1:3400, TLS by certbot, cp-web-portal key registered in the staging backend). A real sign-in by a person is still to be done; prod is untouched.",
           "work": [
             "PRV-BR-10 (cp-web-portal as a strict client: DPoP, private_key_jwt, keys, redirect URIs; NI-08 portal BFF), the shared BFF/typed-client/design-system extraction at PP1 (R-01, R-12), PU-BR-03 and the decline half of PU-BR-04 for PP12, a deploy kit for web.carpals.ir."
           ],

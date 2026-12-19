@@ -1,0 +1,65 @@
+# CarPal business web portal deployment settings (defaults; sourced by every script in frontend/business-web/deploy/).
+#
+# Order of reading: this file, then /carpal/config/deploy.conf (shared with the backend, PWA, console and landing kits:
+# DOMAIN, STAGING_DIR, host overrides), then /carpal/config/portal-deploy.conf (portal-only overrides, optional). Put
+# only the values you change in the server copies. Plain bash: KEY=value, no spaces around "=".
+
+# --- Public names (normally set once in /carpal/config/deploy.conf) ----------------------
+# Production: DOMAIN=carpals.ir gives web.carpals.ir for the portal. Set overrides in deploy.conf, not here: the
+# backend kit reads the same names (its PORTAL_HOST fills the backend's cp-web-portal redirect URI and WebAuthn origin).
+DOMAIN=example.com
+LETSENCRYPT_EMAIL=admin@example.com
+# The portal is served at PORTAL_HOST (default web.<DOMAIN>). WEB_HOST (pwa.<DOMAIN>) is the consumer PWA the portal
+# links to ("CarPal Workshop on your phone"); MEDIA_HOST (media.<DOMAIN>) takes the portal's uploads and serves the
+# signed display copies.
+# PORTAL_HOST=web.example.com
+
+# --- Folders -------------------------------------------------------------------------
+CARPAL_ROOT=/carpal
+STAGING_DIR=/home/root/staging            # where WinSCP uploads the repository (the same folder the other kits use)
+CONFIG_DIR=/carpal/config                 # portal.env lives here (secrets never inside the code folder)
+PORTAL_ROOT=/carpal/portal                # PORTAL_ROOT/src holds frontend/business-web/ and shared/, as in the repository
+BACKUP_DIR=/carpal/backups                # previous portal releases (one folder per update)
+LOG_DIR=/carpal/logs                      # logs of the deploy scripts (the service logs to journald)
+
+# Repository folders copied from staging. The portal links ../../shared (pnpm link: packages, design system), so both
+# keep their places relative to each other.
+PORTAL_SYNC_DIRS="frontend/business-web shared"
+
+# --- Service -------------------------------------------------------------------------
+PORTAL_SERVICE_NAME=carpal-portal
+PORTAL_SERVICE_USER=carpal-portal         # its own user: neither the PWA's nor the console's user can read its key
+PORTAL_SERVICE_GROUP=carpal-portal
+PORTAL_PORT=3400                          # next start listens on 127.0.0.1:PORTAL_PORT only (nginx proxies the host here)
+PORTAL_HEALTH_TIMEOUT_S=120
+# CARPAL_WEB_ENV of the portal: prod | staging (never dev on a server).
+PORTAL_ENV=prod
+
+# --- Backend this portal talks to (server side; the browser never sees these) -----------
+BACKEND_API_URL=http://127.0.0.1:8080
+BACKEND_AUTH_URL=http://127.0.0.1:8082
+BACKEND_HEALTH_URL=http://127.0.0.1:8080/v1/health
+BACKEND_SERVICE_NAME=carpal-backend
+REQUIRE_BACKEND=1                         # 1 = an update stops when the backend is down or serves an older contract
+# 1 = portal-setup.sh adds what the portal needs to backend.env when it is missing (the cp-web-portal public key in
+# CARPAL_OAUTH_CLIENT_JWKS, the portal origin in CARPAL_MEDIA_CORS_ORIGINS), keeps a copy of the old file and restarts
+# the backend. 0 = it only warns and you edit backend.env by hand (deploy.md "Backend settings").
+UPDATE_BACKEND_ENV=1
+
+# --- Node.js (the version comes from backend/.node-version when the staging copy has it) ---
+NODE_VERSION_FALLBACK=24.21.0
+NODE_INSTALL_ROOT=/opt
+
+# --- portal-update.sh ----------------------------------------------------------------
+RUN_TYPECHECK=1                           # pnpm typecheck (next typegen + tsc)
+RUN_UNIT_TESTS=0                          # 1 = pnpm test here; 0: drift tests read backend/ and Docs/, which the kit does not upload: run pnpm check on the PC before the upload
+RUN_LINT=0                                # pnpm lint (slow; run it before uploading)
+BUILD_MEMORY_MB=3072                      # Node heap for next build / tsc on small servers
+BUILD_ATTEMPTS=2                          # next build sometimes stops after compiling (Next.js advisory check); a rerun passes
+KEEP_BACKUPS=5                            # previous releases kept (oldest removed first)
+AUTO_ROLLBACK=1                           # 1 = a release that fails its health check is replaced by the previous one
+
+# --- portal-setup.sh -----------------------------------------------------------------
+RUN_CERTBOT=0                             # 1 = request the TLS certificate for PORTAL_HOST (DNS must point here)
+FIRST_DEPLOY=1                            # 1 = portal-setup.sh ends by running portal-update.sh (the first release);
+                                          # set 0 in portal-deploy.conf afterwards, or a re-run redeploys (signs users out)

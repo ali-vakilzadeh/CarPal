@@ -60,10 +60,10 @@ Production uses `DOMAIN=carpals.ir`. Every host comes from `DOMAIN`, and `deploy
 | `carpals.ir`           | a 301 to `https://www.carpals.ir`   | browsers                                                            |
 | `www.carpals.ir`       | the landing site (`landing/`)       | browsers and QR codes                                               |
 | `fleet.carpals.ir`     | the web app's fleet view (later)    | will redirect to `web.`; shows the coming-soon page until then      |
-| `web.carpals.ir`       | the business portal (not built yet) | named in `backend.env` only; no nginx block until the portal exists |
+| `web.carpals.ir`       | the business web portal (3400)      | its own kit, `frontend/business-web/deploy/`; run it after this kit |
 | `admin-api.carpals.ir` | the admin plane (8081)              | not published ([Admin plane](#admin-plane))                         |
 
-`www.<DOMAIN>` and `<DOMAIN>` are the landing site, which runs on cPanel hosting (`landing/deploy/deploy.md`), so leave their DNS alone. That host also has a wildcard DNS record, which catches every name without its own record. So `pwa.`, `api.`, `id.` and `media.<DOMAIN>` each need their own A/AAAA record pointing at this server, or certbot fails.
+`www.<DOMAIN>` and `<DOMAIN>` are the landing site, which runs on cPanel hosting (`landing/deploy/deploy.md`), so leave their DNS alone. That host also has a wildcard DNS record, which catches every name without its own record. So `pwa.`, `api.`, `id.`, `media.` and (with the portal) `web.<DOMAIN>` each need their own A/AAAA record pointing at this server, or certbot fails.
 
 `carpals.ir` is the Iran market's domain. Another market has its own domain and its own deployment, so keep hosts in `deploy.conf` and `backend.env` rather than in code.
 
@@ -199,7 +199,7 @@ Check these values:
 
 - `CARPAL_ISSUER`, `CARPAL_API_AUDIENCE`, `CARPAL_MEDIA_BASE_URL`: the public `https://` names. Tokens carry the issuer and audience, so changing them later signs everybody out.
 - `CARPAL_OAUTH_REDIRECT_URIS`, `CARPAL_WEBAUTHN_RP_ID`, `CARPAL_WEBAUTHN_ORIGINS`: the exact app and web origins of your clients. The consumer PWA is `https://pwa.<domain>` (`WEB_HOST`) and the business portal is `https://web.<domain>` (`PORTAL_HOST`).
-- `CARPAL_LINK_BASE_URL`, `CARPAL_MEDIA_CORS_ORIGINS`: emailed links open `<PWA origin>/l/…`, and the PWA's browsers upload to the media host. Both name the PWA origin.
+- `CARPAL_LINK_BASE_URL`, `CARPAL_MEDIA_CORS_ORIGINS`: emailed links open `<PWA origin>/l/…`, so the link base names the PWA origin. The browsers of the PWA and of the business portal upload to the media host, so the CORS list names both origins.
 - `CARPAL_SIGNIN_URL`: the hosted sign-in UI (a frontend). The default is `<issuer>/signin`.
 - `CARPAL_MCP_MODE`: `unavailable` (AI answers 503, everything else works) or `stub` (deterministic demo results).
 
@@ -300,27 +300,30 @@ How long an update takes:
 
 - `/carpal/config/oauth-client-keys.json`: the key pairs of `cp-web-consumer` and `cp-ssr`, root only. `server-setup.sh` makes it once. The public halves are in `backend.env` (`CARPAL_OAUTH_CLIENT_JWKS`), the private halves in `pwa.env` (`CARPAL_PWA_CLIENT_PRIVATE_JWKS`). Back it up with `backend.env`.
 - `/carpal/config/oauth-admin-client-keys.json`: the key pair of `cp-web-admin` (the admin console, S12), root only, made once by `server-setup.sh`. It is a separate file because `pwa-setup.sh` copies `oauth-client-keys.json` whole into `pwa.env`: the PWA must never hold the staff client's key. Its public half is in `CARPAL_OAUTH_CLIENT_JWKS` too; the private half goes to the admin console's env (frontend/admin-console/deploy, stage AC11). Back it up with `backend.env`.
+- `/carpal/config/oauth-portal-client-keys.json`: the key pair of `cp-web-portal` (the business web portal, PRV-BR-10), root only, made once by `server-setup.sh` or, on a server set up before the portal, by the portal kit's `portal-setup.sh`. A separate file for the same reason: neither the PWA nor the console may hold it. Its public half is in `CARPAL_OAUTH_CLIENT_JWKS`; the private half goes to `portal.env` (`frontend/business-web/deploy/`). Back it up with `backend.env`.
 - `/carpal/config/staff-bootstrap.json`: the base staff accounts for `staff-bootstrap.sh` ([Admin plane](#admin-plane)), root only. Names and email addresses, no passwords.
 
 After changing `backend.env`, restart: `bash /carpal/backend/src/backend/deploy/4-start.sh`.
 
 ### Client keys
 
-To replace the keys (rehearsed on 2026-12-11), as root. The block writes all three environment files and shows no key:
+To replace the keys (rehearsed on 2026-12-11 without the portal), as root. The block writes the environment file of each app installed on the server (backend, PWA, console, portal; a file that does not exist is skipped, so a server without the portal gets no stray `portal.env`) and shows no key:
 
 ```bash
 cp -a /carpal/config /carpal/config.before-rotation && cd /carpal/config && umask 077
 GEN=/home/root/staging/backend/deploy/gen-client-keys.mjs
-put() { { grep -v "^$2=" "$1"; printf "%s='%s'\n" "$2" "$3"; } >"$1.new" && cat "$1.new" >"$1" && rm "$1.new"; }   # keeps owner and mode
+put() { [[ -f "$1" ]] || return 0; { grep -v "^$2=" "$1"; printf "%s='%s'\n" "$2" "$3"; } >"$1.new" && cat "$1.new" >"$1" && rm "$1.new"; }   # keeps owner and mode; skips a missing file
 node $GEN >oauth-client-keys.json                  # cp-web-bff and cp-ssr (the PWA)
 node $GEN --admin >oauth-admin-client-keys.json    # cp-web-admin (the console, S12)
-put backend.env CARPAL_OAUTH_CLIENT_JWKS "$(node $GEN --public oauth-client-keys.json oauth-admin-client-keys.json)"
+node $GEN --portal >oauth-portal-client-keys.json  # cp-web-portal (the business web portal)
+put backend.env CARPAL_OAUTH_CLIENT_JWKS "$(node $GEN --public oauth-client-keys.json oauth-admin-client-keys.json oauth-portal-client-keys.json)"
 put pwa.env CARPAL_PWA_CLIENT_PRIVATE_JWKS "$(node $GEN --private oauth-client-keys.json)"
 put admin.env CARPAL_ADMIN_CLIENT_PRIVATE_JWKS "$(node $GEN --private oauth-admin-client-keys.json)"
-systemctl restart carpal-backend carpal-pwa carpal-admin
+put portal.env CARPAL_WEB_CLIENT_PRIVATE_JWKS "$(node $GEN --private oauth-portal-client-keys.json)"
+for u in carpal-backend carpal-pwa carpal-admin carpal-portal; do systemctl is-active --quiet $u && systemctl restart $u; done
 ```
 
-No rebuild is needed. Token requests fail until all three services run with the new keys, and everyone signs in again. To go back, copy the files from `/carpal/config.before-rotation` and restart the three services; once sign-in works, delete that folder.
+No rebuild is needed. Token requests fail until every service runs with the new keys, and everyone signs in again. To go back, copy the files from `/carpal/config.before-rotation` and restart the same services; once sign-in works, delete that folder.
 
 ### Database role passwords
 
@@ -361,7 +364,7 @@ Outside dev the backend refuses to start on a development shortcut, and the mess
 ### Client addresses and the auth host (S26c, NI-19)
 
 - **Behind nginx.** `CARPAL_TRUSTED_PROXIES='["127.0.0.1","::1"]'` (in the template since S26c; add it to an older `backend.env`) lets the backend read `X-Forwarded-For` from nginx: the per-IP rate limits, the staff recovery limits and the audit IP prefixes then see each client. The header is ignored from any other address, and of its addresses only the last one that is not a trusted proxy counts (the one nginx saw), so a client cannot forge its own. Without the key the backend sees `127.0.0.1` for everybody, as before.
-- **Behind the BFFs.** The PWA and the admin console call the backend from this server (127.0.0.1) and strip `X-Forwarded-For`. They state their visitor's address in a header signed with their `private_key_jwt` key (`CarPal-Forwarded-Client`, Docs/40 §1.3); the backend checks it against `CARPAL_OAUTH_CLIENT_JWKS`. Both send it (console AC14b.T7, PWA PB-12 on 2026-12-02), so `backend.env` no longer raises the IP windows of `CARPAL_RATE_LIMITS` (the Docs/40 §2.8 defaults apply). A BFF without its key sends no header, and then all its visitors count against 127.0.0.1 (see Known limitations 3). Server rendering (`cp-ssr`) without the header uses its own larger buckets (`ssr.read`, `ssr.search`).
+- **Behind the BFFs.** The PWA, the admin console and the business web portal call the backend from this server (127.0.0.1) and strip `X-Forwarded-For`. They state their visitor's address in a header signed with their `private_key_jwt` key (`CarPal-Forwarded-Client`, Docs/40 §1.3); the backend checks it against `CARPAL_OAUTH_CLIENT_JWKS`. All send it (console AC14b.T7, PWA PB-12 on 2026-12-02, the portal since PP1), so `backend.env` no longer raises the IP windows of `CARPAL_RATE_LIMITS` (the Docs/40 §2.8 defaults apply). A BFF without its key sends no header, and then all its visitors count against 127.0.0.1 (see Known limitations 3). Server rendering (`cp-ssr`) without the header uses its own larger buckets (`ssr.read`, `ssr.search`).
 - **Cross-site requests on `id.<domain>`.** A browser `POST` to `/v1/auth/*` must carry `Sec-Fetch-Site: same-origin` (when it carries the header) and an `Origin` of the issuer or a BFF web origin (`CARPAL_AUTH_WEB_ORIGINS`, default the issuer plus `CARPAL_WEBAUTHN_ORIGINS`); otherwise `403 CSRF_FAILED`. The mobile app sends neither header and is not affected.
 
 ### Exchange rate
